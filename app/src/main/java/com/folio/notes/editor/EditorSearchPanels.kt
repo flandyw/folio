@@ -75,7 +75,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
         var indexProgress by remember { mutableStateOf<String?>(null) }
         var searchError by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(note.id, note.pages.map { it.id to it.revision }, handwriting) {
-            pages = null; ocr = emptyMap(); searchError = null
+            pages = null; pdf = emptyList(); ocr = emptyMap(); searchError = null
             try {
                 val snapshot = model.pagesForSearch(note.id)
                 pages = snapshot
@@ -116,7 +116,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 trailingIcon = { if (noteQuery.isNotEmpty()) TextButton({ noteQuery = "" }) { Text("Clear") } })
-            Row(Modifier.fillMaxWidth().toggleable(handwriting, role = Role.Checkbox,
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(handwriting, role = Role.Checkbox,
                 onValueChange = { prefs.write { putBoolean(AppPrefs.UX_SEARCH_HANDWRITING, it) } }), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(handwriting, null)
                 Text("Search handwriting on this device", style = MaterialTheme.typography.bodyMedium)

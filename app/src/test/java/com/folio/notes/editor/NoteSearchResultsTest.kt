@@ -28,7 +28,12 @@ class NoteSearchResultsTest {
     }
 
     @Test fun outOfRangeHitsNeverReachTheList() {
-        val odd = NoteSearchResults("note", "x", pages, listOf("PDF" to PdfSearchHit(3, 1, "x"), "PDF" to PdfSearchHit(1, 1, "x")))
+        val odd = NoteSearchResults("note", "x", pages, listOf("PDF" to PdfSearchHit(-1, 1, "x"), "PDF" to PdfSearchHit(3, 1, "x"), "PDF" to PdfSearchHit(1, 1, "x")))
         assertEquals(listOf(1), odd.validFor("note", "x", pages)!!.map { it.second.pageIndex })
+    }
+
+    @Test fun completedSearchWithNoHitsRemainsValid() {
+        val empty = NoteSearchResults("note", "missing", pages, emptyList())
+        assertEquals(emptyList<Pair<String, PdfSearchHit>>(), empty.validFor("note", "missing", pages))
     }
 }

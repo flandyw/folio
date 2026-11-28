@@ -104,8 +104,8 @@ import org.json.JSONObject
     OutlinedTextField(draft, { draft = it.take(8) }, Modifier.fillMaxWidth(), label = { Text("Companion page offset") }, singleLine = true,
         supportingText = { Text("+2 links editor page 5 to companion page 7. 0 uses the existing PDF page matching.") },
         isError = offset == null,
-        // Compose has no signed-number keyboard; the phone pad offers digits with + and −.
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+        // Keep symbol entry available: a phone pad need not offer the minus sign for negative offsets.
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, autoCorrectEnabled = false, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { apply() }),
         trailingIcon = { TextButton(::apply, enabled = offset != null) { Text("Apply") } })
 }
