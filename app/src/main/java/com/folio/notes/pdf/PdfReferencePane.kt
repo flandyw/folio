@@ -172,10 +172,13 @@ import kotlinx.coroutines.withContext
     FolioPanel(title = "Contents", onDismissRequest = onDismiss) {
         var query by rememberSaveable { mutableStateOf("") }
         val filtered = remember(outline, query) { PdfOutline.filter(outline.orEmpty(), query) }
+        val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         if (!outline.isNullOrEmpty()) OutlinedTextField(
             value = query, onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24).padding(bottom = FolioSpacing.dp12),
             label = { Text("Search headings") }, singleLine = true, shape = FolioShapes.large,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+            keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
             leadingIcon = { Icon(FolioIcons.Search, null) },
             trailingIcon = {
                 if (query.isNotEmpty()) IconButton({ query = "" }, shapes = IconButtonDefaults.shapes()) {

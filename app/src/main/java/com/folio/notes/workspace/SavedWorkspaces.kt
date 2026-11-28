@@ -3,6 +3,11 @@ package com.folio.notes.workspace
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,11 +34,18 @@ import org.json.JSONObject
     var renameDraft by rememberSaveable { mutableStateOf("") }
     var renameAttempted by rememberSaveable { mutableStateOf(false) }
     fun save(items: List<JSONObject>) { prefs.write { putString(AppPrefs.UX_WORKSPACES, JSONArray(items).toString()) } }
+    // Shared by the button and the keyboard's Done, so Done never saves what the disabled button would refuse.
+    fun saveCurrent() {
+        if (name.isBlank() || state.companion == null) return
+        model.workspaceSnapshot(name.trim())?.let { snapshot -> save((entries.filterNot { it.optString("name").equals(name.trim(), true) } + snapshot).takeLast(20)); name = "" }
+    }
     FolioPanel("Saved workspaces", onDismiss) {
         Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Save a notebook pair with its page positions, zoom, pane order, page link, and split ratio. Workspaces stay on this device.")
-            OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Workspace name") }, singleLine = true, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences))
-            Button({ model.workspaceSnapshot(name.trim())?.let { snapshot -> save((entries.filterNot { it.optString("name").equals(name.trim(), true) } + snapshot).takeLast(20)); name = "" } }, enabled = name.isNotBlank() && state.companion != null) { Text("Save current pair") }
+            OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Workspace name") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
+                keyboardActions = KeyboardActions(onDone = { saveCurrent() }))
+            Button(::saveCurrent, enabled = name.isNotBlank() && state.companion != null) { Text("Save current pair") }
             if (state.companion == null) Text("Close this panel and tap the toolbar's split button to open a second document, then save the pair here.")
             if (entries.isEmpty()) Text("No saved workspaces yet. Save a document pair to reopen both pages and their layout together.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             entries.forEachIndexed { index, item ->
@@ -53,22 +65,25 @@ import org.json.JSONObject
     }
     renameIndex?.let { index ->
         val error = SavedWorkspaceList.renameError(entries, index, renameDraft)
+        fun rename() {
+            renameAttempted = true
+            if (error == null) {
+                save(SavedWorkspaceList.rename(entries, index, renameDraft))
+                renameIndex = null
+            }
+        }
         AlertDialog(
             onDismissRequest = { renameIndex = null },
             title = { Text("Rename workspace") },
             text = {
                 OutlinedTextField(renameDraft, { renameDraft = it.take(80) }, label = { Text("Workspace name") }, singleLine = true,
                     isError = renameAttempted && error != null,
-                    supportingText = { if (renameAttempted && error != null) Text(error) })
+                    supportingText = { if (renameAttempted && error != null) Text(error) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { rename() }))
             },
             confirmButton = {
-                TextButton({
-                    renameAttempted = true
-                    if (error == null) {
-                        save(SavedWorkspaceList.rename(entries, index, renameDraft))
-                        renameIndex = null
-                    }
-                }) { Text("Rename") }
+                TextButton(::rename) { Text("Rename") }
             },
             dismissButton = { TextButton({ renameIndex = null }) { Text("Cancel") } }
         )
@@ -80,8 +95,17 @@ import org.json.JSONObject
     val key = AppPrefs.UX_LINK_OFFSET + ".${state.activeId}.${state.companion?.notebookId}"
     val stored by rememberPref(prefs, key) { it.getInt(key, 0) }
     var draft by remember(key, stored) { mutableStateOf(stored.toString()) }
+    val offset = draft.toIntOrNull()?.takeIf { it in -99999..99999 }
+    fun apply() {
+        val value = offset ?: return
+        prefs.write { putInt(key, value) }
+        model.selectPage(state.pageIndex)
+    }
     OutlinedTextField(draft, { draft = it.take(8) }, Modifier.fillMaxWidth(), label = { Text("Companion page offset") }, singleLine = true,
         supportingText = { Text("+2 links editor page 5 to companion page 7. 0 uses the existing PDF page matching.") },
-        isError = draft.toIntOrNull()?.let { it !in -99999..99999 } != false,
-        trailingIcon = { TextButton({ val value = draft.toIntOrNull() ?: return@TextButton; prefs.write { putInt(key, value.coerceIn(-99999, 99999)) }; model.selectPage(state.pageIndex) }, enabled = draft.toIntOrNull()?.let { it in -99999..99999 } == true) { Text("Apply") } })
+        isError = offset == null,
+        // Compose has no signed-number keyboard; the phone pad offers digits with + and −.
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Phone, imeAction = ImeAction.Done),
+        keyboardActions = KeyboardActions(onDone = { apply() }),
+        trailingIcon = { TextButton(::apply, enabled = offset != null) { Text("Apply") } })
 }
