@@ -13,13 +13,18 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.app.AppPrefs
 import com.folio.notes.app.FolioState
 import com.folio.notes.app.FolioViewModel
 import com.folio.notes.editor.toolbar.toolLabel
-import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.NotePage
 import com.folio.notes.model.displayTitle
 import com.folio.notes.pdf.PdfOutlineEntry
@@ -39,6 +44,16 @@ import com.folio.notes.ui.FolioSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
+
+/** Search hits with what they were computed for: the notebook, the query and the pages in order. */
+internal class NoteSearchResults(val noteId: String, val query: String, val pageIds: List<String>, val hits: List<Pair<String, PdfSearchHit>>)
+
+/**
+ * The hits only while they still describe [query] over [noteId]'s current [pageIds]; otherwise none,
+ * so a result from an older query or page list never shows under the new one or opens the wrong page.
+ */
+internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds: List<String>): List<Pair<String, PdfSearchHit>>? =
+    this?.takeIf { it.noteId == noteId && it.query == query && it.pageIds == pageIds }?.hits?.filter { it.second.pageIndex in pageIds.indices }
 
 @Composable internal fun EditorSearchPanels(state: FolioState, model: FolioViewModel, overlays: EditorOverlayState,
     query: MutableState<String>, pdfOutline: List<PdfOutlineEntry>?, jumpTo: (Int) -> Unit) {
@@ -60,7 +75,7 @@ import kotlinx.coroutines.withContext
         var indexProgress by remember { mutableStateOf<String?>(null) }
         var searchError by remember { mutableStateOf<String?>(null) }
         LaunchedEffect(note.id, note.pages.map { it.id to it.revision }, handwriting) {
-            pages = null; ocr = emptyMap(); searchError = null
+            pages = null; pdf = emptyList(); ocr = emptyMap(); searchError = null
             try {
                 val snapshot = model.pagesForSearch(note.id)
                 pages = snapshot
@@ -77,32 +92,39 @@ import kotlinx.coroutines.withContext
             catch (_: Exception) { searchError = "Some document text could not be read. Try searching again." }
             finally { indexProgress = null }
         }
-        var hits by remember { mutableStateOf<List<Pair<String, PdfSearchHit>>>(emptyList()) }
+        var results by remember { mutableStateOf<NoteSearchResults?>(null) }
         var searching by remember { mutableStateOf(false) }
         LaunchedEffect(noteQuery, pages, pdf, ocr) {
             searching = true
             try {
                 delay(180)
-                val snapshot = pages.orEmpty()
-                hits = withContext(Dispatchers.Default) {
-                    val typed = NotebookTextSearch.search(snapshot, noteQuery).map { "Typed note" to PdfSearchHit(it.pageIndex, it.matchCount, it.snippet) }
-                    val embedded = PdfSearch.search(pdf, noteQuery).map { "PDF" to it }
-                    val written = PdfSearch.search(ocr.map { PdfPageText(it.key, it.value) }, noteQuery).map { "Handwriting" to it }
+                val snapshot = pages ?: return@LaunchedEffect
+                val query = noteQuery
+                results = NoteSearchResults(note.id, query, snapshot.map { it.id }, withContext(Dispatchers.Default) {
+                    val typed = NotebookTextSearch.search(snapshot, query).map { "Typed note" to PdfSearchHit(it.pageIndex, it.matchCount, it.snippet) }
+                    val embedded = PdfSearch.search(pdf, query).map { "PDF" to it }
+                    val written = PdfSearch.search(ocr.map { PdfPageText(it.key, it.value) }, query).map { "Handwriting" to it }
                     (typed + embedded + written).sortedWith(compareBy<Pair<String, PdfSearchHit>> { it.second.pageIndex }.thenBy { it.first })
-                }
+                })
             } finally { searching = false }
         }
+        val current = results.validFor(note.id, noteQuery, note.pages.map { it.id })
+        val hits = current.orEmpty()
+        val keyboard = LocalSoftwareKeyboardController.current
         Column(Modifier.fillMaxWidth().weight(1f, false).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(noteQuery, { noteQuery = it }, Modifier.fillMaxWidth().focusRequester(searchFocus), label = { Text("PDF, typed notes and indexed handwriting") }, singleLine = true,
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 trailingIcon = { if (noteQuery.isNotEmpty()) TextButton({ noteQuery = "" }) { Text("Clear") } })
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Checkbox(handwriting, { prefs.write { putBoolean(AppPrefs.UX_SEARCH_HANDWRITING, it) } }, modifier = Modifier.semanticsLabel("Search handwriting"))
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(handwriting, role = Role.Checkbox,
+                onValueChange = { prefs.write { putBoolean(AppPrefs.UX_SEARCH_HANDWRITING, it) } }), verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(handwriting, null)
                 Text("Search handwriting on this device", style = MaterialTheme.typography.bodyMedium)
             }
             if (indexProgress != null) Text(indexProgress!!, style = MaterialTheme.typography.bodySmall)
             if (searchError != null) Text(searchError!!, color = MaterialTheme.colorScheme.error)
             if (pages?.any { !it.loaded } == true) Text("Some pages are unavailable; results are incomplete.", color = MaterialTheme.colorScheme.error)
-            Text(when { pages == null || searching -> "Searching…"; noteQuery.isBlank() -> "Enter a word or phrase. Results identify their source."; hits.isEmpty() -> "No matches."; else -> countOf(hits.size, "matching page source") }, style = MaterialTheme.typography.bodySmall)
+            Text(when { pages == null || searching -> "Searching…"; noteQuery.isBlank() -> "Enter a word or phrase. Results identify their source."; current == null -> "Searching…"; hits.isEmpty() -> "No matches."; else -> countOf(hits.size, "matching page source") }, style = MaterialTheme.typography.bodySmall)
             LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
                 itemsIndexed(hits) { index, (source, hit) ->
                     Surface(onClick = {

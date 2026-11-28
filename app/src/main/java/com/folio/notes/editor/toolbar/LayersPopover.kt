@@ -9,6 +9,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -109,16 +110,20 @@ import com.folio.notes.ui.FolioSpacing
             modifier = Modifier.padding(top = FolioSpacing.dp8))
     }
     renaming?.let { layer ->
-        var name by remember(layer.id) { mutableStateOf(layer.name) }
+        // The old name starts selected, so typing replaces it instead of appending to it.
+        var field by remember(layer.id) { mutableStateOf(androidx.compose.ui.text.input.TextFieldValue(layer.name, androidx.compose.ui.text.TextRange(0, layer.name.length))) }
+        val name = field.text
+        val nameFocus = remember(layer.id) { androidx.compose.ui.focus.FocusRequester() }
         AlertDialog(
             onDismissRequest = { renaming = null }, modifier = Modifier.guardUiTouches(),
             title = { Text("Rename layer") },
             text = {
-                OutlinedTextField(name, { name = it.take(PageLayers.MAX_NAME) }, singleLine = true, modifier = Modifier.fillMaxWidth(), label = { Text("Layer name") }, supportingText = { Text("${name.length}/${PageLayers.MAX_NAME}") },
+                OutlinedTextField(field, { field = it.copy(text = it.text.take(PageLayers.MAX_NAME)) }, singleLine = true, modifier = Modifier.fillMaxWidth().focusRequester(nameFocus), label = { Text("Layer name") }, supportingText = { Text("${name.length}/${PageLayers.MAX_NAME}") },
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = {
                         if (name.isNotBlank() && name.trim() != layer.name) { model.renameLayer(layer.id, name); renaming = null }
                     }))
+                LaunchedEffect(layer.id) { nameFocus.requestFocus() }
             },
             confirmButton = { TextButton({ model.renameLayer(layer.id, name); renaming = null }, enabled = name.isNotBlank() && name.trim() != layer.name) { Text("Rename") } },
             dismissButton = { TextButton({ renaming = null }) { Text("Cancel") } }

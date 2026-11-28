@@ -31,6 +31,7 @@ import java.util.Date
     val visible = remember(state.trash, query, sort) { queryTrash(state.trash, query, sort) }
     val available = state.trash.map { it.notebook.id }.filterNot { it in state.trashBusyIds }.toSet()
     val enabled = !state.loading && !state.loadFailed && !state.saveFailed
+    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     Column(modifier) {
         FolioScreenHeading("Trash", leading = {
             IconButton(onBack, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Back, "Back to Library") }
@@ -39,6 +40,8 @@ import java.util.Date
             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
                 label = { Text("Search Trash by title") }, singleLine = true,
+                keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
+                keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
                 trailingIcon = {
                     if (query.isNotEmpty()) TextButton({ query = "" }, shapes = ButtonDefaults.shapes()) { Text("Clear") }
                 })

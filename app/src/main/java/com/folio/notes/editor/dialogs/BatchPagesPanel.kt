@@ -20,6 +20,13 @@ import com.folio.notes.ui.FolioPanel
     var selected by remember(note.id) { mutableStateOf<Set<String>>(emptySet()) }
     var target by remember { mutableStateOf("1") }
     val ids = note.pages.map { it.id }.filter { it in selected }
+    val destination = target.toIntOrNull()?.takeIf { it in 1..note.pages.size }
+    // Shared by the button and the keyboard's Done, so Done never moves what the disabled button would refuse.
+    fun move() {
+        if (ids.isEmpty() || destination == null) return
+        model.movePages(note.id, ids.toSet(), destination - 1)
+        onDismiss()
+    }
     FolioPanel("Select pages", onDismiss) {
         Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().weight(1f, false)) {
             Text("${ids.size} of ${note.pages.size} pages selected. Move is one undo step; duplicates and deletions are undone page by page.")
@@ -34,12 +41,9 @@ import com.folio.notes.ui.FolioPanel
                 TextButton({ ids.asReversed().forEach { id -> model.state.value.active?.pages?.indexOfFirst { it.id == id }?.takeIf { it >= 0 }?.let(model::deletePage) }; model.reportNotice("${com.folio.notes.model.countOf(ids.size, "page")} deleted · Undo brings ${if (ids.size == 1) "it" else "them"} back"); onDismiss() }, enabled = ids.isNotEmpty() && ids.size < note.pages.size) { Text("Delete pages") }
             }
             Row {
-                OutlinedTextField(target, { target = it.filter(Char::isDigit).take(8) }, Modifier.weight(1f), label = { Text("Destination page position") }, supportingText = { Text("Enter a position from 1 to ${note.pages.size}. At least one page must remain in the notebook.") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number), singleLine = true)
-                TextButton({
-                    val position = target.toIntOrNull()?.minus(1) ?: return@TextButton
-                    model.movePages(note.id, ids.toSet(), position)
-                    onDismiss()
-                }, enabled = ids.isNotEmpty() && target.toIntOrNull()?.let { it in 1..note.pages.size } == true) { Text("Move") }
+                OutlinedTextField(target, { target = it.filter(Char::isDigit).take(8) }, Modifier.weight(1f), label = { Text("Destination page position") }, isError = target.isNotEmpty() && destination == null, supportingText = { Text("Enter a position from 1 to ${note.pages.size}. At least one page must remain in the notebook.") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                    keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { move() }), singleLine = true)
+                TextButton(::move, enabled = ids.isNotEmpty() && destination != null) { Text("Move") }
             }
             LazyColumn(Modifier.weight(1f, false), contentPadding = PaddingValues(vertical = 8.dp)) {
                 itemsIndexed(note.pages, key = { _, page -> page.id }) { index, page ->
