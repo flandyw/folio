@@ -18,7 +18,7 @@ import com.folio.notes.settings.showEditorToolNames
 /**
  * Material 3e button group with the standard overflow affordance: connected buttons that grow on
  * press, and anything that no longer fits moves into a trailing menu. The group's own menu lists
- * exactly the hidden items, each with the same label, enabled state and callback as its button.
+ * exactly the hidden items, each with the same label and callback as its button.
  */
 @Composable internal fun FolioButtonGroup(
     modifier: Modifier = Modifier,
