@@ -625,7 +625,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     }
                     if (notes.isEmpty() && folderTiles.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
                             Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
-                                Box(Modifier.size(124.dp, 140.dp)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
+                                Box(Modifier.size(112.dp, 150.dp)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
                                 Text(when {
                                     searchActive -> "No notebooks match “${query.trim()}”"
                                     filtersActive -> "No notebooks found"

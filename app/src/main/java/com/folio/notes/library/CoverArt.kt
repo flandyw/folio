@@ -72,7 +72,8 @@ private class CoverTones(val base: Color) {
     val kicker = if (document) "DOCUMENT" else "NOTEBOOK"
     BoxWithConstraints(modifier.clip(RoundedCornerShape(FolioShapes.smallRadius)).background(base)) {
         Canvas(Modifier.fillMaxSize()) { drawCoverArt(style, tones) }
-        if (showText) CoverText(style, title, kicker, tones, compact, maxWidth, maxHeight)
+        // A small cover gets the compact type whatever the caller asked, so nothing wraps or clips.
+        if (showText) CoverText(style, title, kicker, tones, compact || maxWidth < 150.dp || maxHeight < 190.dp, maxWidth, maxHeight)
     }
 }
 
@@ -176,7 +177,7 @@ private fun DrawScope.ruledArt(t: CoverTones) {
 @Composable private fun CoverTitle(title: String, kicker: String, color: Color, compact: Boolean, modifier: Modifier = Modifier, plate: Boolean = false) {
     val size = (if (compact) 18 else 23) - if (plate) 2 else 0
     Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
-        Text(kicker, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, letterSpacing = 2.sp, color = color.copy(alpha = .7f))
+        Text(kicker, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, color = color.copy(alpha = .7f))
         Text(title, fontFamily = FontFamily.Serif, fontSize = size.sp, lineHeight = (size + 5).sp, maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis, color = color)
     }
 }
@@ -201,7 +202,7 @@ private fun DrawScope.ruledArt(t: CoverTones) {
             CoverTitle(title, kicker, t.ink, compact, Modifier.fillMaxWidth().padding(start = w * .09f, end = w * .09f, bottom = w * .09f).background(t.base, RoundedCornerShape(2.dp)).padding(if (compact) FolioSpacing.dp10 else FolioSpacing.dp12))
         }
         CoverStyle.BAND -> Column(Modifier.fillMaxSize().padding(vertical = h * .16f), verticalArrangement = Arrangement.SpaceBetween) {
-            Text(kicker, Modifier.padding(horizontal = pad), style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, letterSpacing = 2.sp, color = t.quiet)
+            Text(kicker, Modifier.padding(horizontal = pad), style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, color = t.quiet)
             Text(
                 title, Modifier.fillMaxWidth().background(t.ink).padding(horizontal = pad, vertical = 12.dp),
                 fontFamily = FontFamily.Serif, fontSize = (if (compact) 18 else 23).sp, lineHeight = (if (compact) 22 else 28).sp,
