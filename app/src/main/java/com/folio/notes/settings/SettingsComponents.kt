@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.folio.notes.input.longPressAction
@@ -196,7 +197,7 @@ private fun Modifier.clickableRow(enabled: Boolean, onClick: () -> Unit): Modifi
         }
         if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Slider(value, onChange, valueRange = range, steps = steps, enabled = enabled,
-            modifier = Modifier.semantics { contentDescription = "$title, $valueLabel" })
+            modifier = Modifier.semantics { contentDescription = title; stateDescription = valueLabel })
         if (lowLabel != null && highLabel != null) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(lowLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
