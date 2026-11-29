@@ -10,7 +10,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.folio.notes.input.guardUiTouches
 import com.folio.notes.input.longPressAction
 import com.folio.notes.input.rememberLongPressGuard
 import com.folio.notes.settings.largeEditorControls
@@ -18,28 +17,17 @@ import com.folio.notes.settings.showEditorToolNames
 
 /**
  * Material 3e button group with the standard overflow affordance: connected buttons that grow on
- * press, and anything that no longer fits moves into a trailing menu. [menuItems] are shown there
- * when the row runs out of room, so callers can offer the full choice on narrow shelves.
+ * press, and anything that no longer fits moves into a trailing menu. The group's own menu lists
+ * exactly the hidden items, each with the same label, enabled state and callback as its button.
  */
 @Composable internal fun FolioButtonGroup(
     modifier: Modifier = Modifier,
-    menuItems: List<Pair<String, () -> Unit>> = emptyList(),
     content: ButtonGroupScope.() -> Unit
 ) {
     ButtonGroup(
         overflowIndicator = { overflow ->
-            Box {
-                FilledIconButton({ overflow.show() }, shapes = IconButtonDefaults.shapes()) {
-                    Icon(FolioIcons.MoreVertical, "More options", Modifier.size(18.dp))
-                }
-                FolioMenuPopover(overflow.isExpanded, overflow::dismiss, modifier = Modifier.guardUiTouches(), title = "More actions") {
-                    if (menuItems.isEmpty()) {
-                        FolioMenuItem({ Text("Nothing else") }, {}, enabled = false)
-                    }
-                    menuItems.forEach { (label, action) ->
-                        FolioMenuItem({ Text(label) }, { overflow.dismiss(); action() })
-                    }
-                }
+            FilledIconButton({ overflow.show() }, shapes = IconButtonDefaults.shapes()) {
+                Icon(FolioIcons.MoreVertical, "More options", Modifier.size(18.dp))
             }
         },
         modifier = modifier,
