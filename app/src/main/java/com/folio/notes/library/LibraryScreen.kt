@@ -22,6 +22,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -625,7 +627,8 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     }
                     if (notes.isEmpty() && folderTiles.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
                             Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
-                                Box(Modifier.size(112.dp, 150.dp)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
+                                // The grid cards' book proportions, tilted and lifted so it reads as an illustration rather than a card.
+                                Box(Modifier.padding(vertical = FolioSpacing.dp8).size(132.dp, 186.dp).rotate(-4f).shadow(12.dp, FolioShapes.small)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
                                 Text(when {
                                     searchActive -> "No notebooks match “${query.trim()}”"
                                     filtersActive -> "No notebooks found"

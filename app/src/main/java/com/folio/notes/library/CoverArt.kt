@@ -178,7 +178,7 @@ private fun DrawScope.ruledArt(t: CoverTones) {
     val size = (if (compact) 18 else 23) - if (plate) 2 else 0
     Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
         Text(kicker, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, color = color.copy(alpha = .7f))
-        Text(title, fontFamily = FontFamily.Serif, fontSize = size.sp, lineHeight = (size + 5).sp, maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis, color = color)
+        Text(title, fontFamily = FontFamily.Serif, fontSize = size.sp, lineHeight = (size + 5).sp, maxLines = if (compact && !plate) 2 else 3, overflow = TextOverflow.Ellipsis, color = color)
     }
 }
 
