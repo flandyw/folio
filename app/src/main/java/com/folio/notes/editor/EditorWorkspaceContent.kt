@@ -202,7 +202,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
     val openFollowSettings = LocalOpenWritingFollowSettings.current ?: onSettings
 
     var followStatus by followSession.status
-    val regionKey = "follow.region.${note.id}.${page.id}"
+    val regionKey = EditorFollowCoordinator.key(note.id, page.id)
     val followCoordinator = remember(regionKey, appPrefs) { EditorFollowCoordinator(appPrefs, regionKey) }
     var writingRegion by followCoordinator.region
     var writingRegions by followCoordinator.regions
@@ -900,8 +900,10 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
     }
     val inputTool = if (temporaryTool != null) Tool.HAND else tool
     val sharedSurface = preferences.inkSurface(inputTool, options, finger, editor.tools::optionsFor)
-    // Split view's other pane writes with this same pen, so there is never a second toolbar.
-    LocalSharedInk.current?.let { shared -> SideEffect { shared.value = sharedSurface } }
+    // Split view's other pane writes with this same pen, so there is never a second toolbar. It
+    // follows writing on its pages under the same page-follow switch, hand and answer-area look.
+    LocalSharedInk.current?.let { shared -> SideEffect { shared.value = sharedSurface.copy(followEnabled = pageFollowEnabled,
+        writingHand = writingHand, showAnswerAreas = showAnswerAreas, autoDetectAnswerAreas = autoDetectAnswerAreas) } }
     val keyboardWindowFocused = androidx.compose.ui.platform.LocalWindowInfo.current.isWindowFocused
     LaunchedEffect(keyboardWindowFocused) { if (!keyboardWindowFocused) temporaryTool = null }
     val keyLifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current

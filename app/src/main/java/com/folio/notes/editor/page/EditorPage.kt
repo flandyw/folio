@@ -126,16 +126,16 @@ import kotlinx.coroutines.CancellationException
     var pageWindowFrame by remember(page.id) { mutableStateOf<Rect?>(null) }
     val canvasBackground = MaterialTheme.colorScheme.surfaceContainerLow
     val shapeMeasurement = remember(page.id) { mutableStateOf<ShapeMeasurement?>(null) }
-    val assets = rememberPageAssets(noteId, page, model, active, followEnabled, onLoad)
+    val assets = rememberPageAssets(noteId, page, model, followEnabled, onLoad)
     val writingGuides = assets.guides
     val ready = assets.ready
     val error = assets.error
     var boundInkView by remember(page.id) { mutableStateOf<InkView?>(null) }
-    // Only the current page participates: lazy-list prefetch must not select areas on neighbours.
+    // Only a pane's current page follows, so lazy-list prefetch never selects areas on neighbours.
     // Wait for asynchronous guide detection and the configured native view. No rules means no
     // automatic selection (in particular, never enter the manual drag tool on blank pages).
-    LaunchedEffect(page.id, active, followEnabled, autoDetectAnswerAreas, writingGuides, boundInkView) {
-        if (active && followEnabled && autoDetectAnswerAreas && writingGuides.isNotEmpty()) {
+    LaunchedEffect(page.id, followEnabled, autoDetectAnswerAreas, writingGuides, boundInkView) {
+        if (followEnabled && autoDetectAnswerAreas && writingGuides.isNotEmpty()) {
             boundInkView?.suggestWritingRegion()
         }
     }

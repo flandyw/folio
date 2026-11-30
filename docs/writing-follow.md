@@ -20,6 +20,10 @@ Both views share `WritingFollow`, `WritingGuides`, `FollowRhythm`, and `FollowGl
 
 **Lines & indentation** in **Writing & peek** groups **New paragraph · leave a blank line**, **Indent next lines**, and **Reset indent**. Explicit indents override inferred list indents; in Maths mode, line returns stay manual.
 
+## Split view
+
+The other split pane's finite pages follow under the same page-follow switch, settings, hand and per-page answer areas, with a small follow bar (Next line, Undo the last follow move, Pause) on the hand side. The follow switch, answer-area tools and peek stay on the editor's bar, and canvases there need a response opened as the editor. Each pane clips its pages' visible rect (`InkView.paneClip`), so the edge strip and reveals measure the pane, not the window. Details: `docs/split-view.md`.
+
 ## Infinite canvases
 
 Infinite canvases still require an explicit `CanvasWritingSession` (opening the zoom pane starts one only when needed). A new response inherits the global automatic-return setting:

@@ -59,6 +59,15 @@ object SplitPanes {
         if (stacked) y < (top + bottom) / 2f
         else (x < (left + right) / 2f) != rightToLeft
 
+    /**
+     * Where a pane sits, for naming it ("Close the left pane"). The layout places panes physically
+     * (not mirrored for right-to-left), so the editor going first is always left, or top when [stacked].
+     */
+    fun side(editor: Boolean, editorFirst: Boolean, stacked: Boolean): String {
+        val first = editor == editorFirst
+        return if (stacked) (if (first) "top" else "bottom") else if (first) "left" else "right"
+    }
+
     fun coerce(fraction: Float): Float =
         if (fraction.isFinite()) fraction.coerceIn(MIN_FRACTION, MAX_FRACTION) else EQUAL
 

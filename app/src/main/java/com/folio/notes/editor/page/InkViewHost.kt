@@ -17,6 +17,7 @@ import com.folio.notes.editor.EditorPageActions
 import com.folio.notes.editor.EditorSurfaceRole
 import com.folio.notes.editor.InkSurfaceConfig
 import com.folio.notes.editor.LocalEditorSurfaces
+import com.folio.notes.editor.LocalPaneClip
 import com.folio.notes.editor.PagePresentation
 import com.folio.notes.editor.applySurface
 import com.folio.notes.editor.bindMutations
@@ -40,6 +41,7 @@ import kotlinx.coroutines.launch
     val prefs = rememberPrefs()
     val maxZoom by rememberPref(prefs, AppPrefs.MAX_ZOOM) { AppPrefs.maxZoom(it.getFloat(AppPrefs.MAX_ZOOM, AppPrefs.DEFAULT_MAX_ZOOM)) }
     val registry = LocalEditorSurfaces.current
+    val paneClip = LocalPaneClip.current
     val documentInput = LocalDocumentInput.current
     val role = when {
         presentation.hideFromAccessibility -> EditorSurfaceRole.PREVIEW
@@ -92,6 +94,7 @@ import kotlinx.coroutines.launch
             view.onDocumentSelectionDrag = if (continuous && documentInput != null) { dx, dy, commit -> documentInput.dragSelection(page.id, dx, dy, commit) } else null
             view.documentSelectionOwner = continuous && documentInput?.selectedOn(page.id) == true
             view.maxZoom = maxZoom
+            view.paneClip = paneClip
             view.pdfDetailSource = pdfDetailSource
             onBound(view)
             view.inputStylusActivity = inputStylusActivity

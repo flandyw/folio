@@ -1124,6 +1124,19 @@ class InkView(context: Context) : View(context) {
         val more = if (followBack.depth > 0) " · Back again for ${followBack.depth} more" else ""
         reportFollowStatus((if (followManuallyPaused) "View restored · paused" else "View restored · write to resume") + more)
     }
+    /**
+     * The split pane holding this page, in window pixels (empty until laid out). Compose clips the
+     * pane, but Android's visible rect only knows the window, so without this follow, the edge
+     * strip, peek pins and the front-buffer ink would reach under the other pane.
+     */
+    var paneClip: android.graphics.Rect? = null
+    override fun getGlobalVisibleRect(r: android.graphics.Rect, globalOffset: android.graphics.Point?): Boolean {
+        if (!super.getGlobalVisibleRect(r, globalOffset)) return false
+        val pane = paneClip?.takeUnless { it.isEmpty } ?: return true
+        if (r.intersect(pane)) return true
+        r.setEmpty()
+        return false
+    }
     var followEnabled = false
         set(value) {
             if (field && !value) suspendWritingFollow()

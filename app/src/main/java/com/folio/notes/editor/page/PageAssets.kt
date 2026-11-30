@@ -21,7 +21,7 @@ internal data class PageAssets(
 )
 
 @Composable internal fun rememberPageAssets(noteId: String, page: NotePage, model: FolioViewModel,
-    active: Boolean, followEnabled: Boolean, onLoad: () -> Unit): PageAssets {
+    followEnabled: Boolean, onLoad: () -> Unit): PageAssets {
     var background by remember(noteId, page.id) { mutableStateOf<Bitmap?>(null) }
     var writingGuides by remember(noteId, page.id) { mutableStateOf<List<WritingGuide>>(emptyList()) }
     var ready by remember(noteId, page.id) { mutableStateOf(page.pdfIndex == null) }
@@ -46,8 +46,8 @@ internal data class PageAssets(
     }
     // Detect only the immutable paper/PDF background, never the user's ink. Pixel scanning
     // runs off the input thread and reruns only when the source or follow setting changes.
-    LaunchedEffect(page.id, page.paper, page.width, page.height, background, active, followEnabled) {
-        writingGuides = if (!active || !followEnabled || page.infinite) emptyList() else withContext(Dispatchers.Default) {
+    LaunchedEffect(page.id, page.paper, page.width, page.height, background, followEnabled) {
+        writingGuides = if (!followEnabled || page.infinite) emptyList() else withContext(Dispatchers.Default) {
             val bitmap = background
             when {
                 page.pdfIndex != null && bitmap != null ->

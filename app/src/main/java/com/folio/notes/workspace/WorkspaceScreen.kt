@@ -19,6 +19,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.toAndroidRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -45,15 +46,22 @@ import com.folio.notes.app.FolioViewModel
 import com.folio.notes.app.WorkspaceViewModel
 import com.folio.notes.editor.EditorCommand
 import com.folio.notes.editor.EditorPageActions
-import com.folio.notes.editor.EditorPageMutations
 import com.folio.notes.editor.EditorBrowserState
 import com.folio.notes.editor.EditorScreen
 import com.folio.notes.editor.EditorSession
+import com.folio.notes.editor.EditorSurfaceRole
+import com.folio.notes.editor.follow.EditorFollowCoordinator
+import com.folio.notes.editor.follow.FollowPreferenceStore
+import com.folio.notes.editor.follow.PaneFollowBar
+import com.folio.notes.editor.follow.WritingFollowStatus
+import com.folio.notes.editor.follow.WritingHand
+import com.folio.notes.ink.InkView
 import com.folio.notes.editor.EditorToolState
 import com.folio.notes.editor.EditorViewportCoordinator
 import com.folio.notes.editor.EditorViewportState
 import com.folio.notes.editor.FastScrollTrack
 import com.folio.notes.editor.LocalEditorSurfaces
+import com.folio.notes.editor.LocalPaneClip
 import com.folio.notes.editor.InkSurfaceConfig
 import com.folio.notes.editor.LocalWorkspaceCommands
 import com.folio.notes.editor.PagePresentation
@@ -70,11 +78,13 @@ import com.folio.notes.input.guardUiTouches
 import com.folio.notes.input.isPen
 import com.folio.notes.model.Notebook
 import com.folio.notes.model.ShapePickerTools
-import com.folio.notes.model.Stroke
 import com.folio.notes.model.Tool
 import com.folio.notes.pdf.PdfLink
 import com.folio.notes.pdf.PdfLinkTarget
+import com.folio.notes.settings.rememberPref
 import com.folio.notes.settings.rememberPrefs
+import com.folio.notes.ui.FolioMenuItem
+import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
@@ -244,6 +254,7 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
                 handle = {
                     // Both panes share one paper colour; the bar is the only seam between them.
                     Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
+                    var paneMenu by remember { mutableStateOf(false) }
                     SplitDivider(
                         vertical = !stacked,
                         onDrag = { delta -> dragging = SplitPanes.dragged(dragging ?: fraction, delta, availablePx, invert = !editorFirst) },
@@ -258,8 +269,27 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
                             }
                         },
                         onDoubleTap = { model.setSplitFraction(SplitPanes.EQUAL) },
+                        // A long press, not a tap: a pen dot written beside the seam must never open a menu.
+                        onLongClick = if (paired) ({ paneMenu = true }) else null,
                         thickness = divider, touch = 28.dp,
-                        contentDescription = "Split view divider. Drag to resize the panes, or to an edge to close one. Double-tap for an equal split.",
+                        contentDescription = "Split view divider. Drag to resize the panes, or to an edge to close one. Double-tap for an equal split. Long-press for pane options.",
+                        menu = {
+                            fun side(editor: Boolean) = SplitPanes.side(editor, editorFirst, stacked)
+                            FolioMenuPopover(paneMenu && paired, { paneMenu = false }, title = "Split view") {
+                                FolioMenuItem({ Text("Swap the panes") }, { paneMenu = false; model.swapPaneSides() },
+                                    leadingIcon = { Icon(FolioIcons.SwapHorizontal, null) })
+                                FolioMenuItem({ Text("Equal split") }, { paneMenu = false; model.setSplitFraction(SplitPanes.EQUAL) },
+                                    enabled = state.splitFraction != SplitPanes.EQUAL, leadingIcon = { Icon(FolioIcons.Split, null) })
+                                FolioMenuItem({ Text(if (state.companionLinked) "Unlink pages" else "Link pages") },
+                                    { paneMenu = false; model.setCompanionLinked(!state.companionLinked) },
+                                    leadingIcon = { Icon(if (state.companionLinked) FolioIcons.LinkOff else FolioIcons.Link, null) })
+                                HorizontalDivider()
+                                FolioMenuItem({ Text("Close the ${side(editor = false)} pane") },
+                                    { paneMenu = false; model.dismissCompanion() }, leadingIcon = { Icon(FolioIcons.Close, null) })
+                                FolioMenuItem({ Text("Close the ${side(editor = true)} pane") },
+                                    { paneMenu = false; model.closeEditorPane() }, leadingIcon = { Icon(FolioIcons.Close, null) })
+                            }
+                        },
                     )
                 },
                 other = {
@@ -391,10 +421,10 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
     other: @Composable BoxScope.() -> Unit,
 ) {
     Layout(content = {
-        Box(Modifier.layoutId(SplitSlot.EDITOR).clipToBounds(), content = editor)
+        SplitPane(SplitSlot.EDITOR, editor)
         if (split) {
             Box(Modifier.layoutId(SplitSlot.HANDLE).zIndex(1f), contentAlignment = Alignment.Center) { handle() }
-            Box(Modifier.layoutId(SplitSlot.OTHER).clipToBounds(), content = other)
+            SplitPane(SplitSlot.OTHER, other)
         }
     }) { measurables, constraints ->
         val width = constraints.maxWidth
@@ -424,6 +454,14 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
 }
 
 private enum class SplitSlot { EDITOR, HANDLE, OTHER }
+
+/** A clipped pane that tells the native pages inside it where it ends ([LocalPaneClip]). */
+@Composable private fun SplitPane(slot: SplitSlot, content: @Composable BoxScope.() -> Unit) {
+    val clip = remember { android.graphics.Rect() }
+    Box(Modifier.layoutId(slot).clipToBounds().onGloballyPositioned { clip.set(it.boundsInWindow().toAndroidRect()) }) {
+        CompositionLocalProvider(LocalPaneClip provides clip) { content() }
+    }
+}
 
 /** Covers a pane the divider has been pulled over, so letting go is not a surprise. */
 @Composable private fun BoxScope.ReleaseToClose() {
@@ -513,6 +551,23 @@ private fun Modifier.focusOnTouch(penWorks: Boolean, onFocus: () -> Unit): Modif
     }
     var documentZoom by session.viewport.zoom
     var documentPan by session.viewport.pan
+    // Writing follow on the editor's page-follow switch: this pane's current page follows the pen with
+    // its own line controls and shares that page's answer areas with the editor. Canvases stay free.
+    val follow = sharedInk?.takeIf { it.followEnabled && !page.infinite }
+    val hand = sharedInk?.writingHand ?: WritingHand.RIGHT
+    val followPreferences by rememberPref(prefs, *FollowPreferenceStore.keys, read = FollowPreferenceStore::read)
+    val followAreas = remember(note.id, page.id) { EditorFollowCoordinator(prefs, EditorFollowCoordinator.key(note.id, page.id)) }
+    var followPaused by remember { mutableStateOf(false) }
+    // A new page's first report (its pause) arrives before it is listened to, so start from the pause.
+    var followStatus by remember(page.id) { mutableStateOf(WritingFollowStatus(paused = followPaused)) }
+    val followView = session.surfaces.find(EditorSurfaceRole.MAIN, page.id)
+    val currentPage by rememberUpdatedState(page.id)
+    // As in the editor: switching tool mid-line keeps the line and only stops movement.
+    LaunchedEffect(sharedInk?.tool) { followView?.holdWritingFollow() }
+    fun configureFollow(view: InkView) = followAreas.configure(view, false, null, followPreferences, followPaused,
+        onResponse = {}, onStatus = { if (view.page.id == currentPage) followStatus = it })
+    // The page the column last moved to, or was already showing; any other current page is a turn to scroll to.
+    var turnedTo by remember { mutableIntStateOf(index) }
     // The page mostly on screen is this pane's page: page links, undo and the saved position follow it.
     val shownIndex by remember(pages) { derivedStateOf {
         val info = pages.layoutInfo
@@ -524,8 +579,7 @@ private fun Modifier.focusOnTouch(penWorks: Boolean, onFocus: () -> Unit): Modif
         LaunchedEffect(shownIndex) { if (shownIndex != index && !pages.isScrollInProgress) model.companionPage(shownIndex) }
         LaunchedEffect(pages.isScrollInProgress) { if (!pages.isScrollInProgress && shownIndex != index) model.companionPage(shownIndex) }
         // A linked page turn (or a PDF link) moves the column to the new page; the first index is
-        // where the column already starts, so arriving never scrolls.
-        var turnedTo by remember { mutableIntStateOf(index) }
+        // where the column already starts, and a page touched to write on is already on screen.
         LaunchedEffect(index) { if (index != turnedTo) { turnedTo = index; if (index != shownIndex) { motion.reset(); pages.animateScrollToItem(index) } } }
         LaunchedEffect(pages) { snapshotFlow { pages.firstVisibleItemIndex to pages.firstVisibleItemScrollOffset }.collect { coordinator.capture() } }
     }
@@ -553,7 +607,7 @@ private fun Modifier.focusOnTouch(penWorks: Boolean, onFocus: () -> Unit): Modif
                 val onCamera = remember(pane.notebookId, page.id) {
                     { vp: WorkspaceViewport -> viewport = viewport.copy(canvasX = vp.canvasX, canvasY = vp.canvasY, canvasZoom = vp.canvasZoom) }
                 }
-                EditorPage(note.id, page, model, surface = surface,
+                EditorPage(note.id, page, model, surface = surface.copy(activeLayer = model.activeLayerOf(page)),
                     presentation = PagePresentation(active = false, fullscreen = true, initialViewport = pane.viewport, pdfLinks = links),
                     actions = EditorPageActions(mutations = remember(page.id) { model.pageMutations(page.id) }, onActive = {},
                         onPan = { _, _ -> }, onPanEnd = {}, onSelection = {}, onTextEdit = {}, onTextCreate = {},
@@ -574,6 +628,11 @@ private fun Modifier.focusOnTouch(penWorks: Boolean, onFocus: () -> Unit): Modif
                     documentPan = DocumentViewport.clampPan(documentPan + dx, baseWidthPx * documentScale * documentZoom, viewportWidth)
                     motion.drag(dy)
                 }
+                fun followPan(dx: Float, dy: Float): Pair<Float, Float> {
+                    val oldPan = documentPan
+                    documentPan = DocumentViewport.clampPan(documentPan + dx, baseWidthPx * documentScale * documentZoom, viewportWidth)
+                    return (documentPan - oldPan) to -pages.dispatchRawDelta(-dy)
+                }
                 val eraser = sharedInk?.takeIf { writable && it.tool == Tool.ERASER }?.let { EraserPreview(it.options.width / 2f, page.width, it.eraserWholeStroke) }
                 Box(Modifier.fillMaxSize().onGloballyPositioned { windowBounds = it.boundsInWindow() }) {
                     CompositionLocalProvider(LocalEditorSurfaces provides session.surfaces) {
@@ -581,21 +640,20 @@ private fun Modifier.focusOnTouch(penWorks: Boolean, onFocus: () -> Unit): Modif
                             DocumentHostLayout(baseWidth, viewportWidth, documentScale, 8.dp, windowBounds, eraser),
                             activeView = null, haptics = haptics, pullAdding = false, panBy = ::panBy) {
                             itemsIndexed(note.pages, key = { _, item -> item.id }) { itemIndex, item ->
-                                val mutations = remember(item.id) { model.pageMutations(item.id) }
-                                // Writing on a page makes it this pane's page, so Undo knows where to look.
-                                val paneMutations = remember(mutations, itemIndex) { object : EditorPageMutations by mutations {
-                                    override fun appendStroke(before: List<Stroke>, stroke: Stroke, after: List<Stroke>) {
-                                        if (model.state.value.companion?.currentPageId != item.id) model.companionPage(itemIndex)
-                                        mutations.appendStroke(before, stroke, after)
-                                    }
-                                } }
                                 Box(Modifier.fillMaxWidth()) {
-                                    EditorPage(note.id, item, model, surface = surface,
+                                    EditorPage(note.id, item, model,
+                                        surface = surface.copy(activeLayer = model.activeLayerOf(item),
+                                            followEnabled = follow != null && item.id == page.id,
+                                            writingHand = hand, followZoom = documentZoom,
+                                            showAnswerAreas = follow?.showAnswerAreas ?: true,
+                                            autoDetectAnswerAreas = follow?.autoDetectAnswerAreas == true),
                                         presentation = PagePresentation(active = false,
                                             pageLabel = "Page ${itemIndex + 1} of ${note.pages.size}",
                                             paperWidth = baseWidth * documentZoom,
                                             pdfLinks = links),
-                                        actions = EditorPageActions(mutations = paneMutations, onActive = {},
+                                        // Touching a page makes it this pane's page (Undo and follow look there), without scrolling to it.
+                                        actions = EditorPageActions(mutations = remember(item.id) { model.pageMutations(item.id) },
+                                            onActive = { if (model.state.value.companion?.currentPageId != item.id) { turnedTo = itemIndex; model.companionPage(itemIndex) } },
                                             onPan = ::panBy,
                                             onPanEnd = motion::release,
                                             onSelection = {}, onTextEdit = {}, onTextCreate = {},
@@ -603,6 +661,8 @@ private fun Modifier.focusOnTouch(penWorks: Boolean, onFocus: () -> Unit): Modif
                                             onPageFrame = transfers::paper,
                                             onPageRegion = transfers::region,
                                             onEraserBrush = { session.interaction.eraserBrush.value = it },
+                                            onSelectAllView = { if (item.id == page.id) configureFollow(it) },
+                                            onFollowPan = ::followPan,
                                             onPdfLink = ::openLink))
                                 }
                             }
@@ -615,11 +675,19 @@ private fun Modifier.focusOnTouch(penWorks: Boolean, onFocus: () -> Unit): Modif
                 }
             }
         }
+        if (follow != null) PaneFollowBar(hand, followStatus, followView, onTogglePause = {
+            followPaused = !followStatus.paused
+            if (followPaused) followView?.pauseWritingFollow() else followView?.resumeWritingFollow()
+        })
+        // On the writing hand's side like the editor's, above the follow bar when both do not fit.
         if (note.pages.size > 1) PageNavigator(
             index = index, count = note.pages.size, singlePage = page.infinite,
             onTurn = { forward -> model.companionPage(index + if (forward) 1 else -1) },
             onJumpToEnd = { last -> model.companionPage(if (last) note.pages.lastIndex else 0) },
-            onToggleView = focus, onBrowse = focus,
-            modifier = Modifier.align(Alignment.BottomEnd).padding(FolioSpacing.dp16).guardUiTouches())
+            onToggleView = null, onBrowse = focus,
+            modifier = Modifier.align(if (hand == WritingHand.RIGHT) Alignment.BottomEnd else Alignment.BottomStart)
+                .padding(FloatingToolbarDefaults.ScreenOffset)
+                .padding(bottom = if (follow != null && paneWidth < 320.dp) 44.dp + FolioSpacing.dp8 else 0.dp)
+                .guardUiTouches())
     }
 }

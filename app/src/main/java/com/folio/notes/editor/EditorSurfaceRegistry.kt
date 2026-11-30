@@ -20,3 +20,6 @@ internal class EditorSurfaceRegistry {
 }
 
 internal val LocalEditorSurfaces = staticCompositionLocalOf<EditorSurfaceRegistry?> { null }
+
+/** The split pane's bounds in window pixels, updated in place on layout; see [InkView.paneClip]. */
+internal val LocalPaneClip = staticCompositionLocalOf<android.graphics.Rect?> { null }

@@ -207,3 +207,24 @@ private enum class FollowSub { AREAS, LINES, PEEK }
         }
     }
 }
+
+/**
+ * The other split pane's follow bar: only the line controls, since the editor's bar owns the follow
+ * switch, answer areas and peek. [view] is that pane's current page.
+ */
+@Composable internal fun BoxScope.PaneFollowBar(hand: WritingHand, status: WritingFollowStatus, view: InkView?, onTogglePause: () -> Unit) {
+    HorizontalFloatingToolbar(
+        expanded = true,
+        modifier = Modifier.align(if (hand == WritingHand.RIGHT) Alignment.BottomStart else Alignment.BottomEnd)
+            .padding(FloatingToolbarDefaults.ScreenOffset)
+            .height(44.dp)
+            .guardUiTouches()
+            .zIndex(11f),
+        contentPadding = PaddingValues(horizontal = FolioSpacing.dp4, vertical = FolioSpacing.dp2),
+    ) {
+        WritingFollowControl(FolioIcons.Return, "Next writing line", onClick = { view?.nextWritingLine() })
+        WritingFollowControl(FolioIcons.Undo, "Undo the last follow move", enabled = status.canGoBack, onClick = { view?.backWritingView() })
+        WritingFollowControl(if (status.paused) FolioIcons.Play else FolioIcons.Pause,
+            if (status.paused) "Resume writing follow" else "Pause writing follow", active = status.paused, onClick = onTogglePause)
+    }
+}

@@ -35,6 +35,10 @@ internal class EditorFollowState(
 
 /** Persisted answer-area preference adapter and native follow binding, never a content owner. */
 internal class EditorFollowCoordinator(private val prefs: SharedPreferences, private val key: String) {
+    companion object {
+        /** One answer-area key per page, so either split pane follows the areas picked in the other. */
+        fun key(noteId: String, pageId: String) = "follow.region.$noteId.$pageId"
+    }
     private fun decode(raw: String?): WritingLane? = runCatching {
         val v = raw?.split(",")?.map(String::toFloat) ?: return@runCatching null
         if (v.size != 4 || !v.all(Float::isFinite)) return@runCatching null

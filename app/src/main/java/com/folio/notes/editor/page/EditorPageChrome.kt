@@ -38,7 +38,8 @@ import com.folio.notes.ui.SwipeAction
 
 @Composable internal fun PageNavigator(
     index: Int, count: Int, singlePage: Boolean, onTurn: (forward: Boolean) -> Unit, onJumpToEnd: (last: Boolean) -> Unit,
-    onToggleView: () -> Unit, onBrowse: () -> Unit, modifier: Modifier = Modifier,
+    /** Null where there is no single-page view to switch to (split view's other pane). */
+    onToggleView: (() -> Unit)?, onBrowse: () -> Unit, modifier: Modifier = Modifier,
 ) {
     // The writing-follow bar, repurposed: the same floating toolbar container, 44dp height and 40dp circular controls.
     // A second tap inside the settle window is a bounce or a resting palm, not a deliberate turn.
@@ -52,7 +53,7 @@ import com.folio.notes.ui.SwipeAction
         modifier = modifier.height(44.dp).semantics { contentDescription = "Page ${index + 1} of $count" },
         contentPadding = PaddingValues(horizontal = FolioSpacing.dp4, vertical = FolioSpacing.dp2),
     ) {
-        WritingFollowControl(if (singlePage) FolioIcons.Agenda else FolioIcons.Carousel,
+        if (onToggleView != null) WritingFollowControl(if (singlePage) FolioIcons.Agenda else FolioIcons.Carousel,
             if (singlePage) "Switch to continuous scroll" else "Switch to single page view",
             active = singlePage, onClick = { if (settled()) onToggleView() })
         PageNavigationArrow(false, index > 0, { if (settled()) onTurn(false) }, { if (settled()) onJumpToEnd(false) })

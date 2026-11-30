@@ -26,6 +26,15 @@ class SplitViewRulesTest {
         assertEquals(SplitRelease.Settle(SplitPanes.EQUAL), SplitPanes.release(Float.NaN))
     }
 
+    @Test fun panesAreNamedByWhereTheyPhysicallySit() {
+        assertEquals("left", SplitPanes.side(editor = true, editorFirst = true, stacked = false))
+        assertEquals("right", SplitPanes.side(editor = false, editorFirst = true, stacked = false))
+        assertEquals("left", SplitPanes.side(editor = false, editorFirst = false, stacked = false))
+        assertEquals("right", SplitPanes.side(editor = true, editorFirst = false, stacked = false))
+        assertEquals("top", SplitPanes.side(editor = true, editorFirst = true, stacked = true))
+        assertEquals("bottom", SplitPanes.side(editor = true, editorFirst = false, stacked = true))
+    }
+
     @Test fun aLiveDragTravelsPastTheResizeLimitsButNotOffScreen() {
         assertEquals(0.1f, SplitPanes.dragged(0.2f, -100f, 1000f), 1e-4f)
         assertEquals(SplitPanes.LIVE_MIN, SplitPanes.dragged(0.2f, -1000f, 1000f), 1e-4f)

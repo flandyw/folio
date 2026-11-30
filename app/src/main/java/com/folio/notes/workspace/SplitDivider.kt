@@ -54,6 +54,8 @@ fun SplitDivider(
     thickness: Dp = FolioTouch.target,
     /** How wide the grab area is; it may exceed [thickness] and overlap the panes. */
     touch: Dp = FolioTouch.target,
+    /** A popover for [onLongClick], anchored on the grip rather than the whole bar. */
+    menu: @Composable () -> Unit = {},
 ) {
     val drag = rememberDraggableState(onDrag)
     val interaction = remember { MutableInteractionSource() }
@@ -89,7 +91,7 @@ fun SplitDivider(
             Box(
                 Modifier.then(if (vertical) Modifier.width(grip).height(gripLength) else Modifier.height(grip).width(gripLength))
                     .background(gripColor, CircleShape)
-            )
+            ) { menu() }
         }
     }
 }
