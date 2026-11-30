@@ -27,14 +27,10 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -56,7 +52,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -102,7 +98,9 @@ private val TabStripHeight = 40.dp
 private val TabHeight = 34.dp
 // Fixed like Chrome's, so switching tabs never resizes one and shoves its neighbours about.
 private val TabWidth = 184.dp
-private val TabShape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
+private val TabCorner = 10.dp
+/** The split glyph and its gap before the title, leading the pair's first tab. */
+private val SplitLead = 26.dp
 
 /** What a tab's trailing button does: nothing, close the document, or end the split it is part of. */
 private enum class TabClose { NONE, TAB, SPLIT }
@@ -164,7 +162,7 @@ private enum class TabClose { NONE, TAB, SPLIT }
 /**
  * The strip of open documents, drawn like Chrome's: the active tab is cut from the bar's colour and
  * runs into the tool row below, and it is the only one that offers close, so a tap on a background tab always switches rather than
- * risking a close. Two documents in split view share one capsule with a single close that ends the
+ * risking a close. Two documents in split view read as one raised tab, split glyph first, with a single close that ends the
  * split (both stay open as tabs); after that each tab closes on its own again.
  * Press and drag sideways to reorder; pull a tab down onto the page to carry it, and it opens on the
  * side of the screen where it is dropped.
@@ -224,6 +222,8 @@ private enum class TabClose { NONE, TAB, SPLIT }
     val firstSplit = pair?.first?.id
     val secondSplit = pair?.second?.id
     val pairTogether = pair != null && liveOrder.indexOf(secondSplit) == liveOrder.indexOf(firstSplit) + 1
+    // The pair reads as one raised tab, until one half is picked up.
+    val grouped = pairTogether && dragged != firstSplit && dragged != secondSplit
     LaunchedEffect(activeId, ids) {
         if (activeId == null || activeId !in ids || dragged != null) return@LaunchedEffect
         val bounds = snapshotFlow {
@@ -251,7 +251,8 @@ private enum class TabClose { NONE, TAB, SPLIT }
     ) {
         Row(
             Modifier.fillMaxWidth().height(TabStripHeight).background(BarTones.strip).padding(horizontal = BarInset),
-            verticalAlignment = Alignment.CenterVertically,
+            // Bottom, like the tabs, so Home, + and the menu share the titles' centre line.
+            verticalAlignment = Alignment.Bottom,
             horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2),
         ) {
             Box(Modifier.padding(end = FolioSpacing.dp4)) { TabAction(FolioIcons.Home, "Back to notebooks", onHome) }
@@ -267,12 +268,9 @@ private enum class TabClose { NONE, TAB, SPLIT }
                 if (endHidden) drawRect(Brush.horizontalGradient(listOf(stripColor.copy(alpha = 0f), stripColor), size.width - fade, size.width),
                     topLeft = Offset(size.width - fade, 0f), size = androidx.compose.ui.geometry.Size(fade, size.height))
             }.horizontalScroll(scroll, enabled = dragged == null)) {
-                val first = entries.find { it.chip.id == firstSplit }
-                val second = entries.find { it.chip.id == secondSplit }
-                if (first != null && second != null) SplitTabGroup(
-                    first, second, visible = pairTogether && dragged != firstSplit && dragged != secondSplit,
-                    modifier = Modifier.matchParentSize(), rightToLeft = rightToLeft,
-                )
+                if (grouped) Box(Modifier.matchParentSize().semantics {
+                    contentDescription = "Split view: ${pair!!.first.title.ifBlank { "Untitled" }} and ${pair.second.title.ifBlank { "Untitled" }}"
+                })
                 Row(Modifier.fillMaxHeight(), verticalAlignment = Alignment.Bottom) {
                     shown.forEachIndexed { index, entry -> key(entry.chip.id) {
                         val tab = entry.chip
@@ -301,13 +299,13 @@ private enum class TabClose { NONE, TAB, SPLIT }
                         var inputCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
                         // The gesture below is hand-rolled, so it shows its own press instead of a ripple.
                         var pressed by remember { mutableStateOf(false) }
-                        // The pair's capsule leads with the split glyph and ends with its one close.
-                        val leading by animateDpAsState(if (tab.id == firstSplit && pairTogether) 26.dp else 0.dp, folioSpring(), label = "splitTabInset")
+                        // The pair leads with the split glyph and ends with its one close.
+                        val leading by animateDpAsState(if (tab.id == firstSplit && pairTogether) SplitLead else 0.dp, folioSpring(), label = "splitTabInset")
                         val inPair = pairTogether && (tab.id == firstSplit || tab.id == secondSplit)
                         val raised = tab.id == activeId || inPair
                         // Chrome's separators: hidden beside a raised tab, where its edge already shows.
                         val following = shown.getOrNull(index + 1)?.chip?.id
-                        val divider = !raised && following != null && following != activeId &&
+                        val divider = (grouped && tab.id == firstSplit) || !raised && following != null && following != activeId &&
                             !(pairTogether && (following == firstSplit || following == secondSplit))
                         val close = when {
                             !live -> TabClose.NONE
@@ -406,11 +404,13 @@ private enum class TabClose { NONE, TAB, SPLIT }
                                 exit = fadeOut(tween(110)) + shrinkHorizontally(spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f), shrinkTowards = Alignment.Start, clip = false),
                             ) {
                                 Row(
-                                    Modifier.height(TabHeight).padding(start = leading.coerceAtLeast(0.dp)),
+                                    Modifier.height(TabHeight),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     // Both halves of an open split look alike: neither document is the background one.
                                     Tab(tab, raised, held, pressed, divider, close, onClose, { split?.toggle?.invoke() },
+                                        leading = leading.coerceAtLeast(0.dp),
+                                        joinStart = grouped && tab.id == secondSplit, joinEnd = grouped && tab.id == firstSplit,
                                         modifier = Modifier.semantics {
                                             role = Role.Tab
                                             selected = tab.id == activeId
@@ -455,48 +455,6 @@ private enum class TabClose { NONE, TAB, SPLIT }
     DisposableEffect(tabDrag) { onDispose { tabDrag?.value = null } }
 }
 
-/** A capsule behind the split pair; it follows the animated slots without reparenting either tab. */
-@Composable private fun SplitTabGroup(
-    first: AnimatedEditorTab,
-    second: AnimatedEditorTab,
-    visible: Boolean,
-    modifier: Modifier,
-    rightToLeft: Boolean,
-) {
-    val colors = MaterialTheme.colorScheme
-    var frameWidth by remember { mutableIntStateOf(0) }
-    val opacity = animateFloatAsState(if (visible) 1f else 0f, tween(140), label = "splitTabFrame")
-    Box(modifier.onSizeChanged { frameWidth = it.width }.semantics {
-        if (visible) contentDescription = "Split view: ${first.chip.title.ifBlank { "Untitled" }} and ${second.chip.title.ifBlank { "Untitled" }}"
-    }.drawBehind {
-        val firstX = first.placement.displayed(false, Offset.Zero).x
-        val secondX = second.placement.displayed(false, Offset.Zero).x
-        val left = minOf(firstX, secondX) - 2.dp.toPx()
-        val right = maxOf(firstX + (first.placement.bounds?.width ?: 0f), secondX + (second.placement.bounds?.width ?: 0f)) + 2.dp.toPx()
-        val top = size.height - TabHeight.toPx() - 2.dp.toPx()
-        val radius = CornerRadius(12.dp.toPx())
-        val fill = Path().apply { addRoundRect(RoundRect(left, top, right.coerceAtLeast(left), size.height,
-            topLeftCornerRadius = radius, topRightCornerRadius = radius)) }
-        drawPath(fill, colors.primary.copy(alpha = .12f * opacity.value))
-        // Outline the top and sides only; the pair runs into the tool row like any raised tab.
-        val r = radius.x
-        val edge = Path().apply {
-            moveTo(left, size.height); lineTo(left, top + r); quadraticTo(left, top, left + r, top)
-            lineTo(right - r, top); quadraticTo(right, top, right, top + r); lineTo(right, size.height)
-        }
-        drawPath(edge, colors.primary.copy(alpha = .55f * opacity.value), style = Stroke(1.dp.toPx()))
-    }) {
-        Icon(FolioIcons.Split, null,
-            Modifier.align(Alignment.BottomStart).offset {
-                val x = first.placement.displayed(false, Offset.Zero).x
-                // offset is relative in RTL; the placement coordinates above are physical.
-                IntOffset((if (rightToLeft) frameWidth - x - (first.placement.bounds?.width ?: 0f) else x).roundToInt(), 0)
-            }.padding(start = FolioSpacing.dp6, bottom = (TabHeight - 16.dp) / 2).size(16.dp).graphicsLayer { alpha = opacity.value },
-            tint = colors.primary,
-        )
-    }
-}
-
 @Composable private fun Tab(
     tab: EditorTabChip,
     active: Boolean,
@@ -508,6 +466,11 @@ private enum class TabClose { NONE, TAB, SPLIT }
     onCloseSplit: () -> Unit,
     modifier: Modifier,
     enabled: Boolean,
+    /** Room for the split glyph before the title; grows from 0 as the pair forms. */
+    leading: Dp = 0.dp,
+    /** Square, footless edges where the split pair's two halves meet. */
+    joinStart: Boolean = false,
+    joinEnd: Boolean = false,
 ) {
     val title = tab.title.ifBlank { "Untitled" }
     val accent = MaterialTheme.colorScheme.primary
@@ -527,23 +490,29 @@ private enum class TabClose { NONE, TAB, SPLIT }
     }
     val separator = BarTones.stripContent.copy(alpha = .3f)
     Surface(
-        shape = TabShape,
+        shape = RoundedCornerShape(topStart = if (joinStart) 0.dp else TabCorner, topEnd = if (joinEnd) 0.dp else TabCorner),
         color = containerColor,
         contentColor = contentColor,
-        modifier = modifier.fillMaxHeight().width(TabWidth)
-            .drawBehind {
+        modifier = modifier.fillMaxHeight().width(TabWidth + leading)
+            .drawWithContent {
                 val h = size.height
                 val w = size.width
+                val rtl = layoutDirection == LayoutDirection.Rtl
                 if (active || held) {
                     // Chrome's flared feet, curving the raised tab into the tool row.
                     val r = 8.dp.toPx()
                     val feet = Path().apply {
-                        moveTo(-r, h); lineTo(0f, h); lineTo(0f, h - r); quadraticTo(0f, h, -r, h); close()
-                        moveTo(w + r, h); lineTo(w, h); lineTo(w, h - r); quadraticTo(w, h, w + r, h); close()
+                        if (!(if (rtl) joinEnd else joinStart)) { moveTo(-r, h); lineTo(0f, h); lineTo(0f, h - r); quadraticTo(0f, h, -r, h); close() }
+                        if (!(if (rtl) joinStart else joinEnd)) { moveTo(w + r, h); lineTo(w, h); lineTo(w, h - r); quadraticTo(w, h, w + r, h); close() }
                     }
                     drawPath(feet, raised)
-                } else if (divider) {
-                    drawLine(separator, Offset(w, h * .28f), Offset(w, h * .78f), 1.dp.toPx())
+                }
+                drawContent()
+                // Over the fill and just inside the edge, so it shows on the raised split pair too.
+                if (divider) {
+                    val half = .5.dp.toPx()
+                    val x = if (rtl) half else w - half
+                    drawLine(separator, Offset(x, h * .28f), Offset(x, h * .78f), 1.dp.toPx())
                 }
             },
     ) {
@@ -551,6 +520,10 @@ private enum class TabClose { NONE, TAB, SPLIT }
             Modifier.fillMaxHeight().padding(start = FolioSpacing.dp12, end = FolioSpacing.dp4),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            if (leading > 0.dp) Box(Modifier.width(leading)) {
+                Icon(FolioIcons.Split, null, Modifier.wrapContentWidth(Alignment.Start, unbounded = true).size(16.dp)
+                    .graphicsLayer { alpha = (leading / SplitLead).coerceIn(0f, 1f) }, tint = accent)
+            }
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
             // The close slot is always reserved, so the title never shifts when the button appears.
