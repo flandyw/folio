@@ -1,5 +1,6 @@
 package com.folio.notes.editor.layout
 
+import com.folio.notes.editor.sticky.StickyNotes
 import com.folio.notes.app.AppPrefs
 import com.folio.notes.app.FolioViewModel
 import com.folio.notes.document.DocumentToolEdits
@@ -199,7 +200,8 @@ internal class DocumentInputCoordinator(private val surfaces: EditorSurfaceRegis
         val stickySelection = lasso && current.pages.any { page ->
             val loop = current.loopFor(page.frame)
             val bounds = InkGeometry.lassoBounds(loop)
-            page.notes.any { InkGeometry.lassoSelectsText(loop, bounds, it, InkRenderer.textHeight(it)) }
+            // A loop wholly inside a note selects its ink, which the page view does on its own.
+            page.notes.any { StickyNotes.lassoTakes(loop, bounds, it) }
         }
         val spanning = current.spanning || routed(current).spanning || stickySelection
         capture = null
@@ -223,7 +225,7 @@ internal class DocumentInputCoordinator(private val surfaces: EditorSurfaceRegis
                 val bounds = InkGeometry.lassoBounds(loop)
                 val selection = CanvasSelection(
                     page.strokes.filter { PageLayers.editable(page.layers, it.layer) && InkGeometry.lassoSelects(loop, bounds, it) },
-                    page.texts.filter { PageLayers.editable(page.layers, it.layer) && InkGeometry.lassoSelectsText(loop, bounds, it, InkRenderer.textHeight(it)) },
+                    page.texts.filter { PageLayers.editable(page.layers, it.layer) && if (it.isSticky) StickyNotes.lassoTakes(loop, bounds, it) else InkGeometry.lassoSelectsText(loop, bounds, it, InkRenderer.textHeight(it)) },
                     page.images.filter { PageLayers.editable(page.layers, it.layer) && InkGeometry.lassoSelectsImage(loop, bounds, it) })
                 if (selection.isEmpty()) null else page.id to selection
             }.toMap()

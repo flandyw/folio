@@ -231,7 +231,9 @@ object ImageTransforms {
 data class CanvasSelection(
     val strokes: List<Stroke> = emptyList(),
     val texts: List<TextBox> = emptyList(),
-    val images: List<PageImage> = emptyList()
+    val images: List<PageImage> = emptyList(),
+    /** Set when the lasso was drawn inside this sticky note: [strokes] are then page-space copies of its own ink. */
+    val note: String? = null,
 ) {
     fun isEmpty(): Boolean = strokes.isEmpty() && texts.isEmpty() && images.isEmpty()
     fun isNotEmpty(): Boolean = !isEmpty()

@@ -1057,11 +1057,13 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             fun dismissSelection() { activeInkView?.clearSelection(); selection = null }
             /** Compact selection actions; secondary commands live in the overflow menu. */
             val selectionMenu: @Composable (Dp) -> Unit = { availableWidth ->
+                // Ink picked inside a sticky note stays in that note: page-only actions don't apply.
+                val pageContent = selected.note == null
                 SelectionContextMenu(
                     availableWidth = availableWidth,
                     canRestyle = selected.strokes.isNotEmpty() || selected.texts.any { it.stickyInk.isNotEmpty() },
                     onCopy = { model.copyToClipboard(selected) },
-                    canMove = note.pages.size > 1,
+                    canMove = pageContent && note.pages.size > 1,
                     onMove = { moveSelection = page.id to selected },
                     onPaste = { dismissSelection(); pasteInView() }, canPaste = canPaste,
                     onCut = { model.cutSelection(selected); dismissSelection() },
@@ -1070,13 +1072,13 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                     onDelete = { model.deleteSelection(selected); dismissSelection() },
                     onDeselect = ::dismissSelection,
                     onSelectAll = ::selectAllInk,
-                    onPlacement = { placementOpen = true },
-                    onSaveSnippet = { snippetsOpen = true },
-                    onConvertText = if (selected.strokes.isEmpty() && selected.texts.none { it.stickyInk.isNotEmpty() } || inkConverting) null
+                    onPlacement = if (pageContent) ({ placementOpen = true }) else null,
+                    onSaveSnippet = if (pageContent) ({ snippetsOpen = true }) else null,
+                    onConvertText = if (!pageContent || selected.strokes.isEmpty() && selected.texts.none { it.stickyInk.isNotEmpty() } || inkConverting) null
                         else ({ convertSelectionToText(page.id, selected) }),
-                    onTidyShapes = if (selected.strokes.isEmpty() && selected.texts.none { it.stickyInk.isNotEmpty() }) null
+                    onTidyShapes = if (!pageContent || selected.strokes.isEmpty() && selected.texts.none { it.stickyInk.isNotEmpty() }) null
                         else ({ tidyPicked = page.id to selected }),
-                    onTidyHandwriting = if (selected.strokes.count { it.tool == Tool.PEN } < 4) null
+                    onTidyHandwriting = if (!pageContent || selected.strokes.count { it.tool == Tool.PEN } < 4) null
                         else ({ tidyWriting = page.id to selected })
                 )
             }
@@ -1583,7 +1585,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             onApply = { color, scale, opacity, style, brush ->
                 val picked = restylePicked
                 val source = note.pages.firstOrNull { it.id == picked?.first }
-                if (source != null && picked != null && source.strokes.containsAll(picked.second.strokes) && source.texts.containsAll(picked.second.texts)) {
+                if (source != null && picked != null && (picked.second.note?.let { id -> source.texts.any { it.id == id } } ?: source.strokes.containsAll(picked.second.strokes)) && source.texts.containsAll(picked.second.texts)) {
                     val after = DocumentToolEdits.restyle(source, picked.second, color, scale, opacity, style, brush)
                     val edit = PageJournal.diff(source.content(), after)
                     if (edit != null && !model.commitDocumentEdits(note.id, mapOf(source.id to edit), mapOf(source.id to source.revision)))

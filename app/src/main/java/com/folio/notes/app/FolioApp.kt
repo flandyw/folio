@@ -223,6 +223,8 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
     var exportMenu by remember { mutableStateOf(false) }
     var chatGptOpen by rememberSaveable { mutableStateOf(false) }
     var reclassifyOpen by rememberSaveable { mutableStateOf(false) }
+    val reclassifyRun by model.reclassifier.state.collectAsStateWithLifecycle()
+    val autoBackupProgress by LibraryAutoBackup.progress.collectAsStateWithLifecycle()
     val openAiSettings = { chatGptOpen = false; reclassifyOpen = false; settingsAiRequest++; settings = true }
     val updates = remember(context) { (context.applicationContext as FolioApplication).updates }
     val updateState by updates.state.collectAsStateWithLifecycle()
@@ -530,13 +532,24 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
             model.close()
         }
     }
-    BackHandler(state.active != null && !practiceOpen && !showMusic && !exportBusy && focalSection == null && workspaceLibraryPurpose == null) { model.close() }
-    BackHandler(focalSection != null && !exportBusy) { focalRoute = null }
-    BackHandler(workspaceLibraryPurpose != null && !exportBusy) { workspaceLibraryPurpose = null }
+    BackHandler(state.active != null && !practiceOpen && !showMusic && focalSection == null && workspaceLibraryPurpose == null) { model.close() }
+    BackHandler(focalSection != null) { focalRoute = null }
+    BackHandler(workspaceLibraryPurpose != null) { workspaceLibraryPurpose = null }
     FolioTheme(mode = themeMode, palette = themePalette, amoled = amoled, accent = accentState.accent, textScale = uiTextScale, interfaceFont = interfaceFont) {
         // The shared library/mistakes shell owns safe edges; nested app bars consume them.
         Scaffold(
-            snackbarHost = { SnackbarHost(snackbar) },
+            snackbarHost = {
+                Column {
+                    com.folio.notes.ui.InAppNotices(listOfNotNull(
+                        com.folio.notes.ui.InAppNotice("import", state.importProgress ?: "Opening your file…").takeIf { state.busy },
+                        com.folio.notes.ui.InAppNotice("export", state.backupProgress ?: "Preparing your export…").takeIf { exportBusy },
+                        autoBackupProgress?.let { com.folio.notes.ui.InAppNotice("autoBackup", it) { settingsStartWithBackup = true; settings = true } },
+                        com.folio.notes.ui.InAppNotice("reclassify", "Checking notebooks · ${reclassifyRun.done} of ${reclassifyRun.total}") { reclassifyOpen = true }
+                            .takeIf { reclassifyRun.running && !reclassifyOpen },
+                    ))
+                    SnackbarHost(snackbar)
+                }
+            },
             bottomBar = {
                 if (!settings && updateState.showBanner) {
                     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = Modifier.navigationBarsPadding()) {
@@ -677,13 +690,6 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
                             },
                         )
                     }
-                }
-                if (state.busy || exportBusy) Dialog(onDismissRequest = {}, properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false)) {
-                        Surface(shape = FolioShapes.panel) {
-                            Row(Modifier.padding(FolioSpacing.dp24), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp24)) {
-                                LoadingIndicator(Modifier.size(48.dp)); Text(if (state.busy) (state.importProgress ?: "Opening your file…") else (state.backupProgress ?: "Preparing your export…"))
-                            }
-                        }
                 }
             }
             }

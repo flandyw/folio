@@ -77,6 +77,32 @@ object StickyNotes {
     /** The note's ink in page space, e.g. to hit-test it against a page-space eraser. */
     fun toPage(box: TextBox, stroke: Stroke): Stroke = InkGeometry.translate(stroke, box.x, box.y)
 
+    /** A lasso loop drawn wholly inside [box] selects the note's own ink rather than the note. */
+    fun surrounds(box: TextBox, loop: List<InkPoint>): Boolean = box.isSticky && loop.size >= 3 && loop.all { contains(box, it) }
+    /** A lasso picks up the whole note when it encloses it or crosses its edge. */
+    fun lassoTakes(loop: List<InkPoint>, bounds: FloatArray, box: TextBox): Boolean = box.isSticky &&
+        (InkGeometry.lassoSelectsRect(loop, bounds, box.x, box.y, box.x + box.width, box.y + box.stickyHeight) ||
+            (loop.any { contains(box, it) } && !loop.all { contains(box, it) }))
+    /** The note's ink a loop drawn inside it encloses, in page space (the form a lasso selection holds). */
+    fun lassoInk(box: TextBox, loop: List<InkPoint>): List<Stroke> {
+        val bounds = InkGeometry.lassoBounds(loop)
+        return box.stickyInk.map { toPage(box, it) }.filter { InkGeometry.lassoSelects(loop, bounds, it) }
+    }
+    /**
+     * The note with [picked] (page-space copies of some of its ink, as a lasso selection holds them)
+     * replaced by [change] of them. Same count swaps in place, so the ink keeps its stacking;
+     * otherwise the picked strokes are removed and the result is added on top.
+     */
+    fun editInk(box: TextBox, picked: List<Stroke>, change: (List<Stroke>) -> List<Stroke>): TextBox {
+        val wanted = picked.toHashSet()
+        val hits = box.stickyInk.indices.filter { toPage(box, box.stickyInk[it]) in wanted }
+        if (hits.isEmpty()) return box
+        val after = change(hits.map { toPage(box, box.stickyInk[it]) }).map { toNote(box, it) }
+        val ink = if (after.size == hits.size) box.stickyInk.toMutableList().also { list -> hits.forEachIndexed { i, at -> list[at] = after[i] } }
+            else hits.toHashSet().let { gone -> box.stickyInk.filterIndexed { i, _ -> i !in gone } + after }
+        return box.copy(stickyInk = ink)
+    }
+
     /** A new note spanning the drag from ([ax], [ay]) to ([bx], [by]). */
     fun spanning(ax: Float, ay: Float, bx: Float, by: Float, layer: Int, paper: Int, textSize: Float): TextBox {
         val w = abs(bx - ax).coerceIn(SMALLEST_DIMENSION, TextBox.MAX_WIDTH)

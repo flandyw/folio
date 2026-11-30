@@ -715,6 +715,10 @@ class InkView(context: Context) : View(context) {
     private var lasso: List<InkPoint>? = null
     private var selection: List<Stroke> = emptyList()
     private var selectedTexts: List<TextBox> = emptyList()
+    /** The sticky note whose own ink [selection] is (page-space copies), or null for page content. */
+    private var selectionNote: String? = null
+    /** That note's stored strokes behind the selection, hidden from the note while it draws selected. */
+    private var selectionNoteInk: Set<Stroke> = emptySet()
     private var selectedImages: List<PageImage> = emptyList()
     internal var selectionSnapBypassed = false
     private var selectionSnapX: List<Pair<Float, Float>> = emptyList()
@@ -2024,17 +2028,10 @@ class InkView(context: Context) : View(context) {
             (selectionPreviewScale != 1f || selectionPreviewDeg != 0f)
         if (previewing) {
             canvas.save()
-            val previewBox = selectionBox()
-            val pivotX = if (previewBox != null) (previewBox[0] + previewBox[2]) / 2f else handleCenter.x
-            val pivotY = if (previewBox != null) (previewBox[1] + previewBox[3]) / 2f else handleCenter.y
-            selectionPreviewMatrix.reset()
-            selectionPreviewMatrix.postTranslate(-pivotX, -pivotY)
-            selectionPreviewMatrix.postScale(selectionPreviewScale, selectionPreviewScale)
-            selectionPreviewMatrix.postRotate(selectionPreviewDeg)
-            selectionPreviewMatrix.postTranslate(pivotX, pivotY)
+            updateSelectionPreviewMatrix()
             canvas.concat(selectionPreviewMatrix)
         }
-        if (objectLift == null && selection.isNotEmpty()) {
+        if (objectLift == null && selection.isNotEmpty() && selectionNote == null) {
             // Draw the originals under a translate instead of allocating translated copies:
             // the geometry cache (and the text layout cache for boxes below) keeps hitting,
             // and no per-frame smoothing or measuring runs while the selection moves.
@@ -2062,7 +2059,7 @@ class InkView(context: Context) : View(context) {
             }
             canvas.restore()
         }
-        if (objectLift == null && hasSelection()) drawSelectionFrame(canvas)
+        if (objectLift == null && hasSelection() && selectionNote == null) drawSelectionFrame(canvas)
         if (previewing) canvas.restore()
         liveInkPreview?.takeIf { PageLayers.editable(page.layers, it.layer) }?.let { InkRenderer.stroke(canvas, it) }
         // Page ink in progress draws here, under the notes, exactly where it will land; ink being
@@ -2169,10 +2166,22 @@ class InkView(context: Context) : View(context) {
         followStickyFrame()
     }
     private fun typingStickyId(): String? = stickyNotes.focusedId?.takeIf { stickyNotes.typing }
+    private fun updateSelectionPreviewMatrix() {
+        val previewBox = selectionBox()
+        val pivotX = if (previewBox != null) (previewBox[0] + previewBox[2]) / 2f else handleCenter.x
+        val pivotY = if (previewBox != null) (previewBox[1] + previewBox[3]) / 2f else handleCenter.y
+        selectionPreviewMatrix.reset()
+        selectionPreviewMatrix.postTranslate(-pivotX, -pivotY)
+        selectionPreviewMatrix.postScale(selectionPreviewScale, selectionPreviewScale)
+        selectionPreviewMatrix.postRotate(selectionPreviewDeg)
+        selectionPreviewMatrix.postTranslate(pivotX, pivotY)
+    }
     private fun drawStickySurfaces(canvas: Canvas, keep: (TextBox) -> Boolean = { true }) {
         val selectedStickies = selectedTexts.filter { it.isSticky }
         val target = noteTarget
-        stickyNotes.draw(canvas, (documentContentPreview?.let { PageLayers.view(it) } ?: layerView()).texts.filter { box -> box.isSticky && keep(box) && selectedStickies.none { it.id == box.id } && objectLift?.selection?.texts?.any { it.id == box.id } != true },
+        val inkNote = selectionNote
+        stickyNotes.draw(canvas, (documentContentPreview?.let { PageLayers.view(it) } ?: layerView()).texts.filter { box -> box.isSticky && keep(box) && selectedStickies.none { it.id == box.id } && objectLift?.selection?.texts?.any { it.id == box.id } != true }
+                .map { box -> if (box.id == inkNote) box.copy(stickyInk = box.stickyInk.filterNot { it in selectionNoteInk }) else box },
             selectionUiUnit(), if (documentContentPreview == null) noteErasing.orEmpty() else emptyMap()) { box ->
             if (box.id == target && !documentSpanning) {
                 canvas.save()
@@ -2186,6 +2195,17 @@ class InkView(context: Context) : View(context) {
             if (hasSelection() && (selectionPreviewScale != 1f || selectionPreviewDeg != 0f)) canvas.concat(selectionPreviewMatrix)
             canvas.translate(selectionDx, selectionDy)
             selectedStickies.forEach { InkRenderer.text(canvas, it); drawTextBox(canvas, it) }
+            canvas.restore()
+        }
+        // A note's selected ink rides above its paper, so it stays visible while it moves.
+        if (objectLift == null && inkNote != null && selection.isNotEmpty() && page.texts.any { it.id == inkNote && keep(it) }) {
+            canvas.save()
+            if (selectionPreviewScale != 1f || selectionPreviewDeg != 0f) { updateSelectionPreviewMatrix(); canvas.concat(selectionPreviewMatrix) }
+            canvas.save(); canvas.translate(selectionDx, selectionDy)
+            if (selection.size <= SELECTION_HALO_LIMIT) selection.forEach { InkRenderer.drawHalo(canvas, it, renderedOf(it), SELECTION_COLOR) }
+            selection.forEach { InkRenderer.drawRendered(canvas, it, renderedOf(it)) }
+            canvas.restore()
+            drawSelectionFrame(canvas)
             canvas.restore()
         }
     }
@@ -2602,7 +2622,7 @@ class InkView(context: Context) : View(context) {
                         }
                     } else if (movingSelection) {
                         val rawPoint = point(event, index)
-                        dragOffPage = !page.infinite && (rawPoint.x < 0f || rawPoint.x > page.width || rawPoint.y < 0f || rawPoint.y > page.height)
+                        dragOffPage = selectionNote == null && !page.infinite && (rawPoint.x < 0f || rawPoint.x > page.width || rawPoint.y < 0f || rawPoint.y > page.height)
                         val where = IntArray(2).also { getLocationInWindow(it) }
                         dragWindowX = where[0] + event.getX(index); dragWindowY = where[1] + event.getY(index)
                         val moved = if (onObjectLift != null) rawPoint else clampToPage(rawPoint)
@@ -2617,7 +2637,7 @@ class InkView(context: Context) : View(context) {
                         }
                         lastMoveX = moved.x; lastMoveY = moved.y
                         if (documentSelectionOwner) onDocumentSelectionDrag?.invoke(selectionDx, selectionDy, false)
-                        else liftObjects(event, index, CanvasSelection(selection, selectedTexts, selectedImages), selectionDx, selectionDy)
+                        else if (selectionNote == null) liftObjects(event, index, CanvasSelection(selection, selectedTexts, selectedImages), selectionDx, selectionDy)
                     } else {
                         // Reuse the backing list: rebuilding the whole loop per MOVE is O(N²).
                         val backing = (lasso as? ArrayList<InkPoint>) ?: ArrayList(lasso ?: emptyList())
@@ -3497,11 +3517,14 @@ class InkView(context: Context) : View(context) {
             lasso = null
             // A tap sized loop is not a selection, so stroking elsewhere clears instead of flickering.
             // Hoist the loop bounds once: per-stroke checks then skip the loop walk entirely.
-            setSelection(if (loop.size >= 3) {
+            // A loop drawn wholly inside a note selects that note's ink; one crossing its edge takes the note.
+            val inside = visibleNotes().lastOrNull { StickyNotes.surrounds(it, loop) }?.takeIf { editableLayer(it.layer) }
+            setSelection(if (inside != null) CanvasSelection(strokes = StickyNotes.lassoInk(inside, loop), note = inside.id)
+            else if (loop.size >= 3) {
                 val loopBounds = InkGeometry.lassoBounds(loop)
                 CanvasSelection(
                     strokes = page.strokes.filter { editableLayer(it.layer) && InkGeometry.lassoSelects(loop, loopBounds, it) },
-                    texts = page.texts.filter { editableLayer(it.layer) && InkGeometry.lassoSelectsText(loop, loopBounds, it, InkRenderer.textHeight(it)) },
+                    texts = page.texts.filter { editableLayer(it.layer) && if (it.isSticky) StickyNotes.lassoTakes(loop, loopBounds, it) else InkGeometry.lassoSelectsText(loop, loopBounds, it, InkRenderer.textHeight(it)) },
                     images = page.images.filter { editableLayer(it.layer) && InkGeometry.lassoSelectsImage(loop, loopBounds, it) }
                 )
             } else CanvasSelection())
@@ -3538,6 +3561,13 @@ class InkView(context: Context) : View(context) {
     }
     private fun setSelection(value: CanvasSelection) {
         selection = value.strokes; selectedTexts = value.texts; selectedImages = value.images
+        selectionNote = value.note?.takeIf { value.strokes.isNotEmpty() }
+        selectionNoteInk = selectionNote?.let { id -> page.texts.find { it.id == id } }?.let { box ->
+            val picked = value.strokes.toHashSet()
+            java.util.Collections.newSetFromMap(java.util.IdentityHashMap<Stroke, Boolean>()).apply {
+                box.stickyInk.forEach { if (StickyNotes.toPage(box, it) in picked) add(it) }
+            }
+        } ?: emptySet()
         selectionDx = 0f; selectionDy = 0f; rawSelectionDx = 0f; rawSelectionDy = 0f
         selectionPreviewScale = 1f; selectionPreviewDeg = 0f
         onSelectionChanged(value); reportSelectionViewBounds(); invalidate()
@@ -3576,6 +3606,13 @@ class InkView(context: Context) : View(context) {
     private fun replaceSelectionContent(
         strokes: List<Stroke>, texts: List<TextBox>, images: List<PageImage>
     ) {
+        selectionNote?.let { id ->
+            val box = page.texts.find { it.id == id } ?: return setSelection(CanvasSelection())
+            val updated = StickyNotes.editInk(box, selection) { strokes }
+            commitTexts(page.texts.map { if (it.id == id) updated else it })
+            setSelection(CanvasSelection(strokes = strokes, note = id))
+            return
+        }
         // Identity only: `it in selection` walked every InkPoint per stroke (O(sel×page×pts))
         // and stalled move/rotate on dense pages. `doomed` already holds the same instances.
         // Each member is swapped in place (the transforms keep the selection's order), so moving

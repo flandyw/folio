@@ -24,6 +24,9 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 
 /** Editor commands over the shared document engine; no independent notebook content. */
+/** How far duplicated note ink lands from the original, in page units: notes are small, so a short step. */
+private const val NOTE_DUPLICATE_STEP = 16f
+
 internal class EditorSelectionController(private val runtime: FolioRuntime) {
     internal var clipboardToken: String? = null
 
@@ -55,7 +58,24 @@ internal class EditorSelectionController(private val runtime: FolioRuntime) {
         }
     }
 
+    /**
+     * Rewrites the ink of the sticky note a note-ink selection came from ([CanvasSelection.note]).
+     * False when [selection] is ordinary page content, so the caller edits the page instead.
+     */
+    private fun editNoteInk(selection: CanvasSelection, change: (List<Stroke>) -> List<Stroke>): Boolean {
+        val id = selection.note ?: return false
+        with(runtime) {
+            val page = _state.value.page ?: return true
+            val box = page.texts.find { it.id == id } ?: return true
+            val updated = StickyNotes.editInk(box, selection.strokes, change)
+            if (updated != box) updateContent(page.id, page.strokes, page.texts.map { if (it.id == id) updated else it }, page.images)
+        }
+        return true
+    }
+
     fun copyToClipboard(selection: CanvasSelection) {
+        // Copied note ink pastes as ordinary ink wherever it lands.
+        val selection = selection.copy(note = null)
         with(runtime) {
             if (selection.isEmpty()) return
             pasteGeneration = 0
@@ -75,6 +95,7 @@ internal class EditorSelectionController(private val runtime: FolioRuntime) {
         with(runtime) {
             if (selection.isEmpty()) return
             copyToClipboard(selection)
+            if (editNoteInk(selection) { emptyList() }) return
             val page = _state.value.page ?: return
             val doomed = identitySet(selection.strokes)
             updateContent(
@@ -89,6 +110,7 @@ internal class EditorSelectionController(private val runtime: FolioRuntime) {
     fun deleteSelection(selection: CanvasSelection) {
         with(runtime) {
             if (selection.isEmpty()) return
+            if (editNoteInk(selection) { emptyList() }) return
             val page = _state.value.page ?: return
             val doomed = identitySet(selection.strokes)
             // Fast path: reference check first, structural fallback for reloaded pages.
@@ -131,6 +153,12 @@ internal class EditorSelectionController(private val runtime: FolioRuntime) {
     fun duplicateSelection(selection: CanvasSelection, onPlaced: (CanvasSelection) -> Unit = {}) {
         with(runtime) {
             if (selection.isEmpty()) return
+            if (selection.note != null) {
+                // Note ink duplicates inside its note, a little down and right, and stays selected.
+                val copies = selection.strokes.map { InkGeometry.translate(it, NOTE_DUPLICATE_STEP, NOTE_DUPLICATE_STEP) }
+                if (editNoteInk(selection) { it + copies }) onPlaced(CanvasSelection(strokes = copies, note = selection.note))
+                return
+            }
             val note = _state.value.active ?: return
             val pageId = _state.value.page?.takeIf { it.loaded }?.id ?: return
             scope.launch {

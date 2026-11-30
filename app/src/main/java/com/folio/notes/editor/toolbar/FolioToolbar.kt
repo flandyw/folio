@@ -4,6 +4,7 @@ package com.folio.notes.editor.toolbar
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -34,6 +35,8 @@ import com.folio.notes.ui.PopoverTile
 import com.folio.notes.workspace.LocalSplitView
 
 internal val EditorFloatingGroupHeight: Dp @Composable get() = if (showEditorToolNames()) (if (largeEditorControls()) 72.dp else 60.dp) else if (largeEditorControls()) 56.dp else 40.dp
+/** A floating group's side padding: the same gap as above and below its buttons, so a selected round button sits concentric in the pill's end. */
+internal val EditorGroupInset: Dp @Composable get() = (EditorFloatingGroupHeight - (if (largeEditorControls()) 48.dp else 36.dp)) / 2
 internal val DockIconSize = 22.dp
 internal val DockButtonWidth: Dp @Composable get() = if (largeEditorControls()) 48.dp else 40.dp
 internal val DockButtonHeight: Dp @Composable get() = if (largeEditorControls()) 48.dp else 36.dp
@@ -50,7 +53,7 @@ private val BarGap = FolioSpacing.dp12
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.height(EditorFloatingGroupHeight).guardUiTouches(),
-        shape = FolioShapes.panel,
+        shape = CircleShape,
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
         shadowElevation = 6.dp,

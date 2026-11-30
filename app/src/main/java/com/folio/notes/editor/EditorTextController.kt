@@ -30,7 +30,7 @@ internal class EditorTextController(private val runtime: FolioRuntime) {
         with(runtime) {
             val note = _state.value.active ?: return false
             val page = _state.value.page ?: return false
-            if (feedback.applied || note.id != feedback.notebook || page != feedback.page || !page.loaded) return false
+            if (feedback.applied || note.id != feedback.notebook || page.id != feedback.page.id || !page.loaded) return false
             if (feedback.comments.size !in 1..ChatGptReview.MAX_NOTES || feedback.comments.any { it.isBlank() || it.length > 800 }) return false
             val layer = activeLayerOf(page)
             if (!PageLayers.editable(page.layers, layer)) { reportError("Choose an unlocked, visible layer for the feedback."); return false }

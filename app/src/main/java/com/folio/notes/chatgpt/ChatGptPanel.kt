@@ -54,7 +54,7 @@ import kotlinx.coroutines.launch
     var previewError by remember(note?.id, page, previewRetry) { mutableStateOf<String?>(null) }
     var applyError by remember(state.feedback?.request, page) { mutableStateOf<String?>(null) }
     val feedback = state.feedback
-    val samePage = feedback != null && note?.id == feedback.notebook && page == feedback.page
+    val samePage = feedback != null && note?.id == feedback.notebook && page?.id == feedback.page.id
     val selected = feedback?.let { ChatGptReview.selected(it.drafts) }
     val layerEditable = page?.let { PageLayers.editable(it.layers, model.activeLayerOf(it)) } == true
     val ready = account?.connected == true && account.plan && state.model != null && page != null && image != null && validRange

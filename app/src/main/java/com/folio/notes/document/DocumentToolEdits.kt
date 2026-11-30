@@ -1,5 +1,6 @@
 package com.folio.notes.document
 
+import com.folio.notes.editor.sticky.StickyNotes
 import com.folio.notes.ink.InkGeometry
 import com.folio.notes.ink.recognition.Scribble
 import com.folio.notes.ink.recognition.ScribbleSensitivity
@@ -35,7 +36,12 @@ internal object DocumentToolEdits {
         selection.strokes.zip(InkGeometry.restyle(selection.strokes, color, width, opacity, style, brush)).forEach { (before, after) -> replacements[before] = after }
         val notes = selection.texts.filter { it.isSticky }.map { it.id }.toSet()
         return page.content().copy(strokes = page.strokes.map { replacements[it] ?: it },
-            texts = page.texts.map { box -> if (box.id in notes) box.copy(stickyInk = InkGeometry.restyle(box.stickyInk, color, width, opacity, style, brush)) else box })
+            texts = page.texts.map { box ->
+                if (box.id in notes) box.copy(stickyInk = InkGeometry.restyle(box.stickyInk, color, width, opacity, style, brush))
+                // A lasso drawn inside the note picked some of its own ink.
+                else if (box.id == selection.note) StickyNotes.editInk(box, selection.strokes) { InkGeometry.restyle(it, color, width, opacity, style, brush) }
+                else box
+            })
     }
     /** Consume each live path's new samples once; long eraser gestures stay linear in input. */
     class EraserSession {

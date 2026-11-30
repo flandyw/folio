@@ -25,6 +25,7 @@ import kotlinx.coroutines.sync.withPermit
 
 /** Application-owned BackupService commands over the single shared document runtime. */
 internal class BackupService(private val runtime: FolioRuntime) {
+    private companion object { const val STILL_RUNNING = "Still working on the last task. Try again when it finishes." }
     internal var pdfInspectionJob: Job? = null
     internal val pdfInspectionGate = Mutex()
     // Main-thread only. Checks outlive the review dialog; an imported file's result fills its notebook's gaps.
@@ -35,7 +36,7 @@ internal class BackupService(private val runtime: FolioRuntime) {
     private val lateSuggestions = mutableMapOf<Uri, com.folio.notes.exam.ExamTags>()
     fun export(block: suspend () -> Unit) {
         with(runtime) {
-            if (_state.value.exporting) return
+            if (_state.value.exporting) return reportNotice(STILL_RUNNING)
             _state.update { it.copy(exporting = true) }
             scope.launch {
                 try { block() }
@@ -47,7 +48,8 @@ internal class BackupService(private val runtime: FolioRuntime) {
 
     fun preparePdfImport(uris: List<Uri>) {
         with(runtime) {
-            if (uris.isEmpty() || _state.value.busy) return
+            if (uris.isEmpty()) return
+            if (_state.value.busy) return reportNotice(STILL_RUNNING)
             val existing = _state.value.pendingPdfImports
             val additions = uris.distinct().filter { uri -> existing.none { it.uri == uri } }
             if (additions.isEmpty()) return
@@ -302,7 +304,7 @@ internal class BackupService(private val runtime: FolioRuntime) {
 
     fun importArchive(uri: Uri) {
         with(runtime) {
-            if (_state.value.busy) return
+            if (_state.value.busy) return reportNotice(STILL_RUNNING)
             _state.update { it.copy(busy = true) }
             scope.launch {
                 try {
@@ -352,7 +354,8 @@ internal class BackupService(private val runtime: FolioRuntime) {
 
     fun backupLibrary(uri: Uri) {
         with(runtime) {
-            if (_state.value.busy || _state.value.exporting || _state.value.loadFailed) return
+            if (_state.value.loadFailed) return
+            if (_state.value.busy || _state.value.exporting) return reportNotice(STILL_RUNNING)
             _state.update { it.copy(exporting = true, backupProgress = "Saving pending changes…") }
             scope.launch {
                 try {
@@ -380,7 +383,8 @@ internal class BackupService(private val runtime: FolioRuntime) {
 
     internal fun restoreBackup(uri: Uri?, backupTree: Uri?) {
         with(runtime) {
-            if (_state.value.busy || _state.value.exporting || _state.value.loadFailed) return
+            if (_state.value.loadFailed) return
+            if (_state.value.busy || _state.value.exporting) return reportNotice(STILL_RUNNING)
             _state.update { it.copy(busy = true, importProgress = "Checking library backup…") }
             scope.launch {
                 try {

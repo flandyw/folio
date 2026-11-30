@@ -394,8 +394,8 @@ private enum class ToolSub { PRESETS }
         val splitGroups = tool != Tool.TEXT && tool != Tool.ERASER && maxWidth < 440.dp
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
             EditorGlassSurface(Modifier.widthIn(max = 640.dp)) {
-                Row(Modifier.padding(horizontal = FolioSpacing.dp4).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
-                    Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp4).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+                Row(Modifier.padding(horizontal = EditorGroupInset).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.weight(1f, fill = false).horizontalScroll(rememberScrollState()).padding(end = FolioSpacing.dp4).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                         if (tool == Tool.TEXT && onTextColor != null) {
                             quick.colors(colorGroup).forEachIndexed { index, c ->
                                 InkColorDot(c, textColor == c, { tick(); onTextColor(c) }, touch = ToolbarButton - 4.dp, dot = 22.dp, label = "Text colour ${index + 1}", onLongClick = { onPalette(true) })
@@ -419,7 +419,8 @@ private enum class ToolSub { PRESETS }
                 }
             }
             if (splitGroups) EditorGlassSurface {
-                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp6), verticalAlignment = Alignment.CenterVertically) { QuickColors() }
+                // QuickColors pads 2dp itself, so its round dots sit concentric in the pill ends.
+                Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = EditorGroupInset), verticalAlignment = Alignment.CenterVertically) { QuickColors() }
             }
         }
     }
@@ -435,9 +436,9 @@ private enum class ToolSub { PRESETS }
                     // Undo and redo follow Settings, and narrow panes drop redo, then undo, into the … menu.
                     val showUndo = toolbarOptions.undo != UndoButtons.NONE && maxWidth >= 192.dp
                     val showRedo = showUndo && toolbarOptions.undo == UndoButtons.BOTH && maxWidth >= 360.dp
-                    // 36dp buttons, 2dp gaps, two 1dp dividers with their air and 8dp outer padding.
+                    // 36dp buttons, 2dp gaps, two 1dp dividers with their air and the outer padding.
                     // Budget the fixed buttons first, then whole tool slots; presets never crowd those slots out.
-                    val fixedWidth = 85.dp + DividerAir * 3 / 2 +
+                    val fixedWidth = 77.dp + (if (flat) FolioSpacing.dp4 else EditorGroupInset) * 2 + DividerAir * 3 / 2 +
                         (if (showUndo) 41.dp + DividerAir * 3 / 2 else 0.dp) + (if (showRedo) 38.dp else 0.dp)
                     val capacity = ((maxWidth - fixedWidth) / ToolbarSlotPitch).toInt().coerceIn(0, toolbarLayout.visible.size)
                     // Tools yield slots to the menu as the pane narrows, but the tool in hand keeps a place on the strip.
@@ -455,7 +456,7 @@ private enum class ToolSub { PRESETS }
                         else if (toolbarLayoutState != null) editToolbar = true
                     }
                     val strip: @Composable () -> Unit = {
-                        Row(Modifier.padding(horizontal = FolioSpacing.dp4).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+                        Row(Modifier.padding(horizontal = if (flat) FolioSpacing.dp4 else EditorGroupInset).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                             Strip(showUndo, showRedo, primary, showPresets)
                         }
                     }
