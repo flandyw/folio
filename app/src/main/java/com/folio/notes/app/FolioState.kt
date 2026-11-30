@@ -98,9 +98,7 @@ data class FolioState(
     /** Ink, text and pictures cut or copied from a lasso selection, kept so they paste on any page. */
     val clipboard: CanvasSelection = CanvasSelection(),
     /** Text search over the open notebook's imported PDF, driven by [FolioViewModel.searchPdf]. */
-    val pdfSearch: PdfSearchState = PdfSearchState(),
-    /** The same search over the reference pane's PDF, so a split pane can find text too. */
-    val companionPdfSearch: PdfSearchState = PdfSearchState()
+    val pdfSearch: PdfSearchState = PdfSearchState()
 ) {
     val active get() = notes.notebook(activeId)
     val page get() = active?.pages?.getOrNull(pageIndex)
@@ -123,4 +121,3 @@ data class FolioState(
         return calendar.timeInMillis
     }
 }
-

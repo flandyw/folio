@@ -233,7 +233,7 @@ internal class WorkspaceManager(private val runtime: FolioRuntime) {
             // The side the editor sits on is the user's, not the pane's: opening a companion leaves
             // it wherever they last put it.
             // The other document gets a tab of its own, so closing the split leaves both open like a browser.
-            _state.update { it.copy(companion = source.copy(id = "companion", search = PdfSearchState()), companionPdfSearch = PdfSearchState(),
+            _state.update { it.copy(companion = source.copy(id = "companion", search = PdfSearchState()),
                 companionHostId = it.activeId,
                 tabs = if (it.tabs.any { tab -> tab.notebookId == id }) it.tabs else it.tabs + source.copy(id = id, search = PdfSearchState())) }
             loadPage(source.currentPageId)
@@ -241,7 +241,7 @@ internal class WorkspaceManager(private val runtime: FolioRuntime) {
     }
 
     fun dismissCompanion() {
-        with(runtime) { persistCompanionPosition(); parked = null; _state.update { it.copy(companion = null, companionPdfSearch = PdfSearchState()) } }
+        with(runtime) { persistCompanionPosition(); parked = null; _state.update { it.copy(companion = null) } }
     }
 
     /** The editor's pane was closed: the other document carries on alone, as the editor. */
@@ -347,7 +347,7 @@ internal class WorkspaceManager(private val runtime: FolioRuntime) {
             val active = _state.value.tabs.find { it.notebookId == _state.value.activeId } ?: return
             val share = SplitPanes.coerce(1f - _state.value.splitFraction)
             prefs.edit().putFloat(AppPrefs.SPLIT_FRACTION, share).putBoolean(AppPrefs.EDITOR_ON_RIGHT, !_state.value.editorOnRight).apply()
-            _state.update { it.copy(companion = active.copy(id = "companion", search = PdfSearchState()), companionPdfSearch = PdfSearchState(),
+            _state.update { it.copy(companion = active.copy(id = "companion", search = PdfSearchState()),
                 editorOnRight = !it.editorOnRight, splitFraction = share, companionHostId = pane.notebookId,
                 tabs = it.tabs.withTab(pane.copy(id = pane.notebookId, tool = active.tool))) }
             // Avoid capturing the old active page over the destination (same-notebook split).
