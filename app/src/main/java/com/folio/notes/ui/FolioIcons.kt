@@ -128,7 +128,6 @@ internal object FolioIcons {
     val Forward by icon("M 5,12 L 19,12 M 12,5 L 19,12 L 12,19", mirror = true) // arrow-right
     val ChevronLeft by icon("M 15,18 L 9,12 L 15,6", mirror = true) // chevron-left
     val DropDown by icon("M 6,9 L 12,15 L 18,9") // chevron-down
-    val Unfold by icon("M 7,15 L 12,20 L 17,15 M 7,9 L 12,4 L 17,9") // chevrons-up-down
     val Return by icon("M 20,4 L 20,11 A 4,4 0 0,1 16,15 L 4,15 M 9,10 L 4,15 L 9,20", mirror = true) // corner-down-left
     val Tab by icon("M 17,12 L 3,12 M 11,18 L 17,12 L 11,6 M 21,5 L 21,19", mirror = true) // arrow-right-to-line
     val Menu by icon("M 4,5 L 20,5 M 4,12 L 20,12 M 4,19 L 20,19") // menu
@@ -171,7 +170,6 @@ internal object FolioIcons {
     val Clock by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 12,6 L 12,12 L 16,14") // clock
     val ClockAdd by icon("M 12,6 L 12,12 L 15.644,13.822 M 16,19 L 22,19 M 19,16 L 19,22 M 21.92,13.267 A 10,10 0 1,0 13.267,21.92") // clock-plus
     val Hourglass by icon("M 5,22 L 19,22 M 5,2 L 19,2 M 17,22 L 17,17.828 A 2,2 0 0,0 16.414,16.414 L 12,12 L 7.586,16.414 A 2,2 0 0,0 7,17.828 L 7,22 M 7,2 L 7,6.172 A 2,2 0 0,0 7.586,7.586 L 12,12 L 16.414,7.586 A 2,2 0 0,0 17,6.172 L 17,2") // hourglass
-    val HourglassEmpty by icon("M 5,22 L 19,22 M 5,2 L 19,2 M 17,22 L 17,17.828 A 2,2 0 0,0 16.414,16.414 L 12,12 L 7.586,16.414 A 2,2 0 0,0 7,17.828 L 7,22 M 7,2 L 7,6.172 A 2,2 0 0,0 7.586,7.586 L 12,12 L 16.414,7.586 A 2,2 0 0,0 17,6.172 L 17,2") // hourglass
     val Speed by icon("M 12,14 L 16,10 M 3.34,19 A 10,10 0 1,1 20.66,19") // gauge
     val Flame by icon("M 12,3 Q 13,7 16,9.5 Q 19,12 19,15 A 7,7 0 0,1 5,15 A 5,5 0 0,1 6,12 A 2.5,2.5 0 0,0 11,12 C 11,10 9.5,9 9.5,7 Q 9.5,5 12,3 Z") // flame
     val Trophy by icon("M 10,14.66 L 10,17 A 1,1 0 0,1 9,18 A 2,2 0 0,0 7,20 L 7,22 M 14,14.66 L 14,17 A 1,1 0 0,0 15,18 A 2,2 0 0,1 17,20 L 17,22 M 17.916,10 L 19.5,10 A 2.5,2.5 0 0,0 22,7.5 L 22,5 A 1,1 0 0,0 21,4 L 18,4 M 4,22 L 20,22 M 6,9 A 6,6 0 0,0 18,9 L 18,3 A 1,1 0 0,0 17,2 L 7,2 A 1,1 0 0,0 6,3 L 6,9 Z M 6.084,10 L 4.5,10 A 2.5,2.5 0 0,1 2,7.5 L 2,5 A 1,1 0 0,1 3,4 L 6,4") // trophy
