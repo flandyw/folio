@@ -1,6 +1,8 @@
 package com.folio.notes.pdf
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfOutlineTest {
@@ -23,6 +25,20 @@ class PdfOutlineTest {
 
     @Test fun matchesCaseInsensitively() {
         assertEquals(listOf(entries[0], entries[1]), PdfOutline.filter(entries, "BACKground"))
+    }
+
+    @Test fun pastedOuterWhitespaceStillFindsHeadingsAndParents() {
+        assertEquals(listOf(entries[0], entries[2], entries[3]), PdfOutline.filter(entries, "  EXAMPLE\n"))
+        assertEquals(entries, PdfOutline.filter(entries, "   "))
+    }
+
+    @Test fun searchRunsOnceButANewPhraseMayReplaceIt() {
+        assertTrue(PdfReference.canSearch("roots", active = "", searching = false))
+        assertFalse(PdfReference.canSearch("  ", active = "", searching = false))
+        // The same phrase (however padded) is not resubmitted while it, or its refinement, runs.
+        assertFalse(PdfReference.canSearch(" roots ", active = "roots", searching = true))
+        assertTrue(PdfReference.canSearch("roots", active = "roots", searching = false))
+        assertTrue(PdfReference.canSearch("vertex", active = "roots", searching = true))
     }
 
     @Test fun emptyQueryRestoresFullOutline() {

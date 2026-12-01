@@ -11,6 +11,7 @@ import com.folio.notes.exam.ExamTags
 import com.folio.notes.model.Folder
 import com.folio.notes.model.Notebook
 import com.folio.notes.model.asSummary
+import com.folio.notes.model.countOf
 import com.folio.notes.model.duplicateNotebookTitle
 import com.folio.notes.model.notebook
 import com.folio.notes.model.replaceNotebook
@@ -328,11 +329,16 @@ internal class NotebookCatalog(private val runtime: FolioRuntime) {
             val state = _state.value
             val selected = state.trash.filter { it.notebook.id in ids && it.notebook.id !in state.trashBusyIds }
             _state.update { it.copy(trashBusyIds = it.trashBusyIds + selected.map { n -> n.notebook.id }) }
-            selected.forEach { entry -> enqueue {
+            // Confirmed only once the queued disk work is done; a failure stays queued for Retry save.
+            var restored = 0
+            selected.forEachIndexed { index, entry -> enqueue {
                 val note = repository.restoreFromTrash(entry.notebook.id, _state.value.folders)
                 _state.update { it.copy(notes = it.notes + note,
                     trash = it.trash.filterNot { n -> n.notebook.id == note.id },
                     trashBusyIds = it.trashBusyIds - note.id) }
+                restored++
+                if (index == selected.lastIndex) reportNotice(
+                    if (selected.size == 1) "Restored “${note.title}”" else "Restored ${countOf(restored, "notebook")}")
             } }
         }
     }

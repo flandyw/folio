@@ -17,6 +17,37 @@ class SplitViewRulesTest {
         assertNull(state.copy(tabs = state.tabs.dropLast(1)).cycleTab(a.id, back = false))
     }
 
+    @Test fun aDropOpensOnThePhysicalSideItAdvertises() {
+        // Left-to-right: the start half is the left, so the editor goes right (second).
+        assertTrue(SplitPanes.editorSecond(documentAtStart = true, stacked = false, rightToLeft = false))
+        assertFalse(SplitPanes.editorSecond(documentAtStart = false, stacked = false, rightToLeft = false))
+        // Right-to-left: the start half is the right, so the editor goes left (first).
+        assertFalse(SplitPanes.editorSecond(documentAtStart = true, stacked = false, rightToLeft = true))
+        assertTrue(SplitPanes.editorSecond(documentAtStart = false, stacked = false, rightToLeft = true))
+        // Stacked panes never mirror: start is the top either way.
+        for (rtl in listOf(false, true)) {
+            assertTrue(SplitPanes.editorSecond(documentAtStart = true, stacked = true, rightToLeft = rtl))
+            assertFalse(SplitPanes.editorSecond(documentAtStart = false, stacked = true, rightToLeft = rtl))
+        }
+        // End to end: the half under the finger names the side the document lands on.
+        for (rtl in listOf(false, true)) {
+            val start = SplitPanes.dropsAtStart(10f, 50f, 0f, 0f, 100f, 100f, stacked = false, rightToLeft = rtl)
+            val editorFirst = !SplitPanes.editorSecond(start, stacked = false, rightToLeft = rtl)
+            assertEquals("left", SplitPanes.side(editor = false, editorFirst = editorFirst, stacked = false))
+        }
+        val top = SplitPanes.dropsAtStart(50f, 10f, 0f, 0f, 100f, 100f, stacked = true, rightToLeft = true)
+        assertEquals("top", SplitPanes.side(editor = false, editorFirst = !SplitPanes.editorSecond(top, true, true), stacked = true))
+    }
+
+    @Test fun releaseCueNamesThePaneThatActuallyCloses() {
+        assertEquals(SplitRelease.CloseEditor, SplitPanes.closing(SplitRelease.CloseEditor, paired = true))
+        assertEquals(SplitRelease.CloseCompanion, SplitPanes.closing(SplitRelease.CloseCompanion, paired = true))
+        // With only the chooser open, either edge closes the chooser and the editor stays.
+        assertEquals(SplitRelease.CloseCompanion, SplitPanes.closing(SplitRelease.CloseEditor, paired = false))
+        assertEquals(SplitRelease.CloseCompanion, SplitPanes.closing(SplitRelease.CloseCompanion, paired = false))
+        assertNull(SplitPanes.closing(SplitRelease.Settle(0.5f), paired = true))
+    }
+
     @Test fun releasingNearAnEdgeClosesTheSqueezedPane() {
         assertEquals(SplitRelease.CloseEditor, SplitPanes.release(0.1f))
         assertEquals(SplitRelease.CloseEditor, SplitPanes.release(SplitPanes.CLOSE_EDGE))
