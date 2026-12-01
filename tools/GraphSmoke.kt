@@ -1,6 +1,7 @@
 package com.folio.notes
 
 import com.folio.notes.ink.graph.GraphAxes
+import com.folio.notes.ink.graph.GraphFunction
 import com.folio.notes.ink.graph.GraphGlyphs
 import com.folio.notes.ink.graph.GraphOrigin
 import com.folio.notes.ink.graph.GraphStyle
@@ -62,5 +63,44 @@ fun main() {
 
     check(GraphAxes.stepLabel(GraphStyle(numbers = true, step = 0.5)) == "1 div = 0.5", "step label")
     check(GraphAxes.stepLabel(GraphStyle(numbers = true, piDen = 2)) == "1 div = π/2", "pi step label")
+    // Function parser: the way students type it.
+    fun f(text: String, x: Double) = GraphFunction.parse(text)!!(x)
+    fun near(a: Double, b: Double) = kotlin.math.abs(a - b) < 1e-9
+    check(near(f("2x^2 - 3x + 1", 2.0), 3.0), "polynomial")
+    check(near(f("-x^2", 3.0), -9.0), "unary minus binds looser than ^")
+    check(near(f("sin 2x", 1.0), Math.sin(2.0)) && near(f("sin(x)^2", 1.0), Math.sin(1.0) * Math.sin(1.0)), "function arguments")
+    check(near(f("e^-x", 1.0), Math.exp(-1.0)) && near(f("exp(x)", 0.0), 1.0), "e and exp")
+    check(near(f("|x - 1|", -2.0), 3.0) && near(f("(x+1)(x-2)", 3.0), 4.0) && near(f("y = 3x", 2.0), 6.0), "abs, brackets, y= prefix")
+    check(near(f("ln x + log 100", Math.E), 3.0) && near(f("2πx", 1.0), 2 * Math.PI) && near(f("asin 1", 0.0), Math.PI / 2), "logs, pi, asin")
+    check(GraphFunction.parse("x +") == null && GraphFunction.error("sinh x") != null && GraphFunction.error("") == null, "bad input refused")
+
+    // Custom ranges: x 2..8, y -1..10 cross at the left edge, at y = 0.
+    val ranged = GraphStyle(ranged = true, xMin = 2.0, xMax = 8.0, yMin = -1.0, yMax = 10.0, squareCells = false,
+        ticks = true, numbers = true, arrows = false)
+    val r = GraphAxes.strokes(draft, ranged)
+    val yAxis = r[1].points
+    check(yAxis[0].x == 0f && yAxis[1].x == 0f, "y axis on the left edge when 0 is left of the range")
+    val xAxisY = r[0].points[0].y
+    check(kotlin.math.abs(xAxisY - 200f * 10f / 11f) < .01f, "x axis at y = 0")
+    check(GraphStyle(ranged = true, xMin = 3.0, xMax = 1.0).usesRange.not() && ranged.usesRange, "broken range falls back")
+    check(GraphStyle.decode(ranged.copy(xName = "t", yName = "v(t)", plot = "x^2|1").encode()).let { it.xName == "t" && it.yName == "v(t)" && it.plot == "x^2|1" && it.usesRange },
+        "range, names and plot round-trip")
+    // Square cells take the range's own shape: 6 x divisions by 11 y divisions.
+    val square = GraphAxes.strokes(draft, ranged.copy(squareCells = true)).flatMap { it.points }
+    check(square.maxOf { it.y } <= 200.01f && kotlin.math.abs(square.maxOf { it.x } - 200f * 6f / 11f) < .5f, "ranged square cells keep the range's aspect")
+
+    // Plotting: y = x on a centred 4-division square grid is the diagonal, clipped to the frame.
+    val box200 = draft.copy(points = listOf(InkPoint(0f, 0f), InkPoint(200f, 200f)))
+    val diag = GraphAxes.strokes(box200, GraphStyle(plot = "x")).last().points
+    check(diag.size > 50 && diag.all { kotlin.math.abs(it.x + it.y - 200f) < .01f }, "y = x is the diagonal")
+    val tan = GraphAxes.strokes(box200, GraphStyle(divisions = 4, plot = "tan x", arrows = false))
+    check(tan.size - 2 >= 2 && tan.flatMap { it.points }.all { it.y in -.01f..200.01f }, "tan breaks at its asymptotes and stays in the frame")
+
+    // Names: the font covers both alphabets, and an unnamed axis draws nothing.
+    check(GraphGlyphs.supports("abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ()θ'") && !GraphGlyphs.supports("ä"), "alphabet")
+    check(GraphStyle.cleanName("Time (s)!!") == "Time (s)", "names keep drawable characters")
+    val named = GraphAxes.strokes(box200, GraphStyle(letters = true, xName = "t", yName = "")).size
+    check(named > GraphAxes.strokes(box200, GraphStyle(letters = true, xName = "", yName = "")).size, "x name drawn, y left blank")
+
     println("graph smoke ok ($checks checks)")
 }
