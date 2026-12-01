@@ -60,6 +60,23 @@ object SplitPanes {
         else (x < (left + right) / 2f) != rightToLeft
 
     /**
+     * Whether the editor goes second (right, or bottom when [stacked]) when a document opens in the
+     * logical start pane. The layout places panes physically, so a right-to-left start is the right.
+     */
+    fun editorSecond(documentAtStart: Boolean, stacked: Boolean, rightToLeft: Boolean): Boolean =
+        if (stacked) documentAtStart else documentAtStart != rightToLeft
+
+    /**
+     * Which pane a release past an edge closes. With only the chooser open there is no document to
+     * promote, so either edge closes the chooser and the editor stays.
+     */
+    fun closing(release: SplitRelease, paired: Boolean): SplitRelease? = when (release) {
+        is SplitRelease.Settle -> null
+        SplitRelease.CloseEditor -> if (paired) release else SplitRelease.CloseCompanion
+        SplitRelease.CloseCompanion -> release
+    }
+
+    /**
      * Where a pane sits, for naming it ("Close the left pane"). The layout places panes physically
      * (not mirrored for right-to-left), so the editor going first is always left, or top when [stacked].
      */

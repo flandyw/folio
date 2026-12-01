@@ -12,6 +12,13 @@ object PdfReference {
     fun hitPages(hits: List<PdfSearchHit>): List<Int> = hits.map { it.pageIndex }.distinct().sorted()
 
     /**
+     * Whether [typed] may be searched now, from the button or the keyboard alike: a new phrase
+     * replaces a running search, but the phrase already being searched ([active]) is not resubmitted.
+     */
+    fun canSearch(typed: String, active: String, searching: Boolean): Boolean =
+        typed.isNotBlank() && !(searching && typed.trim() == active)
+
+    /**
      * The next hit page strictly after (or before) [currentIndex] among [pages], wrapping at
      * either end so walking the document never dead-ends. Null with no hits, so the caller can
      * leave the pane where it is.

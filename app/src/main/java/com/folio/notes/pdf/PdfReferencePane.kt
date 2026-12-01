@@ -76,7 +76,8 @@ import kotlinx.coroutines.withContext
     val searching = search.searching || (filterHits && filtered == null)
     val pages = remember(results) { PdfReference.hitPages(results) }
     val keyboard = LocalSoftwareKeyboardController.current
-    fun submit() { if (query.isNotBlank()) { keyboard?.hide(); onQuery(query.trim()) } }
+    val canSubmit = PdfReference.canSearch(query, search.query, searching)
+    fun submit() { if (canSubmit) { keyboard?.hide(); onQuery(query.trim()) } }
     fun jump(index: Int) = onJump(index, pages)
     FolioPanel(title = "Search this PDF", onDismissRequest = onDismiss) {
         Column(Modifier.fillMaxWidth().weight(1f, fill = false).padding(horizontal = FolioSpacing.dp24).padding(bottom = FolioSpacing.dp24),
@@ -103,7 +104,7 @@ import kotlinx.coroutines.withContext
             }
             if (onFindNotes != null) TextButton(onFindNotes) { Text("Search typed notes instead") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                Button(::submit, enabled = query.isNotBlank() && !searching, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
+                Button(::submit, enabled = canSubmit, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
                     Icon(FolioIcons.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Search")
                 }
                 if (pages.size > 1 && !searching && currentQuery) {
@@ -129,7 +130,7 @@ import kotlinx.coroutines.withContext
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
                     Icon(FolioIcons.SearchOff, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("No matches for “${search.query.trim().take(80)}”.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    if (search.results.isEmpty()) Text("Scanned or locked PDFs have no searchable text.",
+                    if (search.results.isEmpty()) Text("Try another word or phrase. Search only finds text stored in the PDF, not words in images.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 results.isNotEmpty() -> {
@@ -171,7 +172,9 @@ import kotlinx.coroutines.withContext
 ) {
     FolioPanel(title = "Contents", onDismissRequest = onDismiss) {
         var query by rememberSaveable { mutableStateOf("") }
-        val filtered = remember(outline, query) { PdfOutline.filter(outline.orEmpty(), query) }
+        // One trimmed term for filtering and highlighting, so pasted spaces never hide a heading.
+        val term = query.trim()
+        val filtered = remember(outline, term) { PdfOutline.filter(outline.orEmpty(), term) }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         if (!outline.isNullOrEmpty()) OutlinedTextField(
             value = query, onValueChange = { query = it },
@@ -215,15 +218,15 @@ import kotlinx.coroutines.withContext
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                                 val title = buildAnnotatedString {
                                     var start = 0
-                                    var match = if (query.isEmpty()) -1 else entry.title.indexOf(query, ignoreCase = true)
+                                    var match = if (term.isEmpty()) -1 else entry.title.indexOf(term, ignoreCase = true)
                                     while (match >= 0) {
                                         append(entry.title.substring(start, match))
                                         withStyle(SpanStyle(background = MaterialTheme.colorScheme.primaryContainer,
                                             color = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                                            append(entry.title.substring(match, match + query.length))
+                                            append(entry.title.substring(match, match + term.length))
                                         }
-                                        start = match + query.length
-                                        match = entry.title.indexOf(query, start, ignoreCase = true)
+                                        start = match + term.length
+                                        match = entry.title.indexOf(term, start, ignoreCase = true)
                                     }
                                     append(entry.title.substring(start))
                                 }

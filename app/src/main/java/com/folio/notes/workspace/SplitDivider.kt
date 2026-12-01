@@ -25,8 +25,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.onLongClick
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -49,6 +53,8 @@ fun SplitDivider(
     onRelease: () -> Unit,
     onDoubleTap: () -> Unit,
     contentDescription: String,
+    /** Names [onDoubleTap] for accessibility services, which cannot double-tap the handle. */
+    resetLabel: String = "Restore the default split",
     onClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
     thickness: Dp = FolioTouch.target,
@@ -75,15 +81,21 @@ fun SplitDivider(
         Box(
             contentAlignment = Alignment.Center,
             modifier = (if (vertical) Modifier.requiredWidth(touch).fillMaxHeight() else Modifier.requiredHeight(touch).fillMaxWidth())
+            // Replaces the clickable's own semantics (outer wins), so a no-op tap is never announced
+            // and the double-tap reset is reachable as a named action.
+            .clearAndSetSemantics {
+                this.contentDescription = contentDescription
+                if (onClick != null) onClick { onClick(); true }
+                if (onLongClick != null) onLongClick("Pane options") { onLongClick(); true }
+                customActions = listOf(CustomAccessibilityAction(resetLabel) { onDoubleTap(); true })
+            }
             .combinedClickable(
                 interactionSource = interaction,
                 indication = null,
                 onClick = onClick ?: {},
                 onDoubleClick = onDoubleTap,
                 onLongClick = onLongClick,
-                onLongClickLabel = if (onLongClick != null) "Pane options" else null,
             )
-            .semantics { this.contentDescription = contentDescription }
             .draggable(drag, if (vertical) Orientation.Horizontal else Orientation.Vertical, interactionSource = interaction, onDragStopped = { onRelease() })
         ) {
             // Never wider than the bar itself, so the pill sits exactly on the seam.

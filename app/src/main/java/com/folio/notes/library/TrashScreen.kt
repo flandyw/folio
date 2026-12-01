@@ -31,6 +31,8 @@ import java.util.Date
     val visible = remember(state.trash, query, sort) { queryTrash(state.trash, query, sort) }
     val available = state.trash.map { it.notebook.id }.filterNot { it in state.trashBusyIds }.toSet()
     val enabled = !state.loading && !state.loadFailed && !state.saveFailed
+    // The bulk actions always cover the whole Trash, so say so while a search narrows the list.
+    val filtering = query.isNotBlank()
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     Column(modifier) {
         FolioScreenHeading("Trash", leading = {
@@ -62,11 +64,11 @@ import java.util.Date
             }
             if (state.trash.isNotEmpty()) item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                    OutlinedButton({ model.restoreNotebooks(available); model.reportNotice("Restored ${countOf(available.size, "notebook")}") }, enabled = enabled && available.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
-                        Text("Restore all")
+                    OutlinedButton({ model.restoreNotebooks(available) }, enabled = enabled && available.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+                        Text(if (filtering) "Restore all ${countOf(available.size, "notebook")} in Trash" else "Restore all")
                     }
                     TextButton({ deleting = available }, enabled = enabled && available.isNotEmpty(), shapes = ButtonDefaults.shapes(),
-                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Empty Trash") }
+                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(if (filtering) "Empty all of Trash" else "Empty Trash") }
                 }
             }
             if (state.trash.isEmpty()) item {
@@ -97,7 +99,7 @@ import java.util.Date
                         Text("${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"} · Deleted $date",
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                            TextButton({ model.restoreNotebooks(setOf(note.id)); model.reportNotice("Restored “${note.title}”") }, enabled = enabled && !busy, shapes = ButtonDefaults.shapes()) {
+                            TextButton({ model.restoreNotebooks(setOf(note.id)) }, enabled = enabled && !busy, shapes = ButtonDefaults.shapes()) {
                                 Icon(FolioIcons.Restore, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Restore")
                             }
                             TextButton({ deleting = setOf(note.id) }, enabled = enabled && !busy, shapes = ButtonDefaults.shapes(),
@@ -116,7 +118,8 @@ import java.util.Date
         AlertDialog(onDismissRequest = { deleting = null }, modifier = Modifier.guardUiTouches(),
             properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
             title = { Text(if (selected.size == 1) "Delete “${selected.single().notebook.title}” forever?" else "Delete ${selected.size} notebooks forever?") },
-            text = { Text("This permanently deletes ${if (selected.size == 1) "the notebook and all its" else "the notebooks and all their"} pages, ink, and attached files from this device. This can't be undone.") },
+            text = { Text((if (filtering && selected.size > 1) "This empties all of Trash, including notebooks your search hides. " else "") +
+                "This permanently deletes ${if (selected.size == 1) "the notebook and all its" else "the notebooks and all their"} pages, ink, and attached files from this device. This can't be undone.") },
             dismissButton = { TextButton({ deleting = null }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
             confirmButton = {
                 TextButton({ model.deleteTrashedNotebooks(ids); deleting = null }, enabled = enabled && ids.any { it in available },

@@ -38,7 +38,6 @@ import com.folio.notes.app.PendingPdfImport
 import com.folio.notes.exam.ExamClassifier
 import com.folio.notes.exam.ExamTags
 import com.folio.notes.exam.ExamType
-import com.folio.notes.exam.VceSubject
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.model.Folder
 import com.folio.notes.storage.LibraryFolders
@@ -355,10 +354,9 @@ private fun ImportExamFields(item: PendingPdfImport, onUpdate: (PendingPdfImport
     val importKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     fun update(transform: (ExamTags) -> ExamTags) { onUpdate(item.withExam(transform(tags))) }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        OutlinedTextField(subjectInput, { value ->
-            subjectInput = value.take(60)
-            val subject = VceSubject.match(value)
-            update { it.copy(subject = subject, subjectText = if (subject == null) value.take(60) else "") }
+        OutlinedTextField(ImportSubjectDraft.shown(subjectInput, tags), { value ->
+            subjectInput = value.take(ImportSubjectDraft.MAX_LENGTH)
+            update { ImportSubjectDraft.tags(subjectInput, it) }
         }, Modifier.fillMaxWidth(), label = { Text("Subject") }, singleLine = true, shape = MaterialTheme.shapes.large,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { yearFocus.requestFocus() }))

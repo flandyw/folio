@@ -12,16 +12,17 @@ object PdfOutline {
     const val MAX_DEPTH = 8
     const val MAX_ENTRIES = 2000
 
-    /** Keeps matching titles and their ancestors in the original reading order. */
+    /** Keeps titles matching the trimmed [query] and their ancestors in the original reading order. */
     fun filter(entries: List<PdfOutlineEntry>, query: String): List<PdfOutlineEntry> {
-        if (query.isEmpty()) return entries
+        val term = query.trim()
+        if (term.isEmpty()) return entries
         val visible = BooleanArray(entries.size)
         val ancestors = mutableListOf<Int>()
         entries.forEachIndexed { index, entry ->
             while (ancestors.isNotEmpty() && entries[ancestors.last()].depth >= entry.depth) {
                 ancestors.removeAt(ancestors.lastIndex)
             }
-            if (entry.title.contains(query, ignoreCase = true)) {
+            if (entry.title.contains(term, ignoreCase = true)) {
                 visible[index] = true
                 ancestors.forEach { visible[it] = true }
             }

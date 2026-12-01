@@ -191,8 +191,8 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
         }
     }
     fun openBeside(id: String) { choosing = false; model.showCompanion(id) }
-    // [start] = the left (or top) pane; the editor takes the other side.
-    fun openOnSide(id: String, start: Boolean) { openBeside(id); model.setEditorOnRight(start) }
+    // [start] = the logical start pane (left, right in right-to-left, or top); the editor takes the other side.
+    fun openOnSide(id: String, start: Boolean) { openBeside(id); model.setEditorOnRight(SplitPanes.editorSecond(start, areaStacked, rightToLeft)) }
     fun dropSide(window: androidx.compose.ui.geometry.Offset): Boolean = SplitPanes.dropsAtStart(
         window.x, window.y, areaInWindow.left, areaInWindow.top, areaInWindow.right, areaInWindow.bottom, areaStacked, rightToLeft)
     val control = SplitViewControl(splitOpen, ::toggleSplit, ::openBeside,
@@ -217,7 +217,7 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
             val editorFirst = !state.editorOnRight
             val fraction = SplitPanes.coerce(dragging ?: state.splitFraction)
             // Past the resize limits the panes stop shrinking and the one about to close says so.
-            val closing = dragging?.let { SplitPanes.release(it) }
+            val closing = dragging?.let { SplitPanes.closing(SplitPanes.release(it), paired) }
             SplitLayout(
                 split = splitOpen,
                 stacked = stacked,
@@ -269,10 +269,12 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
                             }
                         },
                         onDoubleTap = { model.setSplitFraction(SplitPanes.EQUAL) },
+                        resetLabel = "Equal split",
                         // A long press, not a tap: a pen dot written beside the seam must never open a menu.
                         onLongClick = if (paired) ({ paneMenu = true }) else null,
                         thickness = divider, touch = 28.dp,
-                        contentDescription = "Split view divider. Drag to resize the panes, or to an edge to close one. Double-tap for an equal split. Long-press for pane options.",
+                        contentDescription = "Split view divider. Drag to resize the panes, or to an edge to close one. Double-tap for an equal split." +
+                            if (paired) " Long-press for pane options." else "",
                         menu = {
                             fun side(editor: Boolean) = SplitPanes.side(editor, editorFirst, stacked)
                             FolioMenuPopover(paneMenu && paired, { paneMenu = false }, title = "Split view") {
