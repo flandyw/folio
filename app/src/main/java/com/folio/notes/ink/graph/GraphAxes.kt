@@ -126,7 +126,7 @@ object GraphAxes {
         }
 
         val tick = (short * TICK).coerceAtMost(7f)
-        var glyph = (min(x.cell, y.cell) * .34f).coerceAtMost(short * .08f)
+        var glyph = (min(x.cell, y.cell) * .34f).coerceAtMost(14f)
         // Numbers on a bottom-edge axis hang inside the graph (the edge has no room below), and
         // numbers on a left-edge axis sit to its right, for the same reason.
         val xBelow = y.low; val yLeft = x.low
@@ -181,7 +181,7 @@ object GraphAxes {
             // the axis is on the right edge).
             if (style.xName.isNotBlank()) out += graphLabelStrokes(draft, style.xName, frame.right,
                 originY + (if (xBelow) tick else -tick), glyph, above = !xBelow, align = LabelAlign.LEFT, limit = frame)
-            if (style.yName.isNotBlank()) out += graphLabelStrokes(draft, style.yName, originX + (if (x.high) tick / 2f else -tick / 2f), frame.top + glyph, glyph,
+            if (style.yName.isNotBlank()) out += graphLabelStrokes(draft, style.yName, originX + (if (x.high) tick / 2f else -tick / 2f), frame.top, glyph,
                 above = false, align = if (x.high) LabelAlign.RIGHT else LabelAlign.LEFT, limit = frame)
         }
         style.function?.let { f ->

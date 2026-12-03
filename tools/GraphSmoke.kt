@@ -23,6 +23,26 @@ fun main() {
     check(graphPiLabel(1, 2) == "π/2" && graphPiLabel(2, 2) == "π" && graphPiLabel(3, 2) == "3π/2" && graphPiLabel(4, 2) == "2π" && graphPiLabel(-2, 4) == "-π/2" && graphPiLabel(0, 2) == "0", "pi labels")
     check(GraphGlyphs.supports("3π/2") && GraphGlyphs.supports("-0.25") && GraphGlyphs.supports("O"), "glyphs")
 
+    check(GraphGlyphs.width("0.5") < GraphGlyphs.width("005"), "decimal points have compact spacing")
+    for (text in listOf("0.5", "-1.5", "3π/2", ".", "Time (s)")) {
+        check(GraphGlyphs.polylines(text).flatten().all { it.x >= 0f && it.x <= GraphGlyphs.width(text) + .001f },
+            "label measurement contains ink: $text")
+    }
+    // The screenshot's trig preset: the y name must stay above the highest tick label.
+    for (size in listOf(300f, 600f, 1200f)) {
+        val large = draft.copy(points = listOf(InkPoint(0f, 0f), InkPoint(size, size)))
+        val trig = GraphStyle.PRESETS.first { it.first == "Trig (π)" }.second
+        val unnamed = GraphAxes.strokes(large, trig.copy(letters = false))
+        val named = GraphAxes.strokes(large, trig.copy(xName = ""))
+        val name = named.drop(unnamed.size).flatMap { it.points }
+        check(name.isNotEmpty() && name.maxOf { it.y } < size / 8f - 14f,
+            "y name clears top number at size $size")
+        val labels = GraphAxes.strokes(large, trig.copy(ticks = false, letters = false, originLabel = false)).drop(5)
+        check(labels.isNotEmpty() && labels.all { stroke ->
+            stroke.points.maxOf { it.y } - stroke.points.minOf { it.y } <= 15.41f
+        }, "large graphs keep labels small at size $size")
+    }
+
     // Old nine-field preference strings still read, and every style round-trips.
     val old = GraphStyle.decode("CORNER|6|5|1|1|1|0|1|0")
     check(old.origin == GraphOrigin.CORNER && old.step == 5.0 && old.squareCells && old.stepY == 0.0, "legacy decode")

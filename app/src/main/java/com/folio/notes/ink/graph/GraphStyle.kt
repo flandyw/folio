@@ -176,9 +176,11 @@ data class GraphStyle(
  * erase, recolour and export exactly like the axes they label.
  */
 object GraphGlyphs {
-    /** Glyph cell width and step: every glyph sits in a square cell, so one is one unit wide. */
-    const val WIDTH = 1f
-    const val ADVANCE = 1.2f
+    /** Narrow lettering keeps numbers subordinate to the graph. */
+    const val WIDTH = .65f
+    const val ADVANCE = .8f
+
+    private fun advance(char: Char) = if (char == '.' || char == ',') .32f else ADVANCE
 
     /** Points along an ellipse from [from] to [to] degrees (0 = right, 90 = down), as flat x, y pairs. */
     private fun arc(cx: Float, cy: Float, rx: Float, ry: Float, from: Float, to: Float, n: Int = 10): List<Float> =
@@ -191,7 +193,7 @@ object GraphGlyphs {
 
     private val bowl = ring(.5f, .7f, .4f, .3f)
     private val arch = arc(.5f, .66f, .38f, .26f, 180f, 360f) + l(.88f, 1f)
-    private val capO = l(.5f, 0f, .85f, .14f, 1f, .5f, .85f, .86f, .5f, 1f, .15f, .86f, 0f, .5f, .15f, .14f, .5f, 0f)
+    private val capO = ring(.5f, .5f, .5f, .5f)
     private val capP = l(.12f, 1f, .12f, 0f, .62f, 0f, .88f, .12f, .88f, .4f, .62f, .52f, .12f, .52f)
 
     /**
@@ -203,8 +205,8 @@ object GraphGlyphs {
         '1' to listOf(l(.15f, .22f, .5f, 0f, .5f, 1f)),
         '2' to listOf(l(.02f, .24f, .2f, .02f, .72f, 0f, .98f, .26f, .88f, .58f, 0f, 1f, 1f, 1f)),
         '3' to listOf(l(.02f, .04f, .7f, 0f, .42f, .44f, .88f, .5f, 1f, .78f, .74f, 1f, .12f, .98f)),
-        '4' to listOf(l(.72f, 1f, .72f, 0f, 0f, .68f), l(.72f, 1f, 1f, 1f)),
-        '5' to listOf(l(.95f, 0f, .12f, 0f, .06f, .44f, .62f, .38f, 1f, .6f, .9f, .93f, .45f, 1f, .06f, .9f)),
+        '4' to listOf(l(.72f, 1f, .72f, 0f, 0f, .68f, 1f, .68f)),
+        '5' to listOf(l(.95f, 0f, .12f, 0f, .06f, .44f) + arc(.48f, .69f, .46f, .31f, -130f, 145f, 16)),
         '6' to listOf(l(.85f, .04f, .3f, .1f, .06f, .5f, .12f, .84f, .5f, 1f, .88f, .84f, .92f, .56f, .5f, .44f, .1f, .58f)),
         '7' to listOf(l(0f, 0f, 1f, 0f, .34f, 1f)),
         '8' to listOf(
@@ -284,15 +286,17 @@ object GraphGlyphs {
     /** Ink polylines for [text], left edge at (0, 0) and cap height 1. */
     fun polylines(text: String): List<List<InkPoint>> {
         val out = mutableListOf<List<InkPoint>>()
-        text.forEachIndexed { index, char ->
-            val dx = index * ADVANCE
-            glyphs[char]?.forEach { flat -> out.add(flat.chunked(2).map { p -> InkPoint(p[0] + dx, p[1]) }) }
+        var dx = 0f
+        text.forEach { char ->
+            val inset = if (char == '.' || char == ',') .24f else 0f
+            glyphs[char]?.forEach { flat -> out.add(flat.chunked(2).map { p -> InkPoint(p[0] * WIDTH - inset + dx, p[1]) }) }
+            dx += advance(char)
         }
         return out
     }
 
     /** How wide [text] is in glyph units, so a label can be centred on its tick. */
-    fun width(text: String): Float = if (text.isEmpty()) 0f else (text.length - 1) * ADVANCE + WIDTH
+    fun width(text: String): Float = if (text.isEmpty()) 0f else text.sumOf { advance(it).toDouble() }.toFloat() - (ADVANCE - WIDTH)
 }
 
 /**
