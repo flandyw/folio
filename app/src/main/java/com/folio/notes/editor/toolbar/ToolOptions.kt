@@ -415,16 +415,22 @@ object EditorQuickPrefs {
  * own text so "-" or "2." can sit there mid-edit; [apply] gets the pair only when it is drawable,
  * and otherwise the row says what to change.
  */
+private const val RANGE_CHARS = 12
+
 @Composable private fun GraphRangeRow(axis: String, unit: String, min: Double, max: Double, step: Double, apply: (Double, Double) -> Unit) {
     var lo by remember(unit) { mutableStateOf(rangeNumber(min)) }
     var hi by remember(unit) { mutableStateOf(rangeNumber(max)) }
     val a = lo.toDoubleOrNull(); val b = hi.toDoubleOrNull()
-    val problem = if (a == null || b == null) "Enter a number in both boxes" else GraphStyle.rangeError(a, b, step)
-    fun edit(nextLo: String, nextHi: String) {
-        lo = nextLo; hi = nextHi
-        val x = nextLo.toDoubleOrNull(); val y = nextHi.toDoubleOrNull()
-        if (x != null && y != null && GraphStyle.rangeError(x, y, step) == null) apply(x, y)
+    val problem = when {
+        a == null || b == null -> "Enter a number in both boxes"
+        // The box shows the stored value written out in full, so it must still fit the box to stay editable.
+        rangeNumber(a).length > RANGE_CHARS || rangeNumber(b).length > RANGE_CHARS -> "Use at most $RANGE_CHARS characters, without an exponent"
+        else -> GraphStyle.rangeError(a, b, step)
     }
+    // Applied whenever the draft becomes drawable, including when a new step makes a typed draft fit.
+    val applyNow by rememberUpdatedState(apply)
+    LaunchedEffect(a, b, problem) { if (problem == null && (a != min || b != max)) applyNow(a!!, b!!) }
+    fun edit(nextLo: String, nextHi: String) { lo = nextLo; hi = nextHi }
     val keyboard = androidx.compose.foundation.text.KeyboardOptions(
         keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
     // Screen readers hear which axis and end a box is, and that π mode counts in multiples of π.
@@ -437,8 +443,8 @@ object EditorQuickPrefs {
             isError = problem != null, keyboardOptions = keyboard, suffix = if (unit.isEmpty()) null else ({ Text(unit) }))
     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
         Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            End("From", lo, { edit(it.take(8), hi) }, Modifier.weight(1f))
-            End("To", hi, { edit(lo, it.take(8)) }, Modifier.weight(1f))
+            End("From", lo, { edit(it.take(RANGE_CHARS), hi) }, Modifier.weight(1f))
+            End("To", hi, { edit(lo, it.take(RANGE_CHARS)) }, Modifier.weight(1f))
         }
         if (problem != null) Text("$axis: $problem", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
