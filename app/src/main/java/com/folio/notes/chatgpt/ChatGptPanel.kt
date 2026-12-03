@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.folio.notes.chatgpt
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -147,9 +149,9 @@ import kotlinx.coroutines.launch
                                         FilterChip(depth == count, { depth = count }, label = { Text(label) }, enabled = !state.busy)
                                     }
                                 }
-                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = hintsOnly, enabled = !state.busy, role = Role.Switch, onValueChange = { hintsOnly = it }), verticalAlignment = Alignment.CenterVertically) {
                                     Text("Hints only · let me solve it", Modifier.weight(1f))
-                                    Switch(hintsOnly, { hintsOnly = it }, enabled = !state.busy, modifier = Modifier.semanticsLabel("Hints only, let me solve it"))
+                                    Switch(hintsOnly, null, enabled = !state.busy)
                                 }
                                 ChatGptNotice(FolioIcons.Lock, "Only the selected pages and your request are shared with ${(account?.provider ?: AiProvider.CHATGPT).sharedWith} when you choose Review pages.")
                             }

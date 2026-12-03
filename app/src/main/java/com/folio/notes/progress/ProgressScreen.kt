@@ -444,7 +444,7 @@ private fun LazyGridScope.overviewItems(exams: List<LoggedExam>, mistakes: List<
             needsMistake -> "Capture what went wrong in ${latest.subject} · ${latest.paper}."
             else -> "You're up to date. Pick the next paper in your progression."
         }, style = MaterialTheme.typography.titleMedium)
-        Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             when {
                 due > 0 -> Button(onMistakes, shapes = ButtonDefaults.shapes()) { Text("Review mistakes") }
                 needsMistake -> Button({ onLogMistake(latest.id) }, enabled = enabled, shapes = ButtonDefaults.shapes()) { Text("Log a mistake") }

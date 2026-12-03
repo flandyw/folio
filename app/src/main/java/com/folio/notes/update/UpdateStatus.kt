@@ -34,7 +34,7 @@ import java.util.Locale
             }
             state.ready?.let { ready ->
                 Text("Folio ${ready.update.versionName} is ready to install.")
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Button(onInstall, enabled = !state.busy, shapes = ButtonDefaults.shapes()) { Text("Install update") }
                     TextButton(onDelete, enabled = !state.busy, shapes = ButtonDefaults.shapes()) { Text("Delete download") }
                 }

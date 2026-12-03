@@ -433,7 +433,7 @@ internal fun FocalStudyContent(
                 if (pausedCount > 1) {
                     Text("$pausedCount paused sessions can be resolved together.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         TextButton({ bulkAction = "finish" }) { Text("Finish paused") }
                         TextButton({ bulkAction = "discard" }) { Text("Discard paused") }
                     }

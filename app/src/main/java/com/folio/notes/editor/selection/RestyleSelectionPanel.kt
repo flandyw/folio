@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
 package com.folio.notes.editor.selection
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
@@ -79,12 +81,12 @@ import kotlin.math.roundToInt
                     }
                 }
             }
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = fade, role = Role.Switch, onValueChange = { fade = it }), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Opacity", style = MaterialTheme.typography.labelMedium)
                     Text("Turn off to keep the original opacity of each stroke.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                Switch(fade, { fade = it }, modifier = Modifier.semanticsLabel("Change selection opacity"))
+                Switch(fade, null)
             }
             if (fade) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Slider(opacity, { opacity = it }, valueRange = 0.15f..1f, modifier = Modifier.weight(1f).semantics { contentDescription = "Selection opacity"; stateDescription = "${(opacity * 100).roundToInt()}%" })

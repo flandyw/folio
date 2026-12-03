@@ -3,6 +3,7 @@
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.mistakes
 
+import androidx.compose.foundation.selection.toggleable
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -332,14 +333,13 @@ private fun TodaySessionCard(content: TodayContent, actions: TodayActions, modif
     Box {
     Surface(Modifier.fillMaxWidth(), shape = FolioShapes.panel, color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Column(Modifier.padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = content.recordStudy, role = Role.Switch, onValueChange = actions.onRecordStudy), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Column(Modifier.weight(1f)) {
                     Text("Record in Study timer", style = MaterialTheme.typography.titleSmall)
                     Text("One session, a block for each question", style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(content.recordStudy, actions.onRecordStudy,
-                    modifier = Modifier.semantics { contentDescription = "Record mistake practice in Study timer" })
+                Switch(content.recordStudy, null)
             }
             content.completed?.let { SessionDone(it, ratingTally(content.ratings), content.pending, actions.onDismissSummary) }
             if (content.completed != null) {

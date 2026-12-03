@@ -2,6 +2,7 @@
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.planner
 
+import androidx.compose.ui.text.input.ImeAction
 import com.folio.notes.ui.FolioIcons
 import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
@@ -463,13 +464,14 @@ private const val CELL_LINES = 3
             else -> onSave(title.trim(), m, subject.trim(), date.trim(), detail.trim(), status)
         }
     }, onArchive?.let { FormAction("Archive task", null, it) }) {
-        Field("Task", title) { title = it }
+        Field("Task", title, imeAction = ImeAction.Next) { title = it }
         ChoiceField("Subject", subject, subjects, { subject = it }, true)
         Row2 {
-            Field("Minutes", minutes, Modifier.weight(1f), true) { minutes = it }
-            DateField("Date", date, Modifier.weight(1f)) { date = it }
+            Field("Minutes", minutes, Modifier.weight(1f), true, imeAction = ImeAction.Next) { minutes = it }
+            DateField("Date", date, Modifier.weight(1f), imeAction = ImeAction.Next) { date = it }
         }
-        Field("Notes", detail) { detail = it }
+        OutlinedTextField(detail, { detail = it }, Modifier.fillMaxWidth(), label = { Text("Notes") }, minLines = 2, maxLines = 5,
+            keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences))
         if (source != null) ChoiceField("Status", status, listOf("planned", "completed", "skipped"), { status = it })
     }
 }
@@ -493,16 +495,16 @@ private const val CELL_LINES = 3
     FormPanel(if (source == null) "Add event" else "Edit event", onDismiss, onSave = {
         Calendar.validateEvent(title, date.trim(), start.trim(), end.trim(), endDate.trim()) ?: onSave(title, type, date.trim(), start.trim(), end.trim(), endDate.trim(), location, subjectId)
     }, onDelete?.let { FormAction("Delete event", "Delete “${source?.text("title").orEmpty()}”?", it) }) {
-        Field("Title", title) { title = it }
+        Field("Title", title, imeAction = ImeAction.Next) { title = it }
         ChoiceField("Type", Calendar.typeLabel(type), Calendar.EVENT_TYPES.map { it.second }, { label -> type = Calendar.EVENT_TYPES.first { it.second == label }.first })
         ChoiceField("Subject (optional)", subjectOptions[subjectId] ?: "None", listOf("None") + subjectOptions.values,
             { label -> subjectId = subjectOptions.entries.firstOrNull { it.value == label }?.key.orEmpty() })
-        DateField("Date", date) { date = it }
+        DateField("Date", date, imeAction = ImeAction.Next) { date = it }
         Row2 {
-            TimeField("Start", start, Modifier.weight(1f)) { start = it }
-            TimeField("End", end, Modifier.weight(1f)) { end = it }
+            TimeField("Start", start, Modifier.weight(1f), imeAction = ImeAction.Next) { start = it }
+            TimeField("End", end, Modifier.weight(1f), imeAction = ImeAction.Next) { end = it }
         }
-        DateField("End date (multi-day, optional)", endDate) { endDate = it }
+        DateField("End date (multi-day, optional)", endDate, imeAction = ImeAction.Next) { endDate = it }
         Field("Location", location) { location = it }
     }
 }

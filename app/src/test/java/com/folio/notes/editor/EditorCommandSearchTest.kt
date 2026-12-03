@@ -8,6 +8,14 @@ class EditorCommandSearchTest {
     private val paste = EditorCommand("Paste selection", "Ctrl + V", false, "Copy something first") {}
     private val commands = listOf(undo, paste)
 
+    @Test fun exactActionAndShortcutLeadLongerMatches() {
+        val history = EditorCommand("Undo history") {}
+        val other = EditorCommand("Shortcut reference", reason = "Ctrl+Z") {}
+        val catalog = listOf(history, other, undo)
+        assertEquals(undo, matchingEditorCommands(catalog, "Undo").first())
+        assertEquals(undo, matchingEditorCommands(catalog, "ctrl + z").first())
+    }
+
     @Test fun compactAndSpacedShortcutsFindTheSameAction() {
         listOf("ctrl+z", "CTRL + Z", " Ctrl  +  Z ", "undo ctrl z").forEach {
             assertEquals(it, listOf(undo), matchingEditorCommands(commands, it))

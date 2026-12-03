@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.planner
 
+import androidx.compose.ui.text.input.ImeAction
 import com.folio.notes.ui.FolioIcons
 import android.content.ClipData
 import androidx.compose.foundation.background
@@ -181,16 +182,16 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
 }
 
 @Composable internal fun Field(label: String, value: String, modifier: Modifier = Modifier, number: Boolean = false, error: String? = null,
-    supporting: String? = null, readOnly: Boolean = false, onChange: (String) -> Unit) =
+    supporting: String? = null, readOnly: Boolean = false, imeAction: ImeAction = ImeAction.Done, onChange: (String) -> Unit) =
     OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, singleLine = true, readOnly = readOnly, isError = error != null,
         supportingText = (error ?: supporting)?.let { { Text(it) } },
-        keyboardOptions = KeyboardOptions(keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text,
+        keyboardOptions = KeyboardOptions(imeAction = imeAction, keyboardType = if (number) KeyboardType.Decimal else KeyboardType.Text,
             capitalization = if (number) KeyboardCapitalization.None else KeyboardCapitalization.Sentences))
 
 /** Typed dates still work; the calendar button saves remembering the format. */
-@Composable internal fun DateField(label: String, value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+@Composable internal fun DateField(label: String, value: String, modifier: Modifier = Modifier, imeAction: ImeAction = ImeAction.Done, onChange: (String) -> Unit) {
     val context = LocalContext.current
-    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = { Text("YYYY-MM-DD") }, singleLine = true, trailingIcon = {
+    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = { Text("YYYY-MM-DD") }, keyboardOptions = KeyboardOptions(imeAction = imeAction), singleLine = true, trailingIcon = {
         IconButton({
             val start = runCatching { LocalDate.parse(value.trim()) }.getOrDefault(LocalDate.now())
             android.app.DatePickerDialog(context, { _, year, month, day -> onChange(LocalDate.of(year, month + 1, day).toString()) },
@@ -199,9 +200,9 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
     })
 }
 
-@Composable internal fun TimeField(label: String, value: String, modifier: Modifier = Modifier, onChange: (String) -> Unit) {
+@Composable internal fun TimeField(label: String, value: String, modifier: Modifier = Modifier, imeAction: ImeAction = ImeAction.Done, onChange: (String) -> Unit) {
     val context = LocalContext.current
-    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = { Text("HH:mm") }, singleLine = true, trailingIcon = {
+    OutlinedTextField(value, onChange, modifier.fillMaxWidth(), label = { Text(label) }, placeholder = { Text("HH:mm") }, keyboardOptions = KeyboardOptions(imeAction = imeAction), singleLine = true, trailingIcon = {
         IconButton({
             val start = runCatching { java.time.LocalTime.parse(value.trim()) }.getOrDefault(java.time.LocalTime.now())
             android.app.TimePickerDialog(context, { _, hour, minute -> onChange(java.time.LocalTime.of(hour, minute).toString()) },
@@ -326,18 +327,18 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
         sac?.let { onSave(it) } ?: error
     }, onDelete?.let { FormAction("Delete SAC", "Delete “${source?.optString("title").orEmpty()}”?", it) }) {
         ChoiceField("Subject", subject, subjects, { subject = it }, true)
-        Field("School or provider", provider) { provider = it }
-        Field("SAC title", title) { title = it }
+        Field("School or provider", provider, imeAction = ImeAction.Next) { provider = it }
+        Field("SAC title", title, imeAction = ImeAction.Next) { title = it }
         Row2 {
             Box(Modifier.weight(1f)) { ChoiceField("Unit", unit, listOf("1", "2", "3", "4"), { unit = it }) }
-            DateField("Date", date, Modifier.weight(1f)) { date = it }
+            DateField("Date", date, Modifier.weight(1f), imeAction = ImeAction.Next) { date = it }
         }
         Row2 {
-            Field("Duration (min)", minutes, Modifier.weight(1f), true) { minutes = it }
-            Field("Weighting %", weighting, Modifier.weight(1f), true) { weighting = it }
+            Field("Duration (min)", minutes, Modifier.weight(1f), true, imeAction = ImeAction.Next) { minutes = it }
+            Field("Weighting %", weighting, Modifier.weight(1f), true, imeAction = ImeAction.Next) { weighting = it }
         }
         Row2 {
-            Field("Mark", score, Modifier.weight(1f), true) { score = it }
+            Field("Mark", score, Modifier.weight(1f), true, imeAction = ImeAction.Next) { score = it }
             Field("Out of", max, Modifier.weight(1f), true) { max = it }
         }
         Text("Leave the mark blank for an upcoming SAC.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -541,7 +542,7 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
         })
         if (kind != "atar") ChoiceField("Subject", subject, subjects, { subject = it }, true)
         Row2 {
-            Field("Target", target, Modifier.weight(1f), true) { target = it }
+            Field("Target", target, Modifier.weight(1f), true, imeAction = ImeAction.Next) { target = it }
             DateField("By", deadline, Modifier.weight(1f)) { deadline = it }
         }
     }

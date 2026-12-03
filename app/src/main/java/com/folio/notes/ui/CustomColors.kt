@@ -224,7 +224,7 @@ fun ColorChooser(
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { onConfirm(AccentTones.of(hue, saturation, lightness)) }),
             modifier = Modifier.fillMaxWidth(),
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Button({ onConfirm(AccentTones.of(hue, saturation, lightness)) }, shapes = ButtonDefaults.shapes()) { Text("Use this colour") }
             onClear?.let { clear -> TextButton(clear, shapes = ButtonDefaults.shapes()) { Text("Reset") } }
         }

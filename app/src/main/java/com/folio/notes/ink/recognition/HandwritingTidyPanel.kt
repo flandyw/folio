@@ -56,7 +56,7 @@ import kotlinx.coroutines.withContext
             }, style = MaterialTheme.typography.titleMedium)
             Text("Lines that drift up or down are levelled, and uneven gaps between letters and words are eased halfway. Strokes only slide, so your letters keep their shape, size and slant. Needs at least four strokes in a line; underlines, shapes and highlighter are left alone.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!after, { after = false }, label = { Text("Original") })
                 FilterChip(after, { after = true }, label = { Text("Tidied") })
             }

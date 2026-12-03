@@ -79,6 +79,10 @@ import com.folio.notes.editor.toolbar.FloatingInkToolbar
 import com.folio.notes.editor.toolbar.InkColors
 import com.folio.notes.editor.toolbar.LayersPopover
 import com.folio.notes.editor.toolbar.QuickColorsState
+import com.folio.notes.editor.toolbar.ShapeRecents
+import com.folio.notes.editor.toolbar.WidthPresetState
+import com.folio.notes.editor.toolbar.withBrush
+import com.folio.notes.model.StrokeStyle
 import com.folio.notes.editor.toolbar.ToolOptions
 import com.folio.notes.editor.toolbar.ToolPreset
 import com.folio.notes.editor.toolbar.ToolPresetState
@@ -1468,7 +1472,8 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                                     onExam = { examPanel = true }, onRecordMark = { markDialog = true }, onTimer = { timerPanel = true },
                                     onInsertImage = { pickPicture() },
                                     onContents = { pdfContentsOpen = true; loadOutline() },
-                                    onSearchNotes = { noteSearchOpen = true })
+                                    onSearchNotes = { noteSearchOpen = true },
+                                    onFindAction = { finishTextEditing(); commandPalette = true })
                             }
                         )
                     }
@@ -1644,28 +1649,90 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             onDismiss = { pageMenu = null })
     }
     conversionDraft?.let { draft -> InkConversionPreview(draft, model, { conversionDraft = null }) { conversionDraft = null; clearPicked() } }
-    if (commandPalette) EditorCommandPanel(listOf(
-        EditorCommand("New notebook", "Ctrl+N", run = ::newNotebook),
-        EditorCommand("Insert page after this page", "Ctrl+Enter", run = { revealNewPage(model.insertPage(state.pageIndex + 1)) }),
-        EditorCommand("Duplicate page", "Ctrl+Shift+D", run = { model.duplicatePage()?.let(::revealNewPage) }),
-        EditorCommand(if (page.pdfIndex != null) "Search PDF text" else "Find in document", "Ctrl+F", run = ::openSearch),
-        EditorCommand("Go to page", "Ctrl+G", run = { pageBrowser = true; editor.browser.jumpExpanded.value = true }),
-        EditorCommand("Choose paper", enabled = page.pdfIndex == null, reason = "A PDF page keeps its own paper", run = { openPaperMenu(false) }),
-        EditorCommand("Browse pages", run = { pageBrowser = true }),
-        EditorCommand(if (page.bookmarked) "Remove bookmark from this page" else "Bookmark this page", run = { model.togglePageBookmark(page.id) }),
-        EditorCommand("Rename notebook", run = { finishTextEditing(); rename = true }),
-        EditorCommand("Insert picture", run = { pickPicture() }),
-        EditorCommand(if (singlePage) "Switch to continuous scroll" else "Switch to single page view",
-            enabled = music == null && !page.infinite, reason = "Canvases always scroll freely", run = { setSinglePage(!singlePage) }),
-        EditorCommand(if (rulerOn) "Hide ruler" else "Show ruler", run = { rulerOn = !rulerOn }),
-        EditorCommand("Export pages", run = { finishTextEditing(); onExport() }), EditorCommand("Reset zoom", "Ctrl+0", run = ::resetZoom),
-        EditorCommand("Undo history", run = { historyOpen = true }),
-        EditorCommand("Saving and backups", run = { protectionOpen = true }),
-        EditorCommand("Align and distribute selection", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected)).any { it.size >= 2 }, reason = "Select two or more objects on a page", run = { placementOpen = true }),
-        EditorCommand("Saved snippets", run = { snippetsOpen = true }),
-        EditorCommand("Convert handwriting to text", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected)).any { it.strokes.isNotEmpty() || it.texts.any { box -> box.stickyInk.isNotEmpty() } }, reason = "Select handwriting first", run = { convertSelectionToText(page.id, selected) }),
-        EditorCommand("Gestures and shortcuts", run = { gestureGuide = true }), EditorCommand("Settings", run = { finishTextEditing(); onSettings() })
-    ) + LocalWorkspaceCommands.current + listOf(Tool.PEN, Tool.ERASER, Tool.HIGHLIGHTER, Tool.LASSO, Tool.HAND, Tool.TEXT, Tool.STICKY_NOTE, Tool.LASER).map { value -> EditorCommand("Tool: ${toolLabel(value)}", run = { selectTool(value) }) }) { commandPalette = false }
+    if (commandPalette) {
+        val notebookCommands = buildList {
+            if (music != null || note.mistakePractice) return@buildList
+            val index = state.pageIndex
+            val hasPrevious = index > 0
+            val hasNext = index < note.pages.lastIndex
+            val hasSelection = documentSelection.isNotEmpty() || keyboardPicked().isNotEmpty()
+
+            add(EditorCommand("Previous page", "Page Up", hasPrevious, "At first page") { turnPage(false) })
+            add(EditorCommand("Next page", "Page Down", hasNext, "At last page") { turnPage(true) })
+            add(EditorCommand("First page", "Ctrl+Home", hasPrevious, "At first page") { jumpToEnd(false) })
+            add(EditorCommand("Last page", "Ctrl+End", hasNext, "At last page") { jumpToEnd(true) })
+            add(EditorCommand("Back in navigation history", "Alt+Left", backPositions.any { visit -> note.pages.any { it.id == visit.pageId } }, "No earlier location") { navigateHistory(true) })
+            add(EditorCommand("Forward in navigation history", "Alt+Right", forwardPositions.any { visit -> note.pages.any { it.id == visit.pageId } }, "No later location") { navigateHistory(false) })
+
+            add(EditorCommand("Append page at end", run = ::addPage))
+            add(EditorCommand("Insert page before this page") { revealNewPage(model.insertPage(index)) })
+            add(EditorCommand("Rename page") { namedPage = page; pageTitle = page.title })
+            add(EditorCommand(if (page.redoFlag) "Clear page redo flag" else "Flag page for redo") { model.setPageRedoFlag(note.id, page.id, !page.redoFlag) })
+            if (note.pages.size > 1) {
+                add(EditorCommand("Move page to position") { movingPage = page.id; destinationPage = (index + 1).toString() })
+                add(EditorCommand("Move page earlier", enabled = hasPrevious, reason = "At first page") { model.movePage(index, index - 1) })
+                add(EditorCommand("Move page later", enabled = hasNext, reason = "At last page") { model.movePage(index, index + 1) })
+            }
+
+            add(EditorCommand("Copy selection", "Ctrl+C", hasSelection, "Select content first") { copyPicked(false) })
+            add(EditorCommand("Cut selection", "Ctrl+X", hasSelection, "Select content first") { copyPicked(true) })
+            add(EditorCommand("Paste here", "Ctrl+V", canPaste, "Clipboard is empty", ::pasteInView))
+            add(EditorCommand("Duplicate selection", "Ctrl+D", hasSelection, "Select content first", ::duplicatePicked))
+            add(EditorCommand("Delete selection", "Delete", hasSelection, "Select content first", ::deletePicked))
+            add(EditorCommand("Select all on page", "Ctrl+A", run = ::selectAllInk))
+            add(EditorCommand("Deselect", "Escape", hasSelection, "Select content first", ::clearPicked))
+            if (selected.isNotEmpty() && selected.note == null && documentSelection.isEmpty() && note.pages.size > 1)
+                add(EditorCommand("Move selection to another page") { moveSelection = page.id to selected })
+
+            add(EditorCommand("Undo", "Ctrl+Z", state.canUndo, "No edit to undo", ::undoEditor))
+            add(EditorCommand("Redo", "Ctrl+Shift+Z", state.canRedo, "No edit to redo", ::redoEditor))
+            add(EditorCommand("Exam details") { examPanel = true })
+            add(EditorCommand("Record a mark") { markDialog = true })
+            add(EditorCommand("Timer and stopwatch") { timerPanel = true })
+            if (page.pdfIndex != null) {
+                add(EditorCommand("PDF table of contents") { pdfContentsOpen = true; loadOutline() })
+                add(EditorCommand("Find in notes") { noteSearchOpen = true })
+            }
+            add(EditorCommand(if (note.starred) "Unstar notebook" else "Star notebook") { model.star(note) })
+            add(EditorCommand("Keyboard shortcuts") { keyboardShortcuts = true })
+            add(EditorCommand("Choose paper for next page") { openPaperMenu(true) })
+            if (page.infinite && page.loaded) add(EditorCommand(if (overviewReturn == null) "See all working" else "Return to working", run = ::fitAllContent))
+
+            ShapePickerTools.forEach { shape ->
+                add(EditorCommand("Draw ${toolLabel(shape)}") { ShapeRecents.record(prefs, shape); selectTool(shape) })
+            }
+            for (ink in listOf(Tool.PEN, Tool.HIGHLIGHTER)) {
+                for (brush in StrokeStyle.brushes(ink)) {
+                    add(EditorCommand("${toolLabel(ink)} brush: ${brush.brushLabel(ink)}") {
+                        selectTool(ink)
+                        changeOptions(options.withBrush(ink, brush, WidthPresetState(prefs)))
+                    })
+                }
+            }
+        }
+        EditorCommandPanel(listOf(
+            EditorCommand("New notebook", "Ctrl+N", run = ::newNotebook),
+            EditorCommand("Insert page after this page", "Ctrl+Enter", run = { revealNewPage(model.insertPage(state.pageIndex + 1)) }),
+            EditorCommand("Duplicate page", "Ctrl+Shift+D", run = { model.duplicatePage()?.let(::revealNewPage) }),
+            EditorCommand(if (page.pdfIndex != null) "Search PDF text" else "Find in document", "Ctrl+F", run = ::openSearch),
+            EditorCommand("Go to page", "Ctrl+G", run = { pageBrowser = true; editor.browser.jumpExpanded.value = true }),
+            EditorCommand("Choose paper", enabled = page.pdfIndex == null, reason = "A PDF page keeps its own paper", run = { openPaperMenu(false) }),
+            EditorCommand("Browse pages", run = { pageBrowser = true }),
+            EditorCommand(if (page.bookmarked) "Remove bookmark from this page" else "Bookmark this page", run = { model.togglePageBookmark(page.id) }),
+            EditorCommand("Rename notebook", run = { finishTextEditing(); rename = true }),
+            EditorCommand("Insert picture", run = { pickPicture() }),
+            EditorCommand(if (singlePage) "Switch to continuous scroll" else "Switch to single page view",
+                enabled = music == null && !page.infinite, reason = "Canvases always scroll freely", run = { setSinglePage(!singlePage) }),
+            EditorCommand(if (rulerOn) "Hide ruler" else "Show ruler", run = { rulerOn = !rulerOn }),
+            EditorCommand("Export pages", run = { finishTextEditing(); onExport() }), EditorCommand("Reset zoom", "Ctrl+0", run = ::resetZoom),
+            EditorCommand("Undo history", run = { historyOpen = true }),
+            EditorCommand("Saving and backups", run = { protectionOpen = true }),
+            EditorCommand("Align and distribute selection", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected)).any { it.size >= 2 }, reason = "Select two or more objects on a page", run = { placementOpen = true }),
+            EditorCommand("Saved snippets", run = { snippetsOpen = true }),
+            EditorCommand("Convert handwriting to text", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected)).any { it.strokes.isNotEmpty() || it.texts.any { box -> box.stickyInk.isNotEmpty() } }, reason = "Select handwriting first", run = { convertSelectionToText(page.id, selected) }),
+            EditorCommand("Gestures and shortcuts", run = { gestureGuide = true }), EditorCommand("Settings", run = { finishTextEditing(); onSettings() })
+        ) + notebookCommands + LocalWorkspaceCommands.current + listOf(Tool.PEN, Tool.ERASER, Tool.HIGHLIGHTER, Tool.LASSO, Tool.HAND, Tool.TEXT, Tool.STICKY_NOTE, Tool.LASER).map { value -> EditorCommand("Tool: ${toolLabel(value)}", run = { selectTool(value) }) }) { commandPalette = false }
+    }
     if (gestureGuide) GestureGuide { gestureGuide = false }
     if (historyOpen) EditorHistoryPanel(model) { historyOpen = false }
     if (protectionOpen) ProtectionPanel(state, model) { protectionOpen = false }

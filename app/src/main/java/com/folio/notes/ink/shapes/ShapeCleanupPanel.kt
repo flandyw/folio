@@ -54,7 +54,7 @@ import kotlinx.coroutines.withContext
             }, style = MaterialTheme.typography.titleMedium)
             Text("Preview the selected ink before applying. Boxes drawn line by line, outlines drawn in pieces and arrows with a separate head become one shape. Handwriting and anything not recognised stay as drawn. Colour, line weight, transparency and layers are preserved.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(!after, { after = false }, label = { Text("Original") })
                 FilterChip(after, { after = true }, label = { Text("Tidied") })
             }

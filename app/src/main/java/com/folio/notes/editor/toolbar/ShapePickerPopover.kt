@@ -40,6 +40,11 @@ object ShapeRecents {
 
     fun encode(shapes: List<Tool>) = shapes.joinToString(",") { it.name }
 
+    fun record(prefs: android.content.SharedPreferences, tool: Tool) {
+        val previous = decode(prefs.getString(KEY, null))
+        prefs.edit().putString(KEY, encode(push(previous, tool))).apply()
+    }
+
     fun push(shapes: List<Tool>, picked: Tool) = (listOf(picked) + shapes.filter { it != picked }).take(COUNT)
 }
 

@@ -182,11 +182,10 @@ private enum class ToolSub { PRESETS }
         if (next != tool) tick()
         onTool(next)
     }
-    var recentShapes by remember { mutableStateOf(ShapeRecents.decode(toolPrefs.getString(ShapeRecents.KEY, null))) }
+    val recentShapes by com.folio.notes.settings.rememberPref(toolPrefs, ShapeRecents.KEY) { ShapeRecents.decode(it.getString(ShapeRecents.KEY, null)) }
     val lastShape = recentShapes.first()
     fun chooseShape(value: Tool) {
-        recentShapes = ShapeRecents.push(recentShapes, value)
-        toolPrefs.edit().putString(ShapeRecents.KEY, ShapeRecents.encode(recentShapes)).apply()
+        ShapeRecents.record(toolPrefs, value)
         pick(value)
     }
     // The highlighter has its own quick colours and presets; other ink tools share them.

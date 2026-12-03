@@ -154,7 +154,7 @@ private fun percent(value: Float) = "${(value * 100).roundToInt()}%"
                 ColorSwatch(preset, chosen != null && AccentTones.colorToArgb(preset) == AccentTones.colorToArgb(chosen), "Accent ${AccentTones.hex(preset)}", { accent.set(preset) }, enabled = tinting)
             }
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             OutlinedButton({ picking = true }, enabled = tinting, shapes = ButtonDefaults.shapes()) { Text("Pick a colour") }
             if (chosen != null) TextButton(accent::clear, enabled = tinting, shapes = ButtonDefaults.shapes()) { Text("Use palette colours") }
         }

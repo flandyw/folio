@@ -581,7 +581,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         }
     }
     OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text("Label, e.g. D.S. al Coda") }, keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences))
+        label = { Text("Label, e.g. D.S. al Coda") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences))
     OutlinedTextField(destination, { destination = it }, Modifier.fillMaxWidth(), singleLine = true,
         label = { Text("Destination page") }, isError = destination.isNotEmpty() && !valid,
         supportingText = { Text("Choose another page between 1 and ${score.pages}.") },

@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.mistakes.review
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -55,8 +57,8 @@ internal fun MistakeReviewControls(preferences: MistakeReviewPreferences, mistak
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("${com.folio.notes.model.countOf(routineTarget.roundToInt(), "card")} per session")
                 Slider(routineTarget, { routineTarget = it }, enabled = !busy, valueRange = 1f..20f, steps = 18, modifier = Modifier.semantics { contentDescription = "Cards per practice session"; stateDescription = "${com.folio.notes.model.countOf(routineTarget.roundToInt(), "card")} per session" })
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Text("Subtle effects & confetti", Modifier.weight(1f)); Switch(effects, { effects = it }, enabled = !busy, modifier = Modifier.semantics { contentDescription = "Subtle effects and confetti" }) }
-                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Text("Quiet sound effects", Modifier.weight(1f)); Switch(sound, { sound = it }, enabled = !busy, modifier = Modifier.semantics { contentDescription = "Quiet sound effects" }) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = effects, enabled = !busy, role = Role.Switch, onValueChange = { effects = it }), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Text("Subtle effects & confetti", Modifier.weight(1f)); Switch(effects, null, enabled = !busy) }
+                Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = sound, enabled = !busy, role = Role.Switch, onValueChange = { sound = it }), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Text("Quiet sound effects", Modifier.weight(1f)); Switch(sound, null, enabled = !busy) }
                 HorizontalDivider()
                 Text("Due dates are suggestions. You can practise any saved question from the Library whenever you need to.")
                 Text("Successful review spacing · ${"%.1f".format(spacing)}×")

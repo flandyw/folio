@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.study
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -938,8 +940,8 @@ internal fun StudyTimeline(
                         }
                         FocalSubjectPicker(subjects, subjectId) { subjectId = it }
                         } }) { modifier -> Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
-                        if (finished) Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(done, { doneOverride = it }, modifier = Modifier.semanticsLabel("Study completed"))
+                        if (finished) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = done, role = Role.Checkbox, onValueChange = { doneOverride = it }), verticalAlignment = Alignment.CenterVertically) {
+                            Checkbox(done, null)
                             Text("Done", style = MaterialTheme.typography.bodyMedium)
                         }
                         OutlinedTextField(title, { title = it.take(512) }, Modifier.fillMaxWidth(), singleLine = true,

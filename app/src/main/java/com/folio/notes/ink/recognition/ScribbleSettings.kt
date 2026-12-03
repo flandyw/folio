@@ -87,7 +87,7 @@ import kotlin.math.roundToInt
                 prefs.edit().putBoolean(EditorQuickPrefs.SCRIBBLE_HOLD, it).apply()
             }, enabled = enabled, modifier = Modifier.semanticsLabel("Hold to erase"))
         }
-        Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             TextButton({ setSensitivity(ScribbleSensitivity.DEFAULT) }, shapes = ButtonDefaults.shapes()) { Text("Reset sensitivity") }
             TextButton({ showPractice = !showPractice }, shapes = ButtonDefaults.shapes()) { Text(if (showPractice) "Hide test area" else "Test scribble to erase") }
         }
@@ -139,7 +139,7 @@ private fun scribblePracticePage() = NotePage(
         )
         Text(feedback, style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             OutlinedButton({
                 page = scribblePracticePage()
                 feedback = "Sample ink restored. Try again with your current sensitivity."

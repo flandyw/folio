@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.ink.shapes
 
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.Canvas
@@ -45,12 +47,12 @@ import kotlin.math.*
     val options by rememberPref(prefs, AppPrefs.SHAPE_ASSIST_OPTIONS) { ShapeAssistOptions.decode(it.getString(AppPrefs.SHAPE_ASSIST_OPTIONS, null)) }
     var practice by rememberSaveable { mutableStateOf(showPracticeInitially) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = enabled, role = Role.Switch, onValueChange = { prefs.edit().putBoolean("shapeRecognition", it).apply() }), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Tidy up shapes", style = MaterialTheme.typography.titleSmall)
                 Text("Draw → hold → lift", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Switch(enabled, { prefs.edit().putBoolean("shapeRecognition", it).apply() }, modifier = Modifier.semanticsLabel("Tidy up shapes"))
+            Switch(enabled, null)
         }
         InkRecognitionModelStatus(InkGestureRecognizer.Model.SHAPES, enabled)
         ShapeAssistExample()
@@ -95,12 +97,12 @@ import kotlin.math.*
 }
 
 @Composable private fun ShapeAssistSwitch(title: String, hint: String, checked: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onChange), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyMedium)
             Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        Switch(checked, onChange, enabled = enabled, modifier = Modifier.semanticsLabel(title))
+        Switch(checked, null, enabled = enabled)
     }
 }
 
@@ -169,7 +171,7 @@ import kotlin.math.*
             }
         })
         Text(feedback, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedButton({ page = page.copy(strokes = history.removeAt(history.lastIndex), revision = page.revision + 1); feedback = "Previous drawing restored." },
                 enabled = history.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Text("Undo") }
             TextButton({ page = page.copy(strokes = emptyList(), revision = page.revision + 1); history.clear(); feedback = "Draw a shape, then hold the tip still." }, shapes = ButtonDefaults.shapes()) { Text("Clear") }

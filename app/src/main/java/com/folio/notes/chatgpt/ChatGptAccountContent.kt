@@ -141,7 +141,7 @@ private fun accountStatus(account: ChatGptAccount): String = when {
                 }
             }
         }
-        if (account?.connected == true) Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        if (account?.connected == true) FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             TextButton(manager::disconnect, enabled = !state.busy) { Text(if (account.provider.key) "Remove this key" else "Disconnect") }
             if (state.error != null && !account.provider.key) TextButton({ manager.signIn() }, enabled = !state.busy) { Text("Sign in again") }
         }

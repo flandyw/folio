@@ -182,7 +182,7 @@ internal fun LazyGridScope.insightsItems(exams: List<LoggedExam>, allMistakes: L
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
             Text(exam.title, style = MaterialTheme.typography.titleLarge)
             Text("${exam.paper} · ${exam.completedAt.take(10)} · ${exam.rawScore.display()}/${exam.rawMax.display()} (${exam.percentage.display()}%)")
-            Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 OutlinedButton(onEdit) { Text("Edit") }; Button(onAddMistake) { Text("Add mistake") }
                 if (hasNotebook) IconButton(onOpenNotebook) { Icon(FolioIcons.Book, "Open linked notebook") }
             }

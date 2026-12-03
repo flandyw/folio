@@ -58,7 +58,7 @@ internal data class InkConversionDraft(val noteId: String, val pages: Map<String
                     OutlinedTextField(text[box.id].orEmpty(), { text[box.id] = it }, Modifier.fillMaxWidth(), label = { Text("Recognised text") }, minLines = 2)
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 TextButton(onDismiss, enabled = !busy) { Text("Keep ink") }
                 Button({ busy = true; scope.launch {
                     try {

@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
 package com.folio.notes.editor.dialogs
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.Role
@@ -42,12 +44,12 @@ import com.folio.notes.ui.FolioSpacing
     }) {
         Column {
             Text(if (nextPaperMenu) "Choose the style for the next blank page." else "Choose the style for this page.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = FolioSpacing.dp8))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = savePaperDefault, role = Role.Switch, onValueChange = { savePaperDefault = it }), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("Use as notebook default", style = MaterialTheme.typography.bodyMedium)
                     Text("For new blank pages", style = MaterialTheme.typography.bodySmall)
                 }
-                Switch(savePaperDefault, { savePaperDefault = it }, modifier = Modifier.semanticsLabel("Use as notebook default"))
+                Switch(savePaperDefault, null)
             }
             Column(Modifier.selectableGroup()) { listOf(Paper.MATH_GRID, Paper.GRAPH, Paper.GRID, Paper.DOTS, Paper.PLAIN, Paper.RULED, Paper.SPLIT_RULED, Paper.MC_SHEET, Paper.TIAN_GRID, Paper.MI_GRID).forEach { p ->
                 val selectedPaper = chosenPaper == p

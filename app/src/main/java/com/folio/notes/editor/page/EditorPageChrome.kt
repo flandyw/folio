@@ -77,7 +77,7 @@ import com.folio.notes.ui.SwipeAction
 @Composable internal fun NotebookOptionsContent(
     dismiss: () -> Unit, hasPdf: Boolean, saveFailed: Boolean, onRetry: () -> Unit,
     onExam: () -> Unit, onRecordMark: () -> Unit, onTimer: () -> Unit, onInsertImage: () -> Unit,
-    onContents: () -> Unit, onSearchNotes: () -> Unit,
+    onContents: () -> Unit, onSearchNotes: () -> Unit, onFindAction: () -> Unit,
 ) {
     val run: (() -> Unit) -> Unit = { dismiss(); it() }
     PopoverGroup("Study") {
@@ -86,6 +86,7 @@ import com.folio.notes.ui.SwipeAction
         PopoverRow(FolioIcons.Timer, "Timer & stopwatch") { run(onTimer) }
     }
     PopoverGroup("Insert & find") {
+        PopoverRow(FolioIcons.FindInPage, "Find an action") { run(onFindAction) }
         PopoverRow(FolioIcons.ImageAdd, "Insert picture") { run(onInsertImage) }
         // On a PDF page the bar's search looks through the PDF, so typed notes need their own row.
         if (hasPdf) {
