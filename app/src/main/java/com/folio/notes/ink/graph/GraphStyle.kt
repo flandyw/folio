@@ -91,7 +91,7 @@ data class GraphStyle(
         if (arrows) "1" else "0", if (square) "1" else "0",
         graphNumber(stepY), piDen.toString(),
         if (originLabel) "1" else "0", if (squareCells) "1" else "0",
-        if (ranged) "1" else "0", graphNumber(xMin), graphNumber(xMax), graphNumber(yMin), graphNumber(yMax),
+        if (ranged) "1" else "0", rangeNumber(xMin), rangeNumber(xMax), rangeNumber(yMin), rangeNumber(yMax),
         xName, yName, java.net.URLEncoder.encode(plot, "UTF-8")
     ).joinToString("|")
 
@@ -109,9 +109,16 @@ data class GraphStyle(
         const val MAX_RANGE_DIVISIONS = 200
         const val MAX_NAME = 8
 
-        fun rangeFits(min: Double, max: Double, step: Double): Boolean =
-            min.isFinite() && max.isFinite() && min < max && Math.abs(min) <= 1e4 && Math.abs(max) <= 1e4 &&
-                (max - min) / step <= MAX_RANGE_DIVISIONS
+        fun rangeFits(min: Double, max: Double, step: Double): Boolean = rangeError(min, max, step) == null
+
+        /** Why [min]..[max] in divisions of [step] can't be drawn, worded as what to change; null when it can. */
+        fun rangeError(min: Double, max: Double, step: Double): String? = when {
+            !min.isFinite() || !max.isFinite() -> "Enter a number in both boxes"
+            min >= max -> "From must be less than To"
+            Math.abs(min) > 1e4 || Math.abs(max) > 1e4 -> "Keep both ends between -10000 and 10000"
+            (max - min) / step > MAX_RANGE_DIVISIONS -> "Over $MAX_RANGE_DIVISIONS divisions: narrow the range or pick a larger step"
+            else -> null
+        }
 
         /** An axis name keeps only the characters the label font can draw. */
         fun cleanName(raw: String): String = raw.filter { GraphGlyphs.supports(it.toString()) }.take(MAX_NAME)
@@ -337,6 +344,8 @@ data class GraphFrame(val left: Float, val top: Float, val right: Float, val bot
                 val h = w / aspect
                 if (a.x <= b.x) right = left + w else left = right - w
                 if (a.y <= b.y) bottom = top + h else top = bottom - h
+                // A very narrow range can fit a side too thin for a Float at this page position.
+                if (!(right - left > 0f && bottom - top > 0f)) return null
             }
             return GraphFrame(left, top, right, bottom)
         }
@@ -351,6 +360,11 @@ internal fun graphNumber(value: Double): String {
     else java.math.BigDecimal(rounded).setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
     return text
 }
+
+/** A range limit as typed and stored: every digit kept (0.0001 stays 0.0001), no exponent. */
+internal fun rangeNumber(value: Double): String =
+    if (value.isFinite()) java.math.BigDecimal.valueOf(value).stripTrailingZeros().toPlainString()
+    else value.toString()
 
 /** The x label for the [index]th division of a π/[den] axis, e.g. "3π/2", "-π", "2π". */
 internal fun graphPiLabel(index: Int, den: Int): String {
