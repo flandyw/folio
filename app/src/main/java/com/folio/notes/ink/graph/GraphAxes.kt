@@ -245,8 +245,13 @@ object GraphAxes {
         }
         // Cap height runs up from the baseline; a tick's label sits over it, an axis's under it.
         val top = if (above) atY - size else atY + size * LABEL_GAP
-        if (left < limit.left || left + textWidth > limit.right || top < limit.top || top + size > limit.bottom) return emptyList()
-        return GraphGlyphs.polylines(text).map { points ->
+        // Fit the ink actually drawn: descenders (p, y, g) and brackets reach past the cap box.
+        val lines = GraphGlyphs.polylines(text)
+        val ys = lines.flatten().map { it.y }
+        val inkTop = top + min(0f, ys.minOrNull() ?: 0f) * size
+        val inkBottom = top + kotlin.math.max(1f, ys.maxOrNull() ?: 1f) * size
+        if (left < limit.left || left + textWidth > limit.right || inkTop < limit.top || inkBottom > limit.bottom) return emptyList()
+        return lines.map { points ->
             draft.copy(tool = Tool.LINE, points = points.map { p -> InkPoint(left + p.x * size, top + p.y * size) })
         }
     }
@@ -258,6 +263,6 @@ object GraphAxes {
     fun stepLabel(style: GraphStyle): String? =
         if ((style.divisions > 0 || style.usesRange) && style.numbers) {
             val x = if (style.piDen > 0) graphPiLabel(1, style.piDen) else graphNumber(style.step)
-            if (style.piDen == 0 && style.yUnit != style.step) "1 div = $x, ${graphNumber(style.yUnit)}" else "1 div = $x"
+            if (style.piDen > 0 || style.yUnit != style.step) "1 div = $x, ${graphNumber(style.yUnit)}" else "1 div = $x"
         } else null
 }

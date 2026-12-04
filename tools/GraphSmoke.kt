@@ -1,12 +1,14 @@
 package com.folio.notes
 
 import com.folio.notes.ink.graph.GraphAxes
+import com.folio.notes.ink.graph.GraphFrame
 import com.folio.notes.ink.graph.GraphFunction
 import com.folio.notes.ink.graph.GraphGlyphs
 import com.folio.notes.ink.graph.GraphOrigin
 import com.folio.notes.ink.graph.GraphStyle
 import com.folio.notes.ink.graph.graphNumber
 import com.folio.notes.ink.graph.graphPiLabel
+import com.folio.notes.ink.graph.rangeNumber
 import com.folio.notes.model.InkPoint
 import com.folio.notes.model.Stroke
 import com.folio.notes.model.Tool
@@ -82,7 +84,9 @@ fun main() {
     check(box(GraphAxes.strokes(tiny, GraphStyle.PRESETS[0].second)).all { it.x in -0.01f..40.01f && it.y in -0.01f..30.01f }, "tiny frame")
 
     check(GraphAxes.stepLabel(GraphStyle(numbers = true, step = 0.5)) == "1 div = 0.5", "step label")
-    check(GraphAxes.stepLabel(GraphStyle(numbers = true, piDen = 2)) == "1 div = π/2", "pi step label")
+    check(GraphAxes.stepLabel(GraphStyle(numbers = true, piDen = 2)) == "1 div = π/2, 1", "pi step label names y's unit too")
+    check(GraphAxes.stepLabel(GraphStyle(numbers = true, piDen = 4, stepY = 0.5)) == "1 div = π/4, 0.5", "pi step label with own y units")
+    check(GraphAxes.stepLabel(GraphStyle(numbers = true, step = 2.0, stepY = 2.0)) == "1 div = 2", "equal units read once")
     // Function parser: the way students type it.
     fun f(text: String, x: Double) = GraphFunction.parse(text)!!(x)
     fun near(a: Double, b: Double) = kotlin.math.abs(a - b) < 1e-9
@@ -92,6 +96,10 @@ fun main() {
     check(near(f("e^-x", 1.0), Math.exp(-1.0)) && near(f("exp(x)", 0.0), 1.0), "e and exp")
     check(near(f("|x - 1|", -2.0), 3.0) && near(f("(x+1)(x-2)", 3.0), 4.0) && near(f("y = 3x", 2.0), 6.0), "abs, brackets, y= prefix")
     check(near(f("ln x + log 100", Math.E), 3.0) && near(f("2πx", 1.0), 2 * Math.PI) && near(f("asin 1", 0.0), Math.PI / 2), "logs, pi, asin")
+    check(near(f("x^2(x+1)", 2.0), 12.0) && near(f("2^x^2", 2.0), 16.0) && near(f("x^-2", 2.0), 0.25), "^ binds tighter than juxtaposition, right to left")
+    check(near(f("e^-x^2", 1.0), Math.exp(-1.0)) && near(f("x^(2x)", 2.0), 16.0) && near(f("sin x^2", 2.0), Math.sin(4.0)), "signed and bracketed exponents")
+    check(near(f("f(x) = x", 3.0), 3.0) && near(f("F (x)=\tx\t+ 1", 3.0), 4.0) && near(f(" y\t= 2x", 1.0), 2.0) && near(f("x\t-\n1", 3.0), 2.0), "spaced prefixes and tabs")
+    check(GraphFunction.parse("y") == null && near(f("2 x", 3.0), 6.0), "bare expressions unchanged")
     check(GraphFunction.parse("x +") == null && GraphFunction.error("sinh x") != null && GraphFunction.error("") == null, "bad input refused")
 
     // Custom ranges: x 2..8, y -1..10 cross at the left edge, at y = 0.
@@ -109,8 +117,39 @@ fun main() {
     val square = GraphAxes.strokes(draft, ranged.copy(squareCells = true)).flatMap { it.points }
     check(square.maxOf { it.y } <= 200.01f && kotlin.math.abs(square.maxOf { it.x } - 200f * 6f / 11f) < .5f, "ranged square cells keep the range's aspect")
 
-    // Plotting: y = x on a centred 4-division square grid is the diagonal, clipped to the frame.
     val box200 = draft.copy(points = listOf(InkPoint(0f, 0f), InkPoint(200f, 200f)))
+    // Range limits keep every digit through the preference string; old rounded strings still read.
+    val fine = GraphStyle(ranged = true, xMin = 0.0001, xMax = 0.0004, yMin = -2.5e-5, yMax = 123.4567, squareCells = false)
+    check(GraphStyle.decode(fine.encode()) == fine && fine.usesRange, "fine range round-trips")
+    check(rangeNumber(0.0001) == "0.0001" && rangeNumber(-5.0) == "-5" && rangeNumber(20.0) == "20" && rangeNumber(0.0) == "0", "range field text")
+    check(GraphStyle.decode("CENTRE|4|1|0|0|0|0|1|0|0|0|0|1|1|-20|20|-5|5.5").let { it.xMin == -20.0 && it.yMax == 5.5 && it.usesRange }, "legacy range string")
+    check(GraphStyle.rangeError(-20.0, 20.0, 0.1) != null && GraphStyle.rangeError(-20.0, 20.0, 1.0) == null &&
+        GraphStyle.rangeError(2.0, 1.0, 1.0) != null && GraphStyle.rangeError(0.0, 2e4, 100.0) != null, "range errors")
+
+    // A sliver range with square cells can't collapse a side to zero at a far page position.
+    for (xNarrow in listOf(true, false)) {
+        val sliver = if (xNarrow) GraphStyle(ranged = true, xMin = 0.0, xMax = 1e-6, yMin = -100.0, yMax = 100.0)
+            else GraphStyle(ranged = true, xMin = -100.0, xMax = 100.0, yMin = 0.0, yMax = 1e-6)
+        val a = InkPoint(1000f, 1000f); val b = InkPoint(1300f, 1200f)
+        check(sliver.usesRange && GraphFrame.of(a, b, sliver) == null, "sliver frame refused (x narrow: $xNarrow)")
+        check(GraphAxes.strokes(draft.copy(points = listOf(a, b)), sliver).isEmpty(), "sliver frame draws nothing (x narrow: $xNarrow)")
+        val fit = GraphFrame.of(InkPoint(0f, 0f), InkPoint(300f, 200f), GraphStyle(ranged = true))!!
+        check(fit.width > 0f && fit.height > 0f, "ordinary ranged frame still fits")
+    }
+
+    // Names with descenders are fitted by their ink, not their cap height: nothing leaves the frame.
+    for (name in listOf("py", "g", "(q)")) for (origin in GraphOrigin.entries) {
+        val pts = box(GraphAxes.strokes(box200, GraphStyle(origin = origin, letters = true, xName = name, yName = name, arrows = false)))
+        check(pts.all { it.x in -.01f..200.01f && it.y in -.01f..200.01f }, "name $name stays in the frame ($origin)")
+    }
+    check(GraphAxes.strokes(box200, GraphStyle(letters = true, xName = "py", yName = "")).size > 6, "a name with descenders still draws when there is room")
+    // On a bottom-edge axis a descender used to hang below the frame when the tick was shorter than it.
+    val flat = draft.copy(points = listOf(InkPoint(0f, 0f), InkPoint(600f, 100f)))
+    val flatStyle = GraphStyle(origin = GraphOrigin.CORNER, divisions = 2, letters = true, yName = "", arrows = false)
+    check(box(GraphAxes.strokes(flat, flatStyle.copy(xName = "py"))).all { it.y <= 100.01f }, "bottom-edge name with descenders stays in the frame")
+    check(GraphAxes.strokes(flat, flatStyle.copy(xName = "x")).size > GraphAxes.strokes(flat, flatStyle.copy(xName = "")).size, "bottom-edge name without descenders still draws")
+
+    // Plotting: y = x on a centred 4-division square grid is the diagonal, clipped to the frame.
     val diag = GraphAxes.strokes(box200, GraphStyle(plot = "x")).last().points
     check(diag.size > 50 && diag.all { kotlin.math.abs(it.x + it.y - 200f) < .01f }, "y = x is the diagonal")
     val tan = GraphAxes.strokes(box200, GraphStyle(divisions = 4, plot = "tan x", arrows = false))

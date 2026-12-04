@@ -24,7 +24,7 @@ See the [Folio wiki](docs/wiki/README.md) for feature guides, backup and account
 - **Rich pages:** Typed notes with offline KaTeX maths, sticky notes, photos, and full PDF annotation.
 - **Long responses:** Pinned questions, plans, linked drafts and marked copies, side-by-side comparison, and feedback actions.
 - **Flexible paper:** Plain, ruled, dotted, grid, maths, and infinite-canvas pages.
-- **Graph tool:** Centred or corner axes with optional grid, ticks, unit numbers, and x/y labels drawn as editable ink.
+- **Graph tool:** Centred or corner axes, or a custom x/y range (counted in π for trig), with optional grid, ticks, unit numbers, and axis names, plus an optional `y = f(x)` plot (`2x^2 - 3x + 1`, `sin 2x`, `e^-x`, `|x - 1|`, `ln x`). Everything is drawn as ordinary editable line ink.
 - **Organisation:** Folders, tags, favourites, page bookmarks, full-text search, and split-view tabs.
 - **Study and exams:** Dedicated [study timer](docs/study-sessions.md), VCAA paper catalogue, mistake review, progress analytics, planner, and Focal sync.
 - **Reference view:** A read-only PDF pane with table of contents, text search, page jump, zoom/fit, and link following.
