@@ -1708,7 +1708,6 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                 for (brush in StrokeStyle.brushes(ink)) {
                     add(EditorCommand("${toolLabel(ink)} brush: ${brush.brushLabel(ink)}") {
                         selectTool(ink)
-                        // The target tool's own settings, not the ones captured before switching.
                         changeOptions(editor.tools.optionsFor(ink).withBrush(ink, brush, WidthPresetState(prefs)))
                     })
                 }

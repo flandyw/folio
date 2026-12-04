@@ -63,7 +63,7 @@ internal val editorShortcutHelp = listOf(
             }, label = { Text("Search actions or shortcuts") }, trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear action search") } }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { run(active) }))
             Column(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (matches.isEmpty()) Text("No matching actions. Try page, tool, search, export or a shortcut such as Ctrl + Z.")
-            else if (available.isEmpty()) Text("None of these actions is available right now; each one says why.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+            else if (available.isEmpty()) Text("None of these actions is available right now. Each one says why.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             matches.forEach { command ->
                 val bring = remember(command.title) { BringIntoViewRequester() }
                 LaunchedEffect(active?.title) { if (active === command) bring.bringIntoView() }
