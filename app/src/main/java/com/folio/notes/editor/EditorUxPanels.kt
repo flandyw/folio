@@ -146,7 +146,7 @@ import org.json.JSONObject
                         try { stream.write(json.toString().toByteArray()); target.finishWrite(stream) } catch (e: Exception) { target.failWrite(stream); throw e }
                     }
                     name = ""; refresh()
-                } catch (e: Exception) { model.reportError("Couldn't save snippet: ${e.message.orEmpty()}") } finally { busy = false }
+                } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { model.reportError("Couldn't save snippet: ${e.message.orEmpty()}") } finally { busy = false }
             } }, enabled = selection.isNotEmpty() && name.isNotBlank() && !busy) { Text("Save selection") }
             if (selection.isEmpty()) Text("Select ink, text, or pictures to save a snippet.")
             if (entries.isEmpty()) Text("Saved snippets appear here and work across notebooks. They stay on this device, outside library backups.")
@@ -158,7 +158,7 @@ import org.json.JSONObject
                         val clip = CanvasSelection(InkCodec.decodeStrokes(entry.optJSONArray("strokes")), InkCodec.decodeTexts(entry.optJSONArray("texts")), InkCodec.decodeImages(entry.optJSONArray("images")))
                         val bytes = withContext(Dispatchers.IO) { clip.images.associate { it.id to File(root, "${file.nameWithoutExtension}-${it.id}.jpg").readBytes() } }
                         model.pasteSnippet(clip, bytes); onDismiss()
-                    } catch (e: Exception) { model.reportError("Couldn't insert snippet: ${e.message.orEmpty()}") } finally { busy = false } } }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(entry.optString("name", "Snippet")) }
+                    } catch (e: kotlinx.coroutines.CancellationException) { throw e } catch (e: Exception) { model.reportError("Couldn't insert snippet: ${e.message.orEmpty()}") } finally { busy = false } } }, enabled = !busy, modifier = Modifier.weight(1f)) { Text(entry.optString("name", "Snippet")) }
                     TextButton({ scope.launch { withContext(Dispatchers.IO) { root.listFiles()?.filter { it.name.startsWith(file.nameWithoutExtension) }?.forEach { it.delete() } }; refresh() } }, enabled = !busy) { Text("Delete") }
                 }
             }

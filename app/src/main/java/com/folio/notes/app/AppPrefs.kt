@@ -5,6 +5,7 @@ import com.folio.notes.export.PageExportFormat
 import com.folio.notes.export.PdfExportMode
 import com.folio.notes.export.ShareShortcut
 import com.folio.notes.ink.InkTaper
+import com.folio.notes.ink.LaserDuration
 import com.folio.notes.ink.pen.PenSmoothing
 import com.folio.notes.library.CoverStyle
 import com.folio.notes.library.LibraryKind
@@ -28,6 +29,14 @@ import com.folio.notes.workspace.SplitPanes
  * and every screen reads the same value.
  */
 object AppPrefs {
+    // Older versions saved a generic LASER.width that the pointer never used.
+    const val LASER_SIZE = "LASER.pointerSize"
+    const val DEFAULT_LASER_SIZE = 4f
+    val laserSizeRange = 2f..12f
+    fun laserSize(value: Float) = if (value.isFinite()) value.coerceIn(laserSizeRange) else DEFAULT_LASER_SIZE
+    const val LASER_DURATION = "LASER.trailDuration"
+    fun laserDuration(raw: String?) = LaserDuration.entries.firstOrNull { it.name == raw } ?: LaserDuration.STANDARD
+
     /** On-device VCAA filter shortcuts as JSON; unset or invalid means no saved shortcuts. */
     const val VCAA_FILTER_SHORTCUTS = "vcaa.filterShortcuts"
     internal fun vcaaFilterShortcuts(raw: String?) = VcaaFilterShortcuts.decode(raw)

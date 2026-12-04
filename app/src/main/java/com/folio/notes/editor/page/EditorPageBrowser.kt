@@ -121,7 +121,8 @@ import kotlin.math.roundToInt
         TextButton({ pageBrowser = false; batching = true }) { Text("Select pages") }
         val reorderColor = MaterialTheme.colorScheme.primary
         val rowHeight = 112.dp
-        val rowHeightPx = with(LocalDensity.current) { rowHeight.toPx() }
+        // Rows sit 8 dp apart, so one row of travel is the row plus its gap.
+        val rowHeightPx = with(LocalDensity.current) { (rowHeight + FolioSpacing.dp8).toPx() }
         var dragFrom by remember { mutableStateOf<Int?>(null) }
         var dragDelta by remember { mutableFloatStateOf(0f) }
         var dragY by remember { mutableStateOf<Float?>(null) }

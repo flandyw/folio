@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.folio.notes.app.AppPrefs
 import com.folio.notes.editor.LocalNotebookToolbarPreferences
+import com.folio.notes.ink.LaserDuration
 import com.folio.notes.ink.graph.GraphAxes
 import com.folio.notes.ink.graph.GraphFunction
 import com.folio.notes.ink.graph.GraphOrigin
@@ -58,9 +59,15 @@ data class ToolOptions(
     val color: Int, val width: Float, val opacity: Float, val pressure: Boolean,
     val pressureSensitivity: Float = 1f, val pressureVariation: Float = 1f,
     val style: StrokeStyle = StrokeStyle.SOLID,
-    val pressureCurve: Float = 1f
+    val pressureCurve: Float = 1f,
+    val laserDuration: LaserDuration = LaserDuration.STANDARD
 ) {
     fun save(prefs: SharedPreferences, tool: Tool) {
+        if (tool == Tool.LASER) {
+            prefs.edit().putInt("LASER.color", color).putFloat(AppPrefs.LASER_SIZE, AppPrefs.laserSize(width))
+                .putString(AppPrefs.LASER_DURATION, laserDuration.name).apply()
+            return
+        }
         prefs.edit().putInt("${tool.name}.color", color).putFloat("${tool.name}.width", width)
             .putFloat("${tool.name}.opacity", opacity).putBoolean("${tool.name}.pressure", pressure)
             .putFloat("${tool.name}.pressureSensitivity", PenPressure.sensitivity(pressureSensitivity))
@@ -74,10 +81,15 @@ data class ToolOptions(
         /** Finer defaults for math: thin pen, tiny ruler-straight line, compact eraser. */
         fun defaults(tool: Tool) = ToolOptions(
             when (tool) { Tool.HIGHLIGHTER -> InkColors.swatches[2]; Tool.LASER -> LASER_COLORS.first(); else -> InkColors.swatches.first() },
-            when (tool) { Tool.HIGHLIGHTER -> 18f; Tool.ERASER -> 26f; in ShapePickerTools -> 2f; else -> 2.2f },
+            when (tool) { Tool.HIGHLIGHTER -> 18f; Tool.ERASER -> 26f; Tool.LASER -> AppPrefs.DEFAULT_LASER_SIZE; in ShapePickerTools -> 2f; else -> 2.2f },
             if (tool == Tool.HIGHLIGHTER) 72f / 255f else 1f, true)
         fun load(prefs: SharedPreferences, tool: Tool): ToolOptions {
             val d = defaults(tool)
+            if (tool == Tool.LASER) return d.copy(
+                color = prefs.getInt("LASER.color", d.color),
+                width = AppPrefs.laserSize(prefs.getFloat(AppPrefs.LASER_SIZE, d.width)),
+                laserDuration = AppPrefs.laserDuration(prefs.getString(AppPrefs.LASER_DURATION, null)),
+            )
             return ToolOptions(prefs.getInt("${tool.name}.color", d.color), prefs.getFloat("${tool.name}.width", d.width),
                 prefs.getFloat("${tool.name}.opacity", d.opacity), prefs.getBoolean("${tool.name}.pressure", d.pressure),
                 PenPressure.sensitivity(prefs.getFloat("${tool.name}.pressureSensitivity", 1f)),
@@ -142,7 +154,16 @@ object EditorQuickPrefs {
             Tool.LASSO -> Text("Draw a loop around ink, text and pictures to select them together, then drag the selection to move it. Preview and tidy shapes, copy, duplicate, restyle or delete it from the pill beside the selection; drag its corner handle to resize and its top handle to rotate.", style = MaterialTheme.typography.bodyMedium)
             Tool.STICKY_NOTE -> Text("Tap to drop a sticky note, or drag to draw one to size, on the page or beside it. Drag a note to move it and its corner handle to resize it. Tap a note for its menu, and tap it again to type. Anything you write or draw starting on a note belongs to the note and moves with it; the eraser over a note erases only the note. Notes beside the page stay out of exports.", style = MaterialTheme.typography.bodyMedium)
             Tool.LASER -> {
-                Text("Point, circle and underline while you present. The trail fades on its own and nothing is written to the page. A hovering pen shows the pointer too.", style = MaterialTheme.typography.bodyMedium)
+                Text("Point with a hovering pen, or draw a fading trail on the page.", style = MaterialTheme.typography.bodyMedium)
+                PopoverSlider("Pointer size", String.format(Locale.ROOT, "%.1f dp", options.width), options.width,
+                    AppPrefs.laserSizeRange, { onChange(options.copy(width = AppPrefs.laserSize(it))) })
+                Text("Trail duration", style = MaterialTheme.typography.labelLarge)
+                FolioButtonGroup(Modifier.fillMaxWidth()) {
+                    LaserDuration.entries.forEach { duration ->
+                        toggleableItem(options.laserDuration == duration, duration.label,
+                            { onChange(options.copy(laserDuration = duration)) }, weight = 1f)
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     ToolOptions.LASER_COLORS.forEachIndexed { index, c ->
                         val selected = options.color == c

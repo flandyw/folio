@@ -9,6 +9,18 @@ import com.folio.notes.model.InkPoint
 import kotlin.math.min
 import kotlin.math.roundToInt
 
+enum class LaserDuration(val label: String, val tailMs: Long, val lingerMs: Long, val fadeMs: Long) {
+    SHORT("Short", 700, 225, 225),
+    STANDARD("Standard", 1400, 450, 450),
+    LONG("Long", 2800, 900, 900);
+
+    internal fun alpha(sampleTime: Long, liftedAt: Long, now: Long): Float {
+        val tailFade = now - sampleTime - tailMs
+        val liftFade = if (liftedAt < 0) 0L else now - liftedAt - lingerMs
+        return (1f - maxOf(tailFade, liftFade).toFloat() / fadeMs).coerceIn(0f, 1f)
+    }
+}
+
 /**
  * The laser tool's presenter trail, in page units. Each stroke keeps its samples' times; the
  * tail of a long stroke fades while it is drawn and a whole stroke fades shortly after the pen
@@ -32,7 +44,7 @@ internal class LaserTrail {
 
     val isEmpty: Boolean get() = strokes.isEmpty() && hover == null
 
-    fun clear() { strokes.clear(); down = false; hover = null }
+    fun clear() { strokes.clear(); documentStroke = null; down = false; hover = null }
 
     /** Starts a stroke at [start]. Older strokes stay to fade on their own; only the very oldest go when there are many. */
     fun begin(start: InkPoint) {
@@ -67,32 +79,23 @@ internal class LaserTrail {
         return Trail().also { strokes += it }
     }
 
-    /** How strongly a sample still shows: its tail fade while drawing times its stroke's fade after lift. */
-    private fun alpha(sample: Sample, stroke: Trail, now: Long): Float {
-        val age = now - sample.time
-        val tail = if (age <= TAIL_MS) 1f else 1f - (age - TAIL_MS).toFloat() / FADE_MS
-        val after = if (stroke.liftedAt < 0) 1f else 1f - (now - stroke.liftedAt - LINGER_MS).toFloat() / FADE_MS
-        return min(tail, after).coerceIn(0f, 1f)
-    }
-
     /**
      * A glowing trail: a wide soft halo, the coloured line and a bright core. Runs of samples with
      * the same (quantized) opacity share one path, so overlapping round joins never darken it.
-     * [unit] converts dp-equivalent widths to page units; [showHead] draws the pointer dot.
+     * [width] is the selected trail width in page units; [showHead] draws the pointer dot.
      * Returns true while something is still fading, so the caller keeps animating.
      */
-    fun draw(canvas: Canvas, color: Int, unit: Float, showHead: Boolean): Boolean {
+    fun draw(canvas: Canvas, color: Int, width: Float, duration: LaserDuration, showHead: Boolean): Boolean {
         val now = SystemClock.uptimeMillis()
-        val horizon = TAIL_MS + FADE_MS
+        val horizon = duration.tailMs + duration.fadeMs
         strokes.removeAll { stroke ->
             // Samples that have fully faded go, so a long stroke never costs more than its visible tail.
             var drop = 0
             while (drop < stroke.samples.size - 1 && now - stroke.samples[drop].time > horizon) drop++
             if (drop > 0) stroke.samples.subList(0, drop).clear()
-            stroke.samples.isEmpty() || (stroke.liftedAt >= 0 && now - stroke.liftedAt >= LINGER_MS + FADE_MS) ||
+            stroke.samples.isEmpty() || (stroke.liftedAt >= 0 && now - stroke.liftedAt >= duration.lingerMs + duration.fadeMs) ||
                 (stroke.liftedAt >= 0 && stroke.samples.size == 1 && now - stroke.samples[0].time > horizon)
         }
-        val width = WIDTH * unit
         val colour = color or 0xFF000000.toInt()
         var fading = false
         fun stroke(alpha: Float) {
@@ -106,9 +109,9 @@ internal class LaserTrail {
         }
         for (trail in strokes) {
             val samples = trail.samples
-            if (trail.liftedAt >= 0 || now - samples[0].time > TAIL_MS) fading = true
+            if (now - samples.last().time < horizon) fading = true
             if (samples.size == 1) {
-                val a = alpha(samples[0], trail, now)
+                val a = duration.alpha(samples[0].time, trail.liftedAt, now)
                 dotPaint.color = colour; dotPaint.alpha = (a * 255).toInt()
                 canvas.drawCircle(samples[0].x, samples[0].y, width * 0.5f, dotPaint)
                 continue
@@ -117,7 +120,7 @@ internal class LaserTrail {
             var bucket = -1
             for (i in 1 until samples.size) {
                 val from = samples[i - 1]; val to = samples[i]
-                val a = min(alpha(from, trail, now), alpha(to, trail, now))
+                val a = min(duration.alpha(from.time, trail.liftedAt, now), duration.alpha(to.time, trail.liftedAt, now))
                 val b = (a * ALPHA_STEPS).roundToInt()
                 if (b != bucket) {
                     if (bucket > 0) stroke(bucket.toFloat() / ALPHA_STEPS)
@@ -141,16 +144,7 @@ internal class LaserTrail {
     }
 
     private companion object {
-        /**
-         * Presenter trail timing: a stroke's tail starts fading once it is [TAIL_MS] old, and a
-         * lifted stroke stays for [LINGER_MS] before fading; each fade takes [FADE_MS].
-         */
-        const val TAIL_MS = 1400L
-        const val LINGER_MS = 450L
-        const val FADE_MS = 450L
         const val MAX_STROKES = 24
         const val ALPHA_STEPS = 12
-        /** Trail width in dp-equivalent units (see `InkView.selectionUiUnit`). */
-        const val WIDTH = 4f
     }
 }

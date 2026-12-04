@@ -22,7 +22,9 @@ internal fun EditorPreferences.inkSurface(
 internal fun InkView.applySurface(surface: InkSurfaceConfig, penSmoothing: Float, shapeHoldMs: Long) {
     val options = surface.options
     tool = surface.tool
+    if (tool == Tool.LASER && (inkColor != options.color || inkWidth != options.width || laserDuration != options.laserDuration)) invalidate()
     inkColor = options.color; inkWidth = options.width; inkOpacity = options.opacity; inkStyle = surface.inkStyle
+    laserDuration = options.laserDuration
     pressureEnabled = options.pressure; pressureSensitivity = options.pressureSensitivity
     pressureVariation = options.pressureVariation; pressureCurve = options.pressureCurve
     penStartOptionsFor = surface.toolOptionsFor

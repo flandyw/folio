@@ -331,7 +331,7 @@ internal class EditorSelectionController(private val runtime: FolioRuntime) {
                             (page.images + value.images).takeIf { value.images.isNotEmpty() })
                     }
                     if (commitDocumentEdits(noteId, edits, revisions)) onDone(placed) else reportError("The selection changed before it could be duplicated")
-                } catch (e: Exception) { reportError("Couldn't duplicate the document selection: ${e.message.orEmpty()}") }
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { reportError("Couldn't duplicate the document selection: ${e.message.orEmpty()}") }
             }
         }
     }
@@ -370,7 +370,7 @@ internal class EditorSelectionController(private val runtime: FolioRuntime) {
                     PageJournal.diff(before, stripped.copy(strokes = stripped.strokes + placed.strokes, texts = stripped.texts + placed.texts,
                         images = stripped.images + placed.images))?.let { edits[targetId] = it }
                     if (commitDocumentEdits(noteId, edits, revisions)) onDone() else reportError("The document changed before the selection could move")
-                } catch (e: Exception) { reportError("Couldn't move the document selection: ${e.message.orEmpty()}") }
+                } catch (e: CancellationException) { throw e } catch (e: Exception) { reportError("Couldn't move the document selection: ${e.message.orEmpty()}") }
             }
         }
     }

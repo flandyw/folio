@@ -304,12 +304,14 @@ internal class DocumentInputCoordinator(private val surfaces: EditorSurfaceRegis
     fun deleteSelection() {
         val note = note ?: return; val model = model ?: return
         val selected = interaction.documentSelection.value
-        val edits = selected.mapValues { (id, value) ->
-            val page = note.pages.first { it.id == id }
+        // A page removed or already emptied since the lasso simply has nothing left to delete.
+        val pages = note.pages.associateBy { it.id }
+        val edits = selected.mapNotNull { (id, value) ->
+            val page = pages[id] ?: return@mapNotNull null
             PageJournal.diff(page.content(), page.content().copy(strokes = page.strokes.filterNot { it in value.strokes },
-                texts = page.texts.filterNot { it in value.texts }, images = page.images.filterNot { it in value.images }))!!
-        }
-        if (model.commitDocumentEdits(note.id, edits, selected.keys.associateWith { id -> note.pages.first { it.id == id }.revision })) clearSelection()
+                texts = page.texts.filterNot { it in value.texts }, images = page.images.filterNot { it in value.images }))?.let { id to it }
+        }.toMap()
+        if (edits.isEmpty() || model.commitDocumentEdits(note.id, edits, edits.keys.associateWith { pages.getValue(it).revision })) clearSelection()
     }
     fun duplicateSelection() {
         val note = note ?: return

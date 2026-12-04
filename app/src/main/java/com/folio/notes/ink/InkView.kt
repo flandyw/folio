@@ -148,6 +148,7 @@ class InkView(context: Context) : View(context) {
         }
     var inkColor = Color.rgb(47, 49, 47)
     var inkWidth = 3f
+    var laserDuration = LaserDuration.STANDARD
     var fingerDrawing = true
     var inkOpacity = 1f
     /** The layer new ink, text and pictures land on; the page's [NotePage.layers] says what it is. */
@@ -411,6 +412,8 @@ class InkView(context: Context) : View(context) {
     }
     /** The focused sticky note, its frame in view fractions (0..1), and whether it is being typed in. */
     var onStickyFocus: (TextBox?, Rect?, Boolean) -> Unit = { _, _, _ -> }
+    /** True while a sticky note's own text field has the keyboard, so editor shortcuts must stand aside. */
+    val typingInSticky: Boolean get() = typingStickyId() != null
     fun typeInSticky() { stickyNotes.focused()?.let { stickyNotes.focus(it, type = true) } }
     fun finishStickyTyping() { stickyNotes.focused()?.let { stickyNotes.focus(it) } }
     fun setStickyText(id: String, text: String) = stickyNotes.setText(id, text)
@@ -2135,7 +2138,7 @@ class InkView(context: Context) : View(context) {
         if (onEraserBrush == null) eraserMark?.let { drawEraser(canvas, it) }
         placeRuler()
         shownRuler?.let { rulerPainter.draw(canvas, it, selectionUiUnit(), rulerHalf(), rulerHalfLength()) }
-        if (!laser.isEmpty && laser.draw(canvas, inkColor, selectionUiUnit(), showHead = tool == Tool.LASER)) postInvalidateOnAnimation()
+        if (!laser.isEmpty && laser.draw(canvas, inkColor, inkWidth * selectionUiUnit(), laserDuration, showHead = tool == Tool.LASER)) postInvalidateOnAnimation()
         followStickyFrame()
         canvas.restore()
         drawShapeAssistHint(canvas)

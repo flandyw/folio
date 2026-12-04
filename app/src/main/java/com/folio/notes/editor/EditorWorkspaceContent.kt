@@ -363,6 +363,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                     editor.surfaces.mainSurfaces().forEach { view ->
                         view.tool = effect.tool
                         view.inkColor = chosen.color; view.inkWidth = chosen.width; view.inkOpacity = chosen.opacity
+                        view.laserDuration = chosen.laserDuration
                         view.pressureEnabled = chosen.pressure; view.pressureSensitivity = chosen.pressureSensitivity
                         view.pressureVariation = chosen.pressureVariation; view.pressureCurve = chosen.pressureCurve
                     }
@@ -857,10 +858,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
         if (handledNavigation != state.navigationRequest) {
             activeInkView?.suspendWritingFollow()
             motion.reset()
-            if (!page.infinite) {
-                val target = state.pageIndex.coerceIn(0, note.pages.lastIndex)
-                viewportCoordinator.requestCurrent()
-            }
+            if (!page.infinite) viewportCoordinator.requestCurrent()
             handledNavigation = state.navigationRequest
         }
         // A score has no scrolling column: the stage decides which pages are on view.
@@ -872,7 +870,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                 layout.visibleItemsInfo.map { it.index }.toSet(), pages.canScrollForward,
                 visibleCurrentPage(pages, note.pages.size), layout)
         }.collect { (_, viewport) ->
-            val live = model.state.value.active?.takeIf { it.id == note.id } ?: return@collect
+            if (model.state.value.active?.id != note.id) return@collect
             viewportCoordinator.observe(viewport)
             viewportCoordinator.capture()
         }
@@ -932,6 +930,9 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             temporaryTool = null; true
         } else if (textEditor != null) {
             if (event.type == KeyEventType.KeyDown && (event.key == Key.Escape || (event.key == Key.Enter && event.isCtrlPressed))) { finishTextEditing(); true } else false
+        } else if (editor.surfaces.editingSurfaces().any { it.typingInSticky }) {
+            // A note's text field owns the keyboard: space, letters and Ctrl edits are typing, not canvas commands.
+            if (event.type == KeyEventType.KeyDown && event.key == Key.Escape) { editor.surfaces.editingSurfaces().forEach { it.finishStickyTyping() }; true } else false
         } else if (!canvasKeys) false
         else if (music != null && music.onKey(event.nativeKeyEvent)) true
         else if (event.type == KeyEventType.KeyDown && event.isCtrlPressed) when (event.key) {
@@ -945,11 +946,12 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             Key.X -> { copyPicked(true); true }
             Key.V -> { pasteInView(); true }
             Key.A -> { selectAllInk(); true }
-            Key.D -> { if (event.isShiftPressed) model.duplicatePage()?.let(::revealNewPage) else duplicatePicked(); true }
+            Key.D -> { if (!event.isShiftPressed) duplicatePicked() else if (music == null) model.duplicatePage()?.let(::revealNewPage); true }
             Key.Tab -> { switchNotebook(event.isShiftPressed); true }
             Key.N -> { newNotebook(); true }
             Key.W -> if (music == null && !note.mistakePractice) { finishTextEditing(); model.closeTab(note.id); true } else false
-            Key.Enter -> { revealNewPage(model.insertPage(state.pageIndex + 1)); true }
+            // A score's pages are its PDF's; a blank one would shift every turn after it.
+            Key.Enter -> { if (music == null) revealNewPage(model.insertPage(state.pageIndex + 1)); true }
             Key.MoveHome -> { jumpToEnd(false); true }
             Key.MoveEnd -> { jumpToEnd(true); true }
             else -> false
@@ -1455,7 +1457,8 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                             bookmarked = page.bookmarked,
                             onBookmark = { model.togglePageBookmark(page.id) },
                             layersPopover = {
-                                if (layersPopover) LayersPopover(page, model.activeLayerOf(page), selected.size, model,
+                                // Ink inside a sticky note has no page layer of its own to move to.
+                                if (layersPopover) LayersPopover(page, model.activeLayerOf(page), if (selected.note == null) selected.size else 0, model,
                                     onMoveSelection = { layer -> if (documentSelection.isNotEmpty()) editor.documentInput.moveSelectionToLayer(layer) else model.moveSelectionToLayer(selected, layer) },
                                     onDismiss = { layersPopover = false })
                             },
@@ -1712,8 +1715,8 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
         }
         EditorCommandPanel(listOf(
             EditorCommand("New notebook", "Ctrl+N", run = ::newNotebook),
-            EditorCommand("Insert page after this page", "Ctrl+Enter", run = { revealNewPage(model.insertPage(state.pageIndex + 1)) }),
-            EditorCommand("Duplicate page", "Ctrl+Shift+D", run = { model.duplicatePage()?.let(::revealNewPage) }),
+            EditorCommand("Insert page after this page", "Ctrl+Enter", enabled = music == null, reason = "A score keeps its own pages", run = { revealNewPage(model.insertPage(state.pageIndex + 1)) }),
+            EditorCommand("Duplicate page", "Ctrl+Shift+D", enabled = music == null, reason = "A score keeps its own pages", run = { model.duplicatePage()?.let(::revealNewPage) }),
             EditorCommand(if (page.pdfIndex != null) "Search PDF text" else "Find in document", "Ctrl+F", run = ::openSearch),
             EditorCommand("Go to page", "Ctrl+G", run = { pageBrowser = true; editor.browser.jumpExpanded.value = true }),
             EditorCommand("Choose paper", enabled = page.pdfIndex == null, reason = "A PDF page keeps its own paper", run = { openPaperMenu(false) }),
@@ -1727,9 +1730,9 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             EditorCommand("Export pages", run = { finishTextEditing(); onExport() }), EditorCommand("Reset zoom", "Ctrl+0", run = ::resetZoom),
             EditorCommand("Undo history", run = { historyOpen = true }),
             EditorCommand("Saving and backups", run = { protectionOpen = true }),
-            EditorCommand("Align and distribute selection", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected)).any { it.size >= 2 }, reason = "Select two or more objects on a page", run = { placementOpen = true }),
+            EditorCommand("Align and distribute selection", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected).filter { it.note == null }).any { it.size >= 2 }, reason = "Select two or more objects on a page", run = { placementOpen = true }),
             EditorCommand("Saved snippets", run = { snippetsOpen = true }),
-            EditorCommand("Convert handwriting to text", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected)).any { it.strokes.isNotEmpty() || it.texts.any { box -> box.stickyInk.isNotEmpty() } }, reason = "Select handwriting first", run = { convertSelectionToText(page.id, selected) }),
+            EditorCommand("Convert handwriting to text", enabled = !inkConverting && (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected).filter { it.note == null }).any { it.strokes.isNotEmpty() || it.texts.any { box -> box.stickyInk.isNotEmpty() } }, reason = "Select handwriting first", run = { convertSelectionToText(page.id, selected) }),
             EditorCommand("Gestures and shortcuts", run = { gestureGuide = true }), EditorCommand("Settings", run = { finishTextEditing(); onSettings() })
         ) + notebookCommands + LocalWorkspaceCommands.current + listOf(Tool.PEN, Tool.ERASER, Tool.HIGHLIGHTER, Tool.LASSO, Tool.HAND, Tool.TEXT, Tool.STICKY_NOTE, Tool.LASER).map { value -> EditorCommand("Tool: ${toolLabel(value)}", run = { selectTool(value) }) }) { commandPalette = false }
     }
