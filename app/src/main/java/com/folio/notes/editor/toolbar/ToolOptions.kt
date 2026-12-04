@@ -78,6 +78,7 @@ data class ToolOptions(
     companion object {
         /** The laser's colours: bright enough to read over ink and paper alike, in light or dark. */
         val LASER_COLORS = listOf(0xFFE53935.toInt(), 0xFF2E7D32.toInt(), 0xFF1E88E5.toInt(), 0xFFD81B60.toInt(), 0xFFFB8C00.toInt(), 0xFF8E24AA.toInt())
+        val LASER_COLOR_NAMES = listOf("Red", "Green", "Blue", "Pink", "Orange", "Purple")
         /** Finer defaults for math: thin pen, tiny ruler-straight line, compact eraser. */
         fun defaults(tool: Tool) = ToolOptions(
             when (tool) { Tool.HIGHLIGHTER -> InkColors.swatches[2]; Tool.LASER -> LASER_COLORS.first(); else -> InkColors.swatches.first() },
@@ -164,12 +165,11 @@ object EditorQuickPrefs {
                             { onChange(options.copy(laserDuration = duration)) }, weight = 1f)
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                Text("Colour", style = MaterialTheme.typography.labelLarge)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     ToolOptions.LASER_COLORS.forEachIndexed { index, c ->
-                        val selected = options.color == c
-                        Surface(onClick = { onChange(options.copy(color = c)) }, shape = CircleShape, color = Color(c),
-                            border = BorderStroke(if (selected) 3.dp else 0.dp, if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent),
-                            modifier = Modifier.size(36.dp).semanticsLabel("Laser colour ${index + 1}" + if (selected) ", selected" else "")) {}
+                        InkColorDot(c, options.color == c, { onChange(options.copy(color = c)) }, touch = 48.dp, dot = 32.dp,
+                            label = "${ToolOptions.LASER_COLOR_NAMES[index]} laser")
                     }
                 }
             }

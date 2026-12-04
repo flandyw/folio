@@ -15,7 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -44,7 +46,7 @@ internal val editorShortcutHelp = listOf(
     var highlighted by remember(query) { mutableIntStateOf(0) }
     val matches = remember(commands, query) { matchingEditorCommands(commands, query) }
     val available = matches.filter { it.enabled }
-    val active = available.getOrNull(highlighted.coerceIn(0, (available.size - 1).coerceAtLeast(0)))
+    val active = available.getOrNull(cycledCommandIndex(highlighted, available.size, 0))
     fun run(command: EditorCommand?) { if (command != null && command.enabled) { onDismiss(); command.run() } }
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     FolioPanel("Find an action", onDismiss) {
@@ -52,8 +54,8 @@ internal val editorShortcutHelp = listOf(
         Column(Modifier.fillMaxWidth().weight(1f, false).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().focusRequester(focus).onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) false else when (event.key) {
-                    Key.DirectionDown -> { if (available.isNotEmpty()) highlighted = (highlighted + 1) % available.size; true }
-                    Key.DirectionUp -> { if (available.isNotEmpty()) highlighted = (highlighted + available.size - 1) % available.size; true }
+                    Key.DirectionDown -> { highlighted = cycledCommandIndex(highlighted, available.size, 1); true }
+                    Key.DirectionUp -> { highlighted = cycledCommandIndex(highlighted, available.size, -1); true }
                     Key.Enter, Key.NumPadEnter -> { run(active); true }
                     Key.Escape -> { onDismiss(); true }
                     else -> false
@@ -61,6 +63,7 @@ internal val editorShortcutHelp = listOf(
             }, label = { Text("Search actions or shortcuts") }, trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear action search") } }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { run(active) }))
             Column(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (matches.isEmpty()) Text("No matching actions. Try page, tool, search, export or a shortcut such as Ctrl + Z.")
+            else if (available.isEmpty()) Text("None of these actions is available right now; each one says why.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             matches.forEach { command ->
                 val bring = remember(command.title) { BringIntoViewRequester() }
                 LaunchedEffect(active?.title) { if (active === command) bring.bringIntoView() }
