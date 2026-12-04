@@ -50,4 +50,31 @@ class EditorCommandSearchTest {
         assertEquals(commands, matchingEditorCommands(commands, "  "))
         assertTrue(matchingEditorCommands(commands, "undo paste").isEmpty())
     }
+
+    @Test fun enabledActionsAreNotFoundByTheirUnavailableExplanation() {
+        val copy = EditorCommand("Copy selection", "Ctrl+C", true, "Select content first") {}
+        val cut = EditorCommand("Cut selection", "Ctrl+X", false, "Select content first") {}
+        assertEquals(listOf(cut), matchingEditorCommands(listOf(copy, cut), "content first"))
+        assertEquals(listOf(copy, cut), matchingEditorCommands(listOf(copy, cut), "selection"))
+    }
+
+    @Test fun exactMultiwordTitleLeadsDespiteRepeatedOrUnicodeSpaces() {
+        val history = EditorCommand("Undo edit history") {}
+        val exact = EditorCommand("Undo edit") {}
+        val catalog = listOf(history, exact)
+        listOf("undo  edit", "Undo\u00A0edit", " undo \t edit ").forEach {
+            assertEquals(it, exact, matchingEditorCommands(catalog, it).first())
+        }
+        val spacedTitle = EditorCommand("Undo  edit") {}
+        assertEquals(spacedTitle, matchingEditorCommands(listOf(history, spacedTitle), "undo edit").first())
+    }
+
+    @Test fun arrowsCycleFromTheShownRowAfterTheListShrinks() {
+        // Row 4 of 5 was highlighted, then two actions became unavailable: row 2 (the last) is shown.
+        assertEquals(2, cycledCommandIndex(4, 3, 0))
+        assertEquals(0, cycledCommandIndex(4, 3, 1))
+        assertEquals(1, cycledCommandIndex(4, 3, -1))
+        assertEquals(2, cycledCommandIndex(0, 3, -1))
+        assertEquals(0, cycledCommandIndex(7, 0, 1))
+    }
 }

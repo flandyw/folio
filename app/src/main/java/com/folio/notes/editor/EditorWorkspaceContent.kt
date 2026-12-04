@@ -1708,7 +1708,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                 for (brush in StrokeStyle.brushes(ink)) {
                     add(EditorCommand("${toolLabel(ink)} brush: ${brush.brushLabel(ink)}") {
                         selectTool(ink)
-                        changeOptions(options.withBrush(ink, brush, WidthPresetState(prefs)))
+                        changeOptions(editor.tools.optionsFor(ink).withBrush(ink, brush, WidthPresetState(prefs)))
                     })
                 }
             }
@@ -1725,16 +1725,18 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             EditorCommand("Rename notebook", run = { finishTextEditing(); rename = true }),
             EditorCommand("Insert picture", run = { pickPicture() }),
             EditorCommand(if (singlePage) "Switch to continuous scroll" else "Switch to single page view",
-                enabled = music == null && !page.infinite, reason = "Canvases always scroll freely", run = { setSinglePage(!singlePage) }),
+                enabled = music == null && !page.infinite, reason = if (music != null) "A score keeps its own page layout" else "Canvases always scroll freely", run = { setSinglePage(!singlePage) }),
             EditorCommand(if (rulerOn) "Hide ruler" else "Show ruler", run = { rulerOn = !rulerOn }),
             EditorCommand("Export pages", run = { finishTextEditing(); onExport() }), EditorCommand("Reset zoom", "Ctrl+0", run = ::resetZoom),
             EditorCommand("Undo history", run = { historyOpen = true }),
             EditorCommand("Saving and backups", run = { protectionOpen = true }),
             EditorCommand("Align and distribute selection", enabled = (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected).filter { it.note == null }).any { it.size >= 2 }, reason = "Select two or more objects on a page", run = { placementOpen = true }),
             EditorCommand("Saved snippets", run = { snippetsOpen = true }),
-            EditorCommand("Convert handwriting to text", enabled = !inkConverting && (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected).filter { it.note == null }).any { it.strokes.isNotEmpty() || it.texts.any { box -> box.stickyInk.isNotEmpty() } }, reason = "Select handwriting first", run = { convertSelectionToText(page.id, selected) }),
+            EditorCommand("Convert handwriting to text", enabled = !inkConverting && (if (documentSelection.isNotEmpty()) documentSelection.values else listOf(selected).filter { it.note == null }).any { it.strokes.isNotEmpty() || it.texts.any { box -> box.stickyInk.isNotEmpty() } }, reason = if (inkConverting) "Already converting handwriting" else "Select handwriting first", run = { convertSelectionToText(page.id, selected) }),
             EditorCommand("Gestures and shortcuts", run = { gestureGuide = true }), EditorCommand("Settings", run = { finishTextEditing(); onSettings() })
-        ) + notebookCommands + LocalWorkspaceCommands.current + listOf(Tool.PEN, Tool.ERASER, Tool.HIGHLIGHTER, Tool.LASSO, Tool.HAND, Tool.TEXT, Tool.STICKY_NOTE, Tool.LASER).map { value -> EditorCommand("Tool: ${toolLabel(value)}", run = { selectTool(value) }) }) { commandPalette = false }
+        ) + notebookCommands + LocalWorkspaceCommands.current + listOf(Tool.PEN, Tool.ERASER, Tool.HIGHLIGHTER, Tool.LASSO, Tool.HAND, Tool.TEXT, Tool.STICKY_NOTE, Tool.LASER)
+            .filter { music == null || it != Tool.STICKY_NOTE } // as the score toolbar hides it
+            .map { value -> EditorCommand("Tool: ${toolLabel(value)}", run = { selectTool(value) }) }) { commandPalette = false }
     }
     if (gestureGuide) GestureGuide { gestureGuide = false }
     if (historyOpen) EditorHistoryPanel(model) { historyOpen = false }

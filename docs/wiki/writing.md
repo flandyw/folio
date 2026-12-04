@@ -10,7 +10,7 @@ Pen strokes support pressure sensitivity and corner-preserving smoothing; tip pr
 
 Folio rejects palms while allowing deliberate pinch navigation and respects Android-cancelled contacts. Finger drawing can be toggled in Settings. Because digitiser behaviour varies across devices, see [Palm rejection](../palm-rejection.md), [Pen feel](../pen-feel.md), and [Low-latency ink device checks](../low-latency-ink-device-checks.md).
 
-The **laser** is a presentation pointer whose coloured trail fades out without saving or entering undo history. The **ruler** is toggled from the toolbar: slide it with one finger, rotate it with two, and start pen or highlighter strokes near its edge to draw along it.
+The **laser** is a presentation pointer whose coloured trail fades out without saving or entering undo history. To change the laser, tap it again in the toolbar. **Pointer size** sets how wide the dot and trail are. **Trail duration** sets how long the trail stays: Short, Standard or Long. Pick one of six named colours below them. The **ruler** is toggled from the toolbar: slide it with one finger, rotate it with two, and start pen or highlighter strokes near its edge to draw along it.
 
 ## Erasing, shapes, and graphs
 
