@@ -4,8 +4,19 @@ import com.folio.notes.storage.NotebookTags
 
 private val fileQueryWhitespace = Regex("[\\s\\p{Z}]+")
 
-internal fun matchesFileName(name: String, query: String): Boolean =
-    query.trim().split(fileQueryWhitespace).filter { it.isNotBlank() }.all { name.contains(it, ignoreCase = true) }
+/** Split once per filter pass, then match each name with [matchesFileWords]. */
+internal fun fileQueryWords(query: String): List<String> = query.trim().split(fileQueryWhitespace).filter { it.isNotBlank() }
+
+internal fun matchesFileWords(name: String, words: List<String>): Boolean = words.all { name.contains(it, ignoreCase = true) }
+
+internal fun matchesFileName(name: String, query: String): Boolean = matchesFileWords(name, fileQueryWords(query))
+
+/** Notebook archives Folio imports: `.folio` notebooks and `.zip` backups. */
+internal fun isFolioArchiveName(name: String): Boolean = name.endsWith(".folio", true) || name.endsWith(".zip", true)
+
+/** Selection kept across a reload: prune only once the folder's list has loaded, never against a transient empty one. */
+internal fun keptSelection(selected: List<String>, visible: List<String>, loaded: Boolean): List<String> =
+    if (loaded) selected.filter { it in visible } else selected
 
 /*
  * The tag panel's draft. Tags are one tag whatever their case (NotebookTags.normalize), so every

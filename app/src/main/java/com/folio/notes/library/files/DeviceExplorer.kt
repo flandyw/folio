@@ -82,6 +82,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
     var selecting by rememberSaveable { mutableStateOf(false) }
     var refresh by remember { mutableIntStateOf(0) }
     var children by remember { mutableStateOf(emptyList<DeviceFile>()) }
+    var loadedFolder by remember { mutableStateOf<String?>(null) }
     var parent by remember { mutableStateOf<DeviceFile?>(null) }
     var loading by remember { mutableStateOf(false) }
     var changing by remember { mutableStateOf(false) }
@@ -109,8 +110,10 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
         }
         refresh++
     }
-    val accessSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { updateAccess() }
-    val legacyAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { updateAccess() }
+    // A denied or cancelled request ends here, so a later resume never jumps into Internal storage.
+    fun accessResult() { updateAccess(); waitingForAccess = false }
+    val accessSettings = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { accessResult() }
+    val legacyAccess = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { accessResult() }
     val lifecycle = LocalLifecycleOwner.current
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) updateAccess() }
@@ -123,7 +126,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
         else try { accessSettings.launch(tabletStorage.settingsIntent()) }
         catch (_: ActivityNotFoundException) {
             try { accessSettings.launch(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION)) }
-            catch (_: ActivityNotFoundException) { model.reportError("Open Android settings → Special app access → All files access → Folio") }
+            catch (_: ActivityNotFoundException) { waitingForAccess = false; model.reportError("Open Android settings → Special app access → All files access → Folio") }
         }
     }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
@@ -152,12 +155,12 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
         locationsLoading = false
     }
     LaunchedEffect(current, refresh, fullAccess) {
-        children = emptyList(); parent = null; error = null; loading = current != null
+        children = emptyList(); loadedFolder = null; parent = null; error = null; loading = current != null
         if (current != null) try {
             val uri = Uri.parse(current)
             parent = files.info(uri)
             children = files.children(uri)
-            selectedUris = selectedUris.filter { id -> children.any { it.uri.toString() == id } }
+            loadedFolder = current
         } catch (e: CancellationException) { throw e }
         catch (e: Exception) { error = if (Uri.parse(current).scheme == "file")
             if (!fullAccess) "Enable all files access to browse this storage." else "Android doesn't allow access to this folder, or the storage is disconnected."
@@ -165,8 +168,9 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
         finally { loading = false }
     }
     val visible = remember(children, query, pdfOnly, sort, showHiddenFolders) {
+        val words = fileQueryWords(query)
         children.filter { (showHiddenFolders || !it.directory || !it.name.startsWith('.')) &&
-            matchesFileName(it.name, query) && (!pdfOnly || it.directory || it.pdf || it.folio) }
+            matchesFileWords(it.name, words) && (!pdfOnly || it.directory || it.pdf || it.archive) }
             .sortedWith(compareByDescending<DeviceFile> { it.directory }.then(when (sort) {
                 FileSort.NAME -> compareBy { it.name.lowercase() }
                 FileSort.RECENT -> compareByDescending { it.modified }
@@ -174,7 +178,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
             }).thenBy { it.name.lowercase() }.thenBy { it.uri.toString() })
     }
     val selection = visible.filter { it.uri.toString() in selectedUris }
-    LaunchedEffect(visible) { selectedUris = selectedUris.filter { id -> visible.any { it.uri.toString() == id } } }
+    LaunchedEffect(visible, loadedFolder) { selectedUris = keptSelection(selectedUris, visible.map { it.uri.toString() }, loadedFolder != null && loadedFolder == current) }
     fun toggle(file: DeviceFile) { val id = file.uri.toString(); selectedUris = if (id in selectedUris) selectedUris - id else selectedUris + id }
     fun back() {
         if (changing) return
@@ -249,7 +253,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                             FilledTonalButton({ newFolder = true }, enabled = !loading && !changing && parent?.supports(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) == true,
                                 shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.FolderAdd, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New folder") }
                             IconButton({ refresh++ }, enabled = !loading && !changing, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.RotateRight, "Refresh files") }
-                            FilterChip(pdfOnly, { pdfOnly = !pdfOnly }, { Text("PDF & Folio") })
+                            FilterChip(pdfOnly, { pdfOnly = !pdfOnly }, { Text("PDF, Folio & ZIP") })
                             FilterChip(showHiddenFolders, {
                                 showHiddenFolders = !showHiddenFolders
                                 prefs.edit().putBoolean(AppPrefs.EXPLORER_SHOW_HIDDEN_FOLDERS, showHiddenFolders).apply()
@@ -323,8 +327,8 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                             val hiddenFolders = !showHiddenFolders && children.any { it.directory && it.name.startsWith('.') }
                             ExplorerEmpty(FolioIcons.FolderOpen,
                                 if (query.isNotBlank() || pdfOnly) "No matching files" else if (hiddenFolders) "No visible files" else "This folder is empty",
-                                if (hiddenFolders) "Turn on Show hidden folders to include dot-prefixed folders."
-                                else if (query.isNotBlank() || pdfOnly) "Try another name or turn off the file filter."
+                                if (query.isNotBlank() || pdfOnly) "Try another name or turn off the file filter."
+                                else if (hiddenFolders) "Turn on Show hidden folders to include dot-prefixed folders."
                                 else "Create a folder here, or add files using your tablet's file manager.") {
                                     if (query.isNotBlank() || pdfOnly) TextButton({ query = ""; pdfOnly = false }, shapes = ButtonDefaults.shapes()) { Text("Show all files") }
                             }
@@ -338,7 +342,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                                 if (file.modified > 0) add(libraryLastEditedLabel(file.modified))
                             }.joinToString(" · ")
                             var confirmDelete by remember { mutableStateOf(false) }
-                            val canImport = !file.directory && (file.pdf || file.folio || file.name.endsWith(".zip", true)) && !file.virtual
+                            val canImport = file.importable
                             val canRename = file.supports(DocumentsContract.Document.FLAG_SUPPORTS_RENAME)
                             val canDelete = file.supports(DocumentsContract.Document.FLAG_SUPPORTS_DELETE)
                             val key = file.uri.toString()
@@ -367,17 +371,18 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                                     onClick = {
                                         when {
                                             file.directory -> { pathUris = pathUris + file.uri.toString(); pathNames = pathNames + file.name; query = ""; clearSelection() }
-                                            (file.pdf || file.folio || file.name.endsWith(".zip", true)) && !file.virtual -> importFile = file
+                                            file.importable -> importFile = file
                                             else -> launchFile(file)
                                         }
-                                    }, onLongClick = { if (!file.directory) { selecting = true; toggle(file) } }))) {
+                                    }, onLongClickLabel = if (file.directory) null else "Select ${file.name}",
+                                    onLongClick = if (file.directory) null else { { selecting = true; toggle(file) } }))) {
                                 ListItem(headlineContent = { Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis) }, supportingContent = { Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     leadingContent = { if (selecting && !file.directory) Checkbox(selected, null, enabled = !changing) else Icon(if (file.directory) FolioIcons.Folder else if (file.pdf) FolioIcons.Pdf else if (file.folio) FolioIcons.Book else FolioIcons.File, null, tint = MaterialTheme.colorScheme.primary) },
                                     trailingContent = { if (!selecting) Box {
                                         IconButton({ menu = true }, enabled = !changing, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Options for ${file.name}") }
                                         FolioMenuPopover(menu, { menu = false }, modifier = Modifier.guardUiTouches(), title = "File actions") {
                                             if (!file.directory) {
-                                                if ((file.pdf || file.folio || file.name.endsWith(".zip", true)) && !file.virtual) FolioMenuItem({ Text("Import to Folio") }, { menu = false; importFile = file }, enabled = !state.busy && !state.loading && !state.loadFailed)
+                                                if (file.importable) FolioMenuItem({ Text("Import to Folio") }, { menu = false; importFile = file }, enabled = !state.busy && !state.loading && !state.loadFailed)
                                                 FolioMenuItem({ Text("Open with…") }, { menu = false; launchFile(file) })
                                                 if (!file.virtual) {
                                                     FolioMenuItem({ Text("Copy") }, { menu = false; clipboard = DeviceClipboard(file, current.orEmpty(), false) }, leadingIcon = { Icon(FolioIcons.Copy, null) })
@@ -396,7 +401,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                 if (selecting) ExplorerSelectionBar(selection.size, visible.count { !it.directory },
                     { selectedUris = if (selection.size == visible.count { !it.directory }) emptyList() else visible.filterNot { it.directory }.map { it.uri.toString() } }, { clearSelection() }) {
                     Button({ importFiles(selection) }, enabled = selection.isNotEmpty() && selection.none { it.virtual } &&
-                        (selection.all { it.pdf } || selection.size == 1 && (selection.single().folio || selection.single().name.endsWith(".zip", true))) &&
+                        (selection.all { it.pdf } || selection.size == 1 && selection.single().archive) &&
                         !changing && !state.busy && !state.loading && !state.loadFailed,
                         shapes = ButtonDefaults.shapes()) { Text(if (selection.size == 1 && !selection.single().pdf) "Import notebook" else "Import PDFs") }
                     Spacer(Modifier.width(FolioSpacing.dp8)); Text("Select PDFs together, or one Folio archive", style = MaterialTheme.typography.bodySmall)
@@ -404,17 +409,13 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
             }
         }
     }
-    fun validName(name: String): Boolean {
-        val failure = runCatching { SharedStorageRules.validateName(name.trim()) }.exceptionOrNull() ?: return true
-        model.reportError(failure.message ?: "Choose another name")
-        return false
-    }
-    if (newFolder) NameDialog("New device folder", "Inside ${pathNames.lastOrNull().orEmpty()}", "", "Create", { newFolder = false }) { name ->
+    val nameError: (String) -> String? = { name -> runCatching { SharedStorageRules.validateName(name) }.exceptionOrNull()?.let { it.message ?: "Choose another name" } }
+    if (newFolder) NameDialog("New device folder", "Inside ${pathNames.lastOrNull().orEmpty()}", "", "Create", { newFolder = false }, nameError) { name ->
         val uri = current?.let(Uri::parse)
-        if (uri != null && validName(name)) { newFolder = false; mutate("Folder created") { files.createFolder(uri, name.trim()) } }
+        if (uri != null) { newFolder = false; mutate("Folder created") { files.createFolder(uri, name) } }
     }
-    rename?.let { file -> NameDialog("Rename ${if (file.directory) "folder" else "file"}", "Keep the file extension so other apps can open it.", file.name, "Save", { rename = null }) { name ->
-        if (validName(name)) { rename = null; mutate("Renamed") { files.rename(file, name.trim()) } }
+    rename?.let { file -> NameDialog("Rename ${if (file.directory) "folder" else "file"}", if (file.directory) "" else "Keep the file extension so other apps can open it.", file.name, "Save", { rename = null }, nameError) { name ->
+        rename = null; mutate("Renamed") { files.rename(file, name) }
     } }
     delete?.let { file -> ExplorerConfirm("Delete “${file.name}”?", if (file.directory) "This deletes the folder and its contents. It can't be undone in Folio." else "This deletes the original file from this location. It can't be undone in Folio.", "Delete", { delete = null }) { delete = null; mutate("Deleted") { files.delete(file) } } }
     forget?.let { location -> ExplorerConfirm("Disconnect “${location.name}”?", "Removes this shortcut from Files. Your files stay on the device, and you can reconnect anytime.", "Disconnect", { forget = null }) {

@@ -77,4 +77,16 @@ class EditorCommandSearchTest {
         assertEquals(2, cycledCommandIndex(0, 3, -1))
         assertEquals(0, cycledCommandIndex(7, 0, 1))
     }
+
+    @Test fun gestureSearchMatchesEveryWordAcrossTitleAndDetail() {
+        val title = "Pen side button"
+        val detail = "On supported pens, hold the primary side button before touching the page to erase."
+        assertTrue(matchesGesture(title, detail, "pen erase"))
+        assertTrue(matchesGesture(title, detail, "ERASE  pen"))
+        assertFalse(matchesGesture(title, detail, "pen redo"))
+        // The words are not glued together across the title/detail boundary.
+        assertFalse(matchesGesture("Pages", "Long-press", "pageslong"))
+        assertTrue(matchesGesture(title, detail, ""))
+        assertTrue(matchesGesture(title, detail, " \u00a0 "))
+    }
 }

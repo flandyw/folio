@@ -21,6 +21,8 @@ internal data class DeviceFile(
     val directory get() = mime == DocumentsContract.Document.MIME_TYPE_DIR
     val pdf get() = !directory && (mime == "application/pdf" || name.endsWith(".pdf", true))
     val folio get() = !directory && name.endsWith(".folio", true)
+    val archive get() = !directory && isFolioArchiveName(name)
+    val importable get() = (pdf || archive) && !virtual
     val virtual get() = flags and DocumentsContract.Document.FLAG_VIRTUAL_DOCUMENT != 0
     fun supports(flag: Int) = flags and flag != 0
 }
