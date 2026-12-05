@@ -3,6 +3,10 @@ package com.folio.notes.editor
 internal data class EditorCommand(val title: String, val keys: String = "", val enabled: Boolean = true,
     val reason: String = "", val run: () -> Unit)
 
+/** Every whitespace-separated word appears somewhere in the gesture's title or detail, in any order. */
+internal fun matchesGesture(title: String, detail: String, query: String): Boolean =
+    query.trim().split(Regex("[\\s\\p{Z}]+")).filter { it.isNotBlank() }.all { "$title $detail".contains(it, ignoreCase = true) }
+
 /** Every word may match the action, its shortcut or, while it is unavailable, the explanation why. */
 internal fun matchingEditorCommands(commands: List<EditorCommand>, query: String): List<EditorCommand> {
     val plus = Regex("[\\s\\p{Z}]*\\+[\\s\\p{Z}]*")

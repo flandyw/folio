@@ -14,6 +14,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
@@ -107,10 +109,11 @@ import com.folio.notes.ui.FolioSpacing
 
 @Composable internal fun ExplorerSearch(query: String, onQuery: (String) -> Unit, hint: String) {
     val focus = LocalFocusManager.current
-    OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().semanticsLabel(hint), placeholder = { Text(hint) }, singleLine = true, shape = FolioShapes.extraLarge,
+    val field = remember { FocusRequester() }
+    OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().focusRequester(field).semanticsLabel(hint), placeholder = { Text(hint) }, singleLine = true, shape = FolioShapes.extraLarge,
         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        leadingIcon = { Icon(FolioIcons.Search, null) }, trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery(""); focus.clearFocus() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } })
+        leadingIcon = { Icon(FolioIcons.Search, null) }, trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery(""); field.requestFocus() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } })
 }
 
 @Composable internal fun ExplorerPlace(label: String, icon: ImageVector, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {

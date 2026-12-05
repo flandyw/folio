@@ -99,7 +99,7 @@ internal val editorShortcutHelp = listOf(
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a gesture") }, singleLine = true,
                 trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear gesture search") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
-            val matches = gestures.filter { (it.first + it.second).contains(query.trim(), true) }
+            val matches = gestures.filter { (title, detail) -> matchesGesture(title, detail, query) }
             if (matches.isEmpty()) {
                 Text("No gestures match. Try pen, pages, selection or keyboard.")
                 TextButton({ query = ""; keyboard?.hide() }) { Text("Show all gestures") }
