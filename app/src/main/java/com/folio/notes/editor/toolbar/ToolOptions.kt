@@ -19,6 +19,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -31,6 +32,7 @@ import com.folio.notes.ink.graph.GraphFunction
 import com.folio.notes.ink.graph.GraphOrigin
 import com.folio.notes.ink.graph.GraphStyle
 import com.folio.notes.ink.graph.graphNumber
+import com.folio.notes.ink.graph.rangeNumber
 import com.folio.notes.ink.pen.PenPressure
 import com.folio.notes.ink.recognition.ScribbleSettingsSection
 import com.folio.notes.ink.shapes.ShapeAssistSettings
@@ -348,8 +350,8 @@ object EditorQuickPrefs {
         }
         if (style.ranged) {
             val pi = if (style.piDen > 0) "π" else ""
-            GraphRangeRow("x", pi, style.xMin, style.xMax) { lo, hi -> style.copy(xMin = lo, xMax = hi).takeIf { it.usesRange }?.also(::update) != null }
-            GraphRangeRow("y", "", style.yMin, style.yMax) { lo, hi -> style.copy(yMin = lo, yMax = hi).takeIf { it.usesRange }?.also(::update) != null }
+            GraphRangeRow("x", pi, style.xMin, style.xMax, style.xRangeStep) { lo, hi -> update(style.copy(xMin = lo, xMax = hi)) }
+            GraphRangeRow("y", "", style.yMin, style.yMax, style.yUnit) { lo, hi -> update(style.copy(yMin = lo, yMax = hi)) }
             Text("The axes cross at 0, or on the nearer edge when 0 is out of range. Each unit below is one division.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
@@ -362,31 +364,37 @@ object EditorQuickPrefs {
             }
         }
 
-        if (style.ranged || style.numbers) {
+        // A plot is measured in these units too, so they stay while one is set even with Numbers off.
+        if (style.ranged || style.numbers || style.function != null) {
+            // A unit that would break a working custom range is greyed out rather than silently dropping the range.
+            fun fits(next: GraphStyle) = !next.ranged || next.usesRange || !style.usesRange
+            @Composable fun UnitChip(selected: Boolean, next: GraphStyle, label: String) =
+                FilterChip(selected = selected, enabled = fits(next), onClick = { update(next) }, label = { Text(label) })
+            // Switching to π reframes a custom x range as one full turn, since -5..5 in π is rarely meant.
+            val pi = style.copy(piDen = if (style.piDen > 0) 0 else 2).let { if (it.piDen > 0 && it.ranged) it.copy(xMin = 0.0, xMax = 2.0) else it }
+            val ownY = style.copy(stepY = if (style.stepY > 0.0) 0.0 else style.step)
+            val xUnits = if (style.piDen > 0) GraphStyle.PI_DENOMINATORS.map { style.copy(piDen = it) } else GraphStyle.STEPS.map { style.copy(step = it) }
+            val yUnits = if (style.stepY > 0.0) GraphStyle.STEPS.map { style.copy(stepY = it) } else emptyList()
+            val blocked = (xUnits + yUnits + pi + ownY).any { !fits(it) }
             Label(if (style.piDen > 0) "x division" else "Units per division")
             Chips {
-                if (style.piDen > 0) GraphStyle.PI_DENOMINATORS.forEach { den ->
-                    FilterChip(selected = style.piDen == den, onClick = { update(style.copy(piDen = den)) },
-                        label = { Text(if (den == 1) "π" else "π/$den") })
-                } else GraphStyle.STEPS.forEach { step ->
-                    FilterChip(selected = style.step == step, onClick = { update(style.copy(step = step)) }, label = { Text(graphNumber(step)) })
+                xUnits.forEach { next ->
+                    if (style.piDen > 0) UnitChip(style.piDen == next.piDen, next, if (next.piDen == 1) "π" else "π/${next.piDen}")
+                    else UnitChip(style.step == next.step, next, graphNumber(next.step))
                 }
             }
             Chips {
-                // Switching to π reframes a custom x range as one full turn, since -5..5 in π is rarely meant.
-                Toggle("x in π", style.piDen > 0) { on ->
-                    update(style.copy(piDen = if (on) 2 else 0).let { if (on && it.ranged) it.copy(xMin = 0.0, xMax = 2.0) else it })
-                }
-                Toggle("Own y units", style.stepY > 0.0) { update(style.copy(stepY = if (it) style.step else 0.0)) }
+                Toggle("x in π", style.piDen > 0, fits(pi)) { update(pi) }
+                Toggle("Own y units", style.stepY > 0.0, fits(ownY)) { update(ownY) }
             }
             if (style.stepY > 0.0) {
                 Label("y units per division")
                 Chips {
-                    GraphStyle.STEPS.forEach { step ->
-                        FilterChip(selected = style.stepY == step, onClick = { update(style.copy(stepY = step)) }, label = { Text(graphNumber(step)) })
-                    }
+                    yUnits.forEach { next -> UnitChip(style.stepY == next.stepY, next, graphNumber(next.stepY)) }
                 }
             }
+            if (blocked) Text("Greyed-out choices would give the custom range over ${GraphStyle.MAX_RANGE_DIVISIONS} divisions. Narrow the range first.",
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
 
         Label("Show")
@@ -425,26 +433,42 @@ object EditorQuickPrefs {
 }
 
 /**
- * A "from … to …" pair for one axis of a custom range. Typing keeps its own text so "-" or "2."
- * can sit there mid-edit; [apply] takes the pair only when it makes a drawable range.
+ * A "from … to …" pair for one axis of a custom range, in divisions of [step]. Typing keeps its
+ * own text so "-" or "2." can sit there mid-edit; [apply] gets the pair only when it is drawable,
+ * and otherwise the row says what to change.
  */
-@Composable private fun GraphRangeRow(axis: String, unit: String, min: Double, max: Double, apply: (Double, Double) -> Boolean) {
-    var lo by remember(unit) { mutableStateOf(graphNumber(min)) }
-    var hi by remember(unit) { mutableStateOf(graphNumber(max)) }
-    var bad by remember(unit) { mutableStateOf(false) }
-    fun edit(nextLo: String, nextHi: String) {
-        lo = nextLo; hi = nextHi
-        val a = nextLo.toDoubleOrNull(); val b = nextHi.toDoubleOrNull()
-        bad = a == null || b == null || !apply(a, b)
+private const val RANGE_CHARS = 12
+
+@Composable private fun GraphRangeRow(axis: String, unit: String, min: Double, max: Double, step: Double, apply: (Double, Double) -> Unit) {
+    var lo by remember(unit) { mutableStateOf(rangeNumber(min)) }
+    var hi by remember(unit) { mutableStateOf(rangeNumber(max)) }
+    val a = lo.toDoubleOrNull(); val b = hi.toDoubleOrNull()
+    val problem = when {
+        a == null || b == null -> "Enter a number in both boxes"
+        // The box shows the stored value written out in full, so it must still fit the box to stay editable.
+        rangeNumber(a).length > RANGE_CHARS || rangeNumber(b).length > RANGE_CHARS -> "Use at most $RANGE_CHARS characters, without an exponent"
+        else -> GraphStyle.rangeError(a, b, step)
     }
+    // Applied whenever the draft becomes drawable, including when a new step makes a typed draft fit.
+    val applyNow by rememberUpdatedState(apply)
+    LaunchedEffect(a, b, problem) { if (problem == null && (a != min || b != max)) applyNow(a!!, b!!) }
+    fun edit(nextLo: String, nextHi: String) { lo = nextLo; hi = nextHi }
     val keyboard = androidx.compose.foundation.text.KeyboardOptions(
         keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii, imeAction = androidx.compose.ui.text.input.ImeAction.Done)
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        Text(axis, style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(16.dp))
-        OutlinedTextField(lo, { edit(it.take(8), hi) }, Modifier.weight(1f), label = { Text("From") }, singleLine = true,
-            isError = bad, keyboardOptions = keyboard, suffix = if (unit.isEmpty()) null else ({ Text(unit) }))
-        OutlinedTextField(hi, { edit(lo, it.take(8)) }, Modifier.weight(1f), label = { Text("To") }, singleLine = true,
-            isError = bad, keyboardOptions = keyboard, suffix = if (unit.isEmpty()) null else ({ Text(unit) }))
+    // Screen readers hear which axis and end a box is, and that π mode counts in multiples of π.
+    val spoken = if (unit == "π") " in multiples of π" else ""
+    @Composable fun End(name: String, value: String, onChange: (String) -> Unit, modifier: Modifier) =
+        OutlinedTextField(value, onChange, modifier.semantics {
+            contentDescription = "$axis axis $name$spoken"
+            if (problem != null) error(problem)
+        }, label = { Text("$axis ${name.lowercase()}") }, singleLine = true,
+            isError = problem != null, keyboardOptions = keyboard, suffix = if (unit.isEmpty()) null else ({ Text(unit) }))
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            End("From", lo, { edit(it.take(RANGE_CHARS), hi) }, Modifier.weight(1f))
+            End("To", hi, { edit(lo, it.take(RANGE_CHARS)) }, Modifier.weight(1f))
+        }
+        if (problem != null) Text("$axis: $problem", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     }
 }
 
