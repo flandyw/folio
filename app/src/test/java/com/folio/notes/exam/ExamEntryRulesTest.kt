@@ -1,5 +1,6 @@
 package com.folio.notes.exam
 
+import com.folio.notes.app.AppPrefs
 import org.junit.Assert.*
 import org.junit.Test
 
@@ -48,5 +49,25 @@ class ExamEntryRulesTest {
         }
         assertEquals(1, customTimerMinutes("1", 480))
         assertEquals(480, customTimerMinutes("480", 480))
+    }
+
+    @Test fun customTimerPresetConvertsDefaultsAndBoundsToSeconds() {
+        val defaultWriting = AppPrefs.timerCustomMinutes(null)
+        val defaultReading = AppPrefs.timerReadingMinutes(null)
+        assertEquals(
+            ExamTimerPreset("Custom · $defaultWriting min", defaultWriting * 60, defaultReading * 60),
+            customTimerPreset("$defaultWriting", "$defaultReading")
+        )
+        assertEquals(ExamTimerPreset("Custom · 1 min", 60, 0), customTimerPreset("1", "0"))
+        assertEquals(ExamTimerPreset("Custom · 480 min", 28_800, 3_600), customTimerPreset("480", "60"))
+    }
+
+    @Test fun customTimerPresetRequiresBothFieldsToBeValid() {
+        listOf("", " ", "0", "-1", "481", "1.5", "hello").forEach {
+            assertNull(it, customTimerPreset(it, "15"))
+        }
+        listOf("", " ", "-1", "61", "1.5", "hello").forEach {
+            assertNull(it, customTimerPreset("90", it))
+        }
     }
 }
