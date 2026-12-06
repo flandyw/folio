@@ -268,13 +268,24 @@ internal object SettingsIndex {
         ),
     ).flatMap { (page, rows) -> rows.map { (title, keywords) -> Hit(page, title, keywords) } }
 
+    private val wordSeparators = Regex("[\\s\\p{Z}]+")
+
     /** Every word typed must appear in the title, keywords or page name. */
     fun search(query: String): List<Hit> {
-        val words = query.trim().lowercase().split(Regex("[\\s\\p{Z}]+")).filter { it.isNotEmpty() }
+        val words = query.trim().lowercase().split(wordSeparators).filter { it.isNotEmpty() }
         if (words.isEmpty()) return emptyList()
-        return all.filter { hit ->
+        val phrase = words.joinToString(" ")
+        return all.mapNotNull { hit ->
             val haystack = "${hit.title} ${hit.keywords} ${hit.page.title}".lowercase()
-            words.all { it in haystack }
-        }
+            if (!words.all { it in haystack }) return@mapNotNull null
+            val title = hit.title.trim().lowercase().replace(wordSeparators, " ")
+            val rank = when {
+                title == phrase -> 0
+                title.startsWith(phrase) -> 1
+                words.all { it in title } -> 2
+                else -> 3
+            }
+            hit to rank
+        }.sortedBy { it.second }.map { it.first }
     }
 }
