@@ -111,10 +111,16 @@ import kotlinx.coroutines.withContext
                                         .semantics { stateDescription = "Page ${previewPage + 1} of ${source.pages}" })
                                 // A filmstrip of every page, so a range can be built by tapping pages rather
                                 // than counting them: the active part's pages read as included.
+                                val editable = activePart in ranges.indices && checked.getOrNull(activePart) != false &&
+                                    (ranges[activePart].isBlank() || parsed[activePart].isSuccess)
                                 instruments.getOrNull(activePart)?.let {
-                                    Text("Pages of ${it.ifBlank { "Custom part" }}: tap a page to add or remove it.",
-                                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    val name = it.ifBlank { "Custom part" }
+                                    Text(when {
+                                        editable -> "Pages of $name: tap a page to add or remove it."
+                                        checked.getOrNull(activePart) == false -> "$name isn't included. Tap a page to preview it, or tick the part to choose its pages."
+                                        else -> "Fix the page range for $name to choose pages here. Tapping a page previews it."
+                                    }, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                                 val activePages = parsed.getOrNull(activePart)?.getOrNull().orEmpty()
                                 LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6),
@@ -124,7 +130,7 @@ import kotlinx.coroutines.withContext
                                             previewed = index == previewPage, included = index in activePages, enabled = !busy,
                                             onClick = {
                                                 preview(index)
-                                                if (!busy && activePart in ranges.indices && checked.getOrNull(activePart) != false && (ranges[activePart].isBlank() || parsed[activePart].isSuccess)) {
+                                                if (!busy && editable) {
                                                     val next = MusicParts.togglePage(parsed.getOrNull(activePart)?.getOrNull().orEmpty(), index)
                                                     ranges = ranges.toMutableList().also { it[activePart] = MusicParts.pageLabel(next) }
                                                 }

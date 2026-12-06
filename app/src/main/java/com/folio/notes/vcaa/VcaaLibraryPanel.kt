@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -113,10 +115,12 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
 
     val studies = remember(index, state.notes) { index?.let { VcaaIndex.yoursFirst(it.studies, state.notes) }.orEmpty() }
     val owned = remember(index, state.notes) { index?.owned(state.notes).orEmpty() }
-    // Kept (not reset) while a new search runs, so the list never flashes empty between keystrokes.
-    val rows by produceState<List<VcaaRow>?>(null, index, query, study, year, type, provider, reportsOnly, availability, sort, owned) {
+    // Kept (not reset) while a new search runs, so the list never flashes empty between keystrokes;
+    // the result carries the inputs it answers so bulk actions wait until it matches the current ones.
+    val searchKey = listOf(query, study, year, type, provider, reportsOnly, availability, sort, owned)
+    val result by produceState<Pair<List<Any?>, List<VcaaRow>>?>(null, index, searchKey) {
         val ready = index ?: return@produceState
-        value = withContext(Dispatchers.Default) {
+        value = searchKey to withContext(Dispatchers.Default) {
             val found = ready.search(query, study, year, type, provider, reportsOnly, availability, owned, sort)
             // Ranked results (several subjects, typed words) are not in year order, so no year headings there.
             if (sort == VcaaSort.SUBJECT || (sort == VcaaSort.NEWEST && study == null && query.isNotBlank())) found.map { VcaaRow.Paper(it) } else buildList {
@@ -129,6 +133,8 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
             }
         }
     }
+    val rows = result?.second
+    val rowsCurrent = result?.first == searchKey
     var searchStarted by remember { mutableStateOf(false) }
     LaunchedEffect(query, study, year, type, provider, reportsOnly, availability, sort) {
         if (searchStarted) gridState.scrollToItem(0)
@@ -136,7 +142,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
     }
     val hasFilters = study != null || query.isNotBlank() || year != null || type != null || provider != null ||
         availability != VcaaAvailability.ALL || reportsOnly || sort != VcaaSort.NEWEST
-    val paperCount = rows?.count { it is VcaaRow.Paper } ?: 0
+    val paperCount = rows?.count { it is VcaaRow.Paper }
     val canImport = !state.busy && !state.loading && !state.loadFailed
     val pickedSet = remember(picked) { picked.toSet() }
     val selectable = remember(rows, owned, index) {
@@ -228,7 +234,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                         }
                         linkError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                         if (index != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("$paperCount ${if (paperCount == 1) "paper" else "papers"} · ${sort.label.lowercase()}",
+                            Text(paperCount?.let { "$it ${if (it == 1) "paper" else "papers"} · ${sort.label.lowercase()}" }.orEmpty(),
                                 Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (hasFilters) TextButton({ resetFilters() }) { Text("Clear all") }
                         }
@@ -291,7 +297,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
             index?.exams?.firstOrNull { it.url == url }?.let { exam ->
                 VcaaPreview(exam, index?.ownedBy(exam, owned), canImport, onImport = { import(listOf(exam)) },
                     onOpen = { index?.ownedBy(exam, owned)?.let { model.open(it.id) } }, onDismiss = { previewUrl = null })
-            } ?: run { previewUrl = null }
+            } ?: run { if (index != null) previewUrl = null } // only a loaded catalogue can say the paper is gone
         }
         if (selecting) Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 3.dp) {
             Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp8)) {
@@ -299,7 +305,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                     TextButton({
                         val visible = selectable.map { it.url }.toSet()
                         picked = if (allVisiblePicked) picked.filterNot { it in visible } else (picked + visible).distinct()
-                    }, enabled = selectable.isNotEmpty() && canImport) {
+                    }, enabled = rowsCurrent && selectable.isNotEmpty() && canImport) {
                         Text(if (allVisiblePicked) "Deselect visible" else "Select ${selectable.size} visible")
                     }
                     Spacer(Modifier.weight(1f))
@@ -391,7 +397,7 @@ private fun SubjectList(studies: List<String>, counts: Map<String, Int>, total: 
             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear subject search") } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }))
-        LazyColumn(Modifier.weight(1f, fill = false),
+        LazyColumn(Modifier.weight(1f, fill = false).selectableGroup(),
             contentPadding = PaddingValues(start = FolioDestinationInset, end = FolioSpacing.dp8, bottom = FolioSpacing.dp24),
             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
             item(key = "all") { SubjectRow("All subjects", total, null, current == null) { onPick(null) } }
@@ -406,14 +412,15 @@ private fun SubjectList(studies: List<String>, counts: Map<String, Int>, total: 
 
 @Composable
 private fun SubjectRow(name: String, count: Int, subject: VceSubject?, selected: Boolean, onClick: () -> Unit) {
-    Surface(onClick = onClick, modifier = Modifier.fillMaxWidth().semanticsLabel(if (selected) "$name, selected" else name),
+    Surface(Modifier.fillMaxWidth().clip(FolioShapes.medium).selectable(selected, role = Role.RadioButton, onClick = onClick),
         shape = FolioShapes.medium, color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface) {
         Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp10), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (subject != null) subjectColor(subject) else MaterialTheme.colorScheme.outlineVariant))
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (selected) FontWeight.SemiBold else null)
-            Text("$count", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text("$count", Modifier.semanticsLabel(countOf(count, "paper")), style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

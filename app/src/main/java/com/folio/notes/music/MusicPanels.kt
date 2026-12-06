@@ -49,6 +49,7 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
     var duration by rememberSaveable(score.id) { mutableStateOf(score.durationSeconds?.let { musicDurationText(it.toLong()) }.orEmpty()) }
     val composerFocus = remember { FocusRequester() }
     val partFocus = remember { FocusRequester() }
+    val durationFocus = remember { FocusRequester() }
     var discard by rememberSaveable(score.id) { mutableStateOf(false) }
     val durationSeconds = parseMusicDuration(duration)
     val invalidDuration = duration.isNotBlank() && durationSeconds == null
@@ -73,10 +74,10 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
                     keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, imeAction = ImeAction.Next),
                     keyboardActions = KeyboardActions(onNext = { partFocus.requestFocus() }))
                 OutlinedTextField(part, { part = it }, Modifier.weight(1f).focusRequester(partFocus), label = { Text("Instrument / part") }, singleLine = true,
-                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, imeAction = ImeAction.Done),
-                    keyboardActions = KeyboardActions(onDone = { submit() }))
+                    keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, imeAction = ImeAction.Next),
+                    keyboardActions = KeyboardActions(onNext = { durationFocus.requestFocus() }))
             }
-            OutlinedTextField(duration, { duration = it }, Modifier.fillMaxWidth(), label = { Text("Duration (optional)") },
+            OutlinedTextField(duration, { duration = it }, Modifier.fillMaxWidth().focusRequester(durationFocus), label = { Text("Duration (optional)") },
                 placeholder = { Text("e.g. 3:45") }, singleLine = true, isError = invalidDuration,
                 supportingText = { Text(if (invalidDuration) "Enter a duration greater than zero as minutes:seconds (e.g. 3:45)."
                     else "Minutes:seconds. Leave blank to estimate at ${MUSIC_ESTIMATE_SECONDS_PER_PAGE}s/page.") },
