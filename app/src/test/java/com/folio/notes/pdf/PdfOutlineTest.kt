@@ -61,4 +61,35 @@ class PdfOutlineTest {
         val sparse = listOf(entries[0], entries[3], entries[4])
         assertEquals(sparse.take(2), PdfOutline.filter(sparse, "example"))
     }
+
+    @Test fun expandingParentKeepsNestedBranchCollapsed() {
+        assertEquals(entries.indices.toList(), PdfOutline.visibleIndices(entries, "", emptySet()))
+        assertEquals(listOf(0, 1, 2, 4, 5), PdfOutline.visibleIndices(entries, "", setOf(2)))
+        assertEquals(listOf(0, 4, 5), PdfOutline.visibleIndices(entries, "", setOf(0, 2)))
+        assertEquals(listOf(0, 1, 2, 4, 5), PdfOutline.visibleIndices(entries, "", setOf(2)))
+        assertEquals(entries.indices.toList(), PdfOutline.visibleIndices(entries, "", emptySet()))
+    }
+
+    @Test fun duplicateHeadingsAndDestinationsKeepTheirOwnBranchPositions() {
+        val repeated = listOf(entries[0], entries[1], entries[0], entries[1])
+        assertEquals(listOf(0, 2, 3), PdfOutline.visibleIndices(repeated, "", setOf(0)))
+        assertEquals(listOf(0, 1, 2), PdfOutline.visibleIndices(repeated, "", setOf(2)))
+        assertEquals(listOf(0, 1, 2, 3), PdfOutline.visibleIndices(repeated, "background", setOf(0, 2)))
+    }
+
+    @Test fun skippedDepthsStillFormBranches() {
+        val sparse = listOf(entries[0], entries[3], entries[1], entries[4])
+        assertTrue(PdfOutline.isBranch(sparse, 0))
+        assertFalse(PdfOutline.isBranch(sparse, 1))
+        assertFalse(PdfOutline.isBranch(sparse, 2))
+        assertFalse(PdfOutline.isBranch(sparse, 3))
+        assertEquals(listOf(0, 3), PdfOutline.visibleIndices(sparse, "", setOf(0)))
+    }
+
+    @Test fun searchingShowsHiddenMatchesAndAncestorsWithoutChangingCollapse() {
+        val collapsed = setOf(0, 2)
+        assertEquals(listOf(0, 4, 5), PdfOutline.visibleIndices(entries, "", collapsed))
+        assertEquals(listOf(0, 2, 3), PdfOutline.visibleIndices(entries, "  EXAMPLE  ", collapsed))
+        assertEquals(listOf(0, 4, 5), PdfOutline.visibleIndices(entries, "  ", collapsed))
+    }
 }
