@@ -5,8 +5,28 @@ import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
 import java.time.LocalDate
+import java.time.YearMonth
 
 class CalendarTest {
+    @Test fun jumpDateTrimsWhitespaceAndAcceptsLeapDay() {
+        assertEquals(LocalDate.of(2028, 2, 29), Calendar.parseJumpDate(" 2028-02-29\t"))
+    }
+
+    @Test fun jumpDateRejectsInvalidDaysAndMonths() {
+        for (input in listOf("2027-02-29", "2028-04-31", "2028-13-01", "2028-2-09", "")) {
+            assertNull(input, Calendar.parseJumpDate(input))
+        }
+    }
+
+    @Test fun crossYearJumpDayBelongsToItsSelectedMonth() {
+        val date = requireNotNull(Calendar.parseJumpDate("2028-01-01"))
+        val selectedMonth = YearMonth.from(date)
+        assertEquals(YearMonth.of(2028, 1), selectedMonth)
+        val source = Calendar.Sources()
+        assertTrue(Calendar.month(selectedMonth, source).flatten().single { it.date == date }.inMonth)
+        assertFalse(Calendar.month(selectedMonth.minusMonths(1), source).flatten().single { it.date == date }.inMonth)
+    }
+
     private fun config(cycle: Int, weekends: Boolean, holidays: Boolean) = JSONObject().put("day1Starts", "2026-02-02").put("cycleLength", cycle)
         .put("weekendTimetables", weekends).put("holidays", JSONArray().apply {
             if (holidays) put(JSONObject().put("name", "Easter").put("startDate", "2026-04-03").put("endDate", "2026-04-17")) })
