@@ -100,6 +100,12 @@ internal fun nextMark(page: Int, marks: List<MusicMark>): MusicMark? =
 internal fun previousMark(page: Int, marks: List<MusicMark>): MusicMark? =
     marks.filter { it.page < page }.maxByOrNull { it.page }
 
+internal fun MusicScore.withRenamedMark(target: IndexedValue<MusicMark>, draft: String): MusicScore {
+    val name = draft.trim()
+    if (name.isEmpty() || marks.getOrNull(target.index) !== target.value || name == target.value.name) return this
+    return copy(marks = marks.toMutableList().apply { this[target.index] = target.value.copy(name = name) })
+}
+
 /** The score list a set list points at, in running order and dropping ids that no longer exist. */
 internal fun MusicSet.scoresIn(library: MusicLibrary): List<MusicScore> =
     scores.mapNotNull { id -> library.scores.find { it.id == id } }

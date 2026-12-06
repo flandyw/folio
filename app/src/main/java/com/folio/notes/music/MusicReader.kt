@@ -473,6 +473,8 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
 
 @Composable private fun MarksPopover(score: MusicScore, page: Int, visible: IntRange, model: MusicViewModel, go: (Int) -> Unit) {
     var name by rememberSaveable(score.id, page) { mutableStateOf("") }
+    var renameTarget by remember(score.id) { mutableStateOf<IndexedValue<MusicMark>?>(null) }
+    var renameName by remember(score.id) { mutableStateOf("") }
     fun add() { if (name.isNotBlank()) { model.score(score.id) { it.copy(marks = it.marks + MusicMark(page, name.trim())) }; name = "" } }
     val previous = previousMark(page, score.marks)
     val following = nextMark(page, score.marks)
@@ -492,7 +494,8 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     if (score.marks.isEmpty()) Text("Mark movements, codas and rehearsal letters to jump straight back to them.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     else Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
-        score.marks.sortedBy { it.page }.forEach { mark ->
+        score.marks.withIndex().sortedBy { it.value.page }.forEach { target ->
+            val mark = target.value
             val here = mark.page in visible
             Surface(selected = here, onClick = { go(mark.page) }, shape = FolioShapes.medium,
                 color = if (here) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent) {
@@ -500,6 +503,9 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                     horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Text(mark.name, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("p. ${mark.page + 1}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    IconButton({ renameName = mark.name; renameTarget = target }, Modifier.size(36.dp)) {
+                        Icon(FolioIcons.Pencil, "Rename ${mark.name}", Modifier.size(18.dp))
+                    }
                     IconButton({ model.score(score.id) { it.copy(marks = it.marks - mark) } }, Modifier.size(36.dp)) {
                         Icon(FolioIcons.Close, "Remove ${mark.name}", Modifier.size(18.dp))
                     }
@@ -513,6 +519,26 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
             placeholder = { Text("Mark page ${page + 1}, e.g. Coda") },
             keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
         FilledTonalIconButton(::add, enabled = name.isNotBlank(), shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Plus, "Add rehearsal mark") }
+    }
+    renameTarget?.let { target ->
+        fun rename() {
+            val draft = renameName
+            if (draft.isBlank()) return
+            model.score(score.id) { it.withRenamedMark(target, draft) }
+            renameTarget = null
+        }
+        AlertDialog(
+            modifier = Modifier.guardUiTouches(),
+            onDismissRequest = { renameTarget = null },
+            title = { Text("Rename rehearsal mark") },
+            text = {
+                OutlinedTextField(renameName, { renameName = it }, label = { Text("Rehearsal mark name") },
+                    singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { rename() }))
+            },
+            confirmButton = { TextButton(::rename, enabled = renameName.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text("Rename") } },
+            dismissButton = { TextButton({ renameTarget = null }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
+        )
     }
 }
 
