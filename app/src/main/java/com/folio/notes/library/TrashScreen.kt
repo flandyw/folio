@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -28,7 +29,10 @@ import java.util.Date
 
 @Composable internal fun TrashScreen(state: FolioState, model: FolioViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var deleting by remember { mutableStateOf<Set<String>?>(null) }
-    var selection by remember { mutableStateOf<Set<String>?>(null) }
+    var selection by rememberSaveable(stateSaver = Saver<Set<String>?, ArrayList<String>>(
+        save = { it?.let { ids -> ArrayList(ids) } },
+        restore = { it.toSet() },
+    )) { mutableStateOf<Set<String>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(TrashSort.NEWEST) }
     var sortExpanded by remember { mutableStateOf(false) }
