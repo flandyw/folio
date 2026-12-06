@@ -140,8 +140,8 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
         if (searchStarted) gridState.scrollToItem(0)
         searchStarted = true
     }
-    val hasFilters = study != null || query.isNotBlank() || year != null || type != null || provider != null ||
-        availability != VcaaAvailability.ALL || reportsOnly || sort != VcaaSort.NEWEST
+    val currentFilters = VcaaFilterSet(study, year, type, query, provider, availability, reportsOnly, sort)
+    val hasFilters = !currentFilters.isEmpty
     val paperCount = rows?.count { it is VcaaRow.Paper }
     val canImport = !state.busy && !state.loading && !state.loadFailed
     val pickedSet = remember(picked) { picked.toSet() }
@@ -158,10 +158,11 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
         model.importVcaaPapers(folderId, papers)
         selecting = false; picked = emptyList()
     }
-    fun resetFilters() {
-        study = null; year = null; type = null; provider = null
-        availability = VcaaAvailability.ALL; reportsOnly = false; query = ""; sort = VcaaSort.NEWEST
+    fun applyFilters(filters: VcaaFilterSet) {
+        study = filters.study; year = filters.year; type = filters.type; query = filters.query
+        provider = filters.provider; availability = filters.availability; reportsOnly = filters.reportsOnly; sort = filters.sort
     }
+    fun resetFilters() = applyFilters(VcaaFilterSet())
     fun saveShortcuts(next: List<VcaaFilterShortcut>) {
         prefs.write { putString(AppPrefs.VCAA_FILTER_SHORTCUTS, VcaaFilterShortcuts.encode(next)) }
     }
@@ -284,12 +285,11 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                 { study = it; choosingStudy = false }, Modifier.fillMaxWidth().weight(1f, fill = false))
         }
         if (showingShortcuts) VcaaShortcutPanel(
-            shortcuts, VcaaFilterSet(study, year, type), onDismiss = { showingShortcuts = false },
+            shortcuts, currentFilters, onDismiss = { showingShortcuts = false },
             onSave = { saveShortcuts(shortcuts + it) },
             onRemove = { saveShortcuts(shortcuts - it) },
             onApply = { filters ->
-                resetFilters()
-                study = filters.study; year = filters.year; type = filters.type
+                applyFilters(filters)
                 showingShortcuts = false
             },
         )
@@ -353,8 +353,8 @@ private fun VcaaShortcutPanel(
                     Button(::save, enabled = error == null && !current.isEmpty) { Text("Save") }
                 }
             } else {
-                Text(if (current.isEmpty) "Choose a subject, year or paper type to save a shortcut."
-                    else "Shortcuts save the subject, year and paper type on this device.",
+                Text(if (current.isEmpty) "Search, change a filter or change the sort order to save a shortcut."
+                    else "Shortcuts save your search, filters and sort order on this device.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (shortcuts.isNotEmpty()) LazyColumn(Modifier.weight(1f, fill = false)) {
                     items(shortcuts, key = { it.name }) { shortcut ->
@@ -381,8 +381,16 @@ private fun VcaaShortcutPanel(
     }
 }
 
-private fun VcaaFilterSet.summary(): String =
-    listOf(study ?: "All subjects", year?.toString() ?: "All years", type?.label ?: "All paper types").joinToString(" · ")
+private fun VcaaFilterSet.summary(): String = buildList {
+    add(study ?: "All subjects")
+    add(year?.toString() ?: "All years")
+    add(type?.label ?: "All paper types")
+    if (query.isNotBlank()) add("Search: ${query.trim()}")
+    provider?.let { add(it) }
+    if (availability != VcaaAvailability.ALL) add(availability.label)
+    if (reportsOnly) add("With reports or guides")
+    if (sort != VcaaSort.NEWEST) add(sort.label)
+}.joinToString(" · ")
 
 @Composable
 private fun SubjectList(studies: List<String>, counts: Map<String, Int>, total: Int, current: String?, onPick: (String?) -> Unit, modifier: Modifier) {

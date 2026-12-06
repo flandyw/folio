@@ -5,11 +5,17 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal data class VcaaFilterSet(
-    val study: String?,
-    val year: Int?,
-    val type: ExamType?,
+    val study: String? = null,
+    val year: Int? = null,
+    val type: ExamType? = null,
+    val query: String = "",
+    val provider: String? = null,
+    val availability: VcaaAvailability = VcaaAvailability.ALL,
+    val reportsOnly: Boolean = false,
+    val sort: VcaaSort = VcaaSort.NEWEST,
 ) {
-    val isEmpty: Boolean get() = study == null && year == null && type == null
+    val isEmpty: Boolean get() = study == null && year == null && type == null && query.isBlank() &&
+        provider == null && availability == VcaaAvailability.ALL && !reportsOnly && sort == VcaaSort.NEWEST
 }
 
 internal data class VcaaFilterShortcut(val name: String, val filters: VcaaFilterSet)
@@ -29,6 +35,11 @@ internal object VcaaFilterShortcuts {
             .put("study", filters.study)
             .put("year", filters.year)
             .put("type", filters.type?.name)
+            .put("query", filters.query)
+            .put("provider", filters.provider)
+            .put("availability", filters.availability.name)
+            .put("reportsOnly", filters.reportsOnly)
+            .put("sort", filters.sort.name)
     }).toString()
 
     fun decode(raw: String?): List<VcaaFilterShortcut> {
@@ -43,7 +54,18 @@ internal object VcaaFilterShortcuts {
                     ?.takeIf { it > 0 } ?: continue
                 val type = if (entry.isNull("type")) null else ExamType.safeValueOf(entry.opt("type") as? String)
                     ?.takeIf { it.isExam } ?: continue
-                val filters = VcaaFilterSet(study, year, type)
+                val availability = entry.opt("availability")
+                val sort = entry.opt("sort")
+                val filters = VcaaFilterSet(
+                    study = study,
+                    year = year,
+                    type = type,
+                    query = entry.opt("query") as? String ?: "",
+                    provider = (entry.opt("provider") as? String)?.takeIf { it.isNotBlank() },
+                    availability = VcaaAvailability.entries.firstOrNull { it.name == availability } ?: VcaaAvailability.ALL,
+                    reportsOnly = entry.opt("reportsOnly") as? Boolean ?: false,
+                    sort = VcaaSort.entries.firstOrNull { it.name == sort } ?: VcaaSort.NEWEST,
+                )
                 if (!filters.isEmpty && nameError(name, this) == null) add(VcaaFilterShortcut(name, filters))
             }
         }
