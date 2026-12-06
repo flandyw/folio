@@ -97,6 +97,7 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
     var timelineDay by remember { mutableStateOf<Long?>(null) }
     val month = YearMonth.parse(monthText); val day = LocalDate.parse(dayText)
     val today = LocalDate.now()
+    var jumpingToDate by rememberSaveable { mutableStateOf(false) }
     val tasks = remember(learning) { learning.optJSONArray("tasks")?.objects().orEmpty() }
     var editingTask by remember { mutableStateOf<JSONObject?>(null) }
     var addingTask by rememberSaveable { mutableStateOf(false) }
@@ -160,7 +161,7 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
 
     val header: @Composable () -> Unit = {
         CalendarHeader(month, summary, enabled, { monthText = month.plusMonths(it.toLong()).toString() }, { selectDay(today) },
-            { addingEvent = true }, { addingTask = true }, { importing = true })
+            { jumpingToDate = true }, { addingEvent = true }, { addingTask = true }, { importing = true })
     }
     val grid: @Composable (Boolean) -> Unit = { wide -> MonthGrid(weeks, day, today, wide, ::selectDay) }
     val pane: @Composable () -> Unit = {
@@ -190,6 +191,7 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
         }
     }
 
+    if (jumpingToDate) GoToDateDialog(day, { jumpingToDate = false }, ::selectDay)
     if (addingTask || editingTask != null) TaskDialog(editingTask, day, subjects, { addingTask = false; editingTask = null }, onArchive = editingTask?.let { t -> {
         if (saveLearning(Planner.edit(learning, "tasks", t.optString("id")) { it.put("archivedAt", isoTime()) })) null else "Could not archive the task. Try again." } }) { title, minutes, subject, date, detail, status ->
         val source = editingTask
@@ -215,26 +217,53 @@ private class RowActions(val onTask: (String, String) -> Unit, val onEditTask: (
 
 /** The month is the title: where you are, how to move and what you can add, so the grid starts above the fold. */
 @Composable private fun CalendarHeader(month: YearMonth, summary: String, enabled: Boolean, onShift: (Int) -> Unit, onToday: () -> Unit,
-    onAddEvent: () -> Unit, onAddTask: () -> Unit, onTimetable: () -> Unit) {
+    onGoToDate: () -> Unit, onAddEvent: () -> Unit, onAddTask: () -> Unit, onTimetable: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
             itemVerticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f).widthIn(min = 240.dp)) {
                 Text("CALENDAR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}", style = MaterialTheme.typography.headlineMedium)
+                    Text("${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
+                        Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineMedium)
                     IconButton({ onShift(-1) }) { Icon(FolioIcons.ChevronLeft, "Previous month") }
                     IconButton({ onShift(1) }) { Icon(FolioIcons.ChevronRight, "Next month") }
                 }
                 Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             OutlinedButton(onToday) { Icon(FolioIcons.RotateLeft, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Today") }
+            OutlinedButton(onGoToDate) { Text("Go to date") }
             OutlinedButton(onTimetable, enabled = enabled) { Icon(FolioIcons.Clock, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Timetable") }
             OutlinedButton(onAddTask, enabled = enabled) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Task") }
             Button(onAddEvent, enabled = enabled) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add event") }
         }
         HorizontalDivider()
     }
+}
+
+@Composable private fun GoToDateDialog(selected: LocalDate, onDismiss: () -> Unit, onSelect: (LocalDate) -> Unit) {
+    var draft by rememberSaveable { mutableStateOf(selected.toString()) }
+    var invalid by rememberSaveable { mutableStateOf(false) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Go to date") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                DateField("Date", draft) { draft = it; invalid = false }
+                if (invalid) Text("Enter a valid date as YYYY-MM-DD.", color = MaterialTheme.colorScheme.error)
+            }
+        },
+        confirmButton = {
+            TextButton({
+                val date = Calendar.parseJumpDate(draft)
+                if (date == null) invalid = true else {
+                    onSelect(date)
+                    onDismiss()
+                }
+            }) { Text("Go") }
+        },
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+    )
 }
 
 /** Seven days plus the week's total where the eye lands at the end of the row; a narrow pane drops the total and shows dots. */

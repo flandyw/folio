@@ -26,6 +26,11 @@ object Calendar {
     const val TIMETABLE_ROW = "timetable_config"
     private val zone get() = ZoneId.systemDefault()
 
+    internal fun parseJumpDate(input: String): LocalDate? {
+        val date = input.trim()
+        return if (date.length == 10) runCatching { LocalDate.parse(date) }.getOrNull() else null
+    }
+
     /** Focal writes `Z` instants, but rows from other clients carry offsets or bare dates (read as UTC midnight, like JS). */
     private fun instant(iso: String): Instant? = runCatching { OffsetDateTime.parse(iso).toInstant() }.getOrNull()
         ?: runCatching { LocalDate.parse(iso).atStartOfDay().toInstant(ZoneOffset.UTC) }.getOrNull()
