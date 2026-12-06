@@ -13,6 +13,51 @@ class SavedWorkspaceListTest {
         expected.keys().forEach { key -> assertEquals(expected.get(key).toString(), actual.get(key).toString()) }
     }
 
+    @Test fun searchesNamesAndEitherLiveTitleIgnoringCase() {
+        val items = entries()
+        val titles = mapOf("a" to "Physics", "b" to "Geometry", "c" to "Methods", "d" to "Statistics")
+        for (query in listOf(" sEcoNd ", "mEtHoD", "TISTICS")) {
+            val row = SavedWorkspaceList.search(items, titles, query).single()
+            assertEquals(1, row.index)
+            assertSame(items[1], row.snapshot)
+            assertEquals("Methods", row.editorTitle)
+            assertEquals("Statistics", row.companionTitle)
+            assertTrue(row.available)
+        }
+        assertTrue(SavedWorkspaceList.search(items, titles, "not a match").isEmpty())
+    }
+
+    @Test fun filteredRowsKeepIndicesAcrossHiddenEntries() {
+        val items = entries() + JSONObject().put("name", "Third").put("editor", "c") +
+            JSONObject().put("name", "Fourth").put("companion", "d")
+        val titles = mapOf("a" to "Physics", "c" to "Maths", "d" to "Maths companion")
+        val rows = SavedWorkspaceList.search(items, titles, "companion")
+        assertEquals(listOf(1, 3), rows.map { it.index })
+        assertEquals(listOf(items[1], items[3]), rows.map { it.snapshot })
+        val renamed = SavedWorkspaceList.rename(items, rows.first().index, "Study")
+        assertEquals(listOf("First", "Study", "Third", "Fourth"), renamed.map { it.getString("name") })
+    }
+
+    @Test fun missingNotebookDoesNotHideWorkspaceOrSurvivingTitle() {
+        val items = entries()
+        val titles = mapOf("a" to "Physics")
+        val row = SavedWorkspaceList.search(items, titles, "physics").single()
+        assertFalse(row.available)
+        assertEquals("Physics", row.editorTitle)
+        assertNull(row.companionTitle)
+        assertEquals(row, SavedWorkspaceList.search(items, titles, "first").single())
+        assertTrue(SavedWorkspaceList.search(items, titles, "unavailable notebook").isEmpty())
+    }
+
+    @Test fun blankQueriesRetainAllEntriesInSavedOrder() {
+        val items = entries().reversed()
+        for (query in listOf("", " \t\n")) {
+            val rows = SavedWorkspaceList.search(items, emptyMap(), query)
+            assertEquals(items.indices.toList(), rows.map { it.index })
+            assertEquals(items, rows.map { it.snapshot })
+        }
+    }
+
     @Test fun renameTrimsNameAndKeepsSnapshotAndOtherEntries() {
         val original = entries()
         val renamed = SavedWorkspaceList.rename(original, 0, "  Study  ")
