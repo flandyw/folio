@@ -170,6 +170,10 @@ import com.folio.notes.ui.FolioSpacing
             val selectedSet = library.sets.find { it.id == setId }
             val trimmed = query.trim()
             val filter = MusicFilter(favoritesOnly = favorites, annotatedOnly = annotatedOnly, unfinishedOnly = unfinishedOnly, composer = composer.orEmpty())
+            // Running-order slot of each score in the whole set, so a search keeps its numbering.
+            val setPositions = remember(library, selectedSet) {
+                selectedSet?.scoresIn(library).orEmpty().withIndex().associate { (i, score) -> score.id to i + 1 }
+            }
             val shown = remember(library, selectedSet, trimmed, sort, filter, folderId) {
                 // A set list keeps its running order; a plain shelf obeys the chosen sort and filters.
                 if (selectedSet != null) selectedSet.scoresIn(library).filter { it.matchesQuery(trimmed) }
@@ -177,7 +181,7 @@ import com.folio.notes.ui.FolioSpacing
             }
             val selectedFolder = library.folders.find { it.id == folderId }
             val scoped = trimmed.isNotEmpty() || filter.active || selectedSet != null || selectedFolder != null
-            val starredCount = library.scores.count { it.starred }
+            val starredCount = library.scores.count { it.starred && (selectedFolder == null || it.folder == selectedFolder.id) }
             val shelfPages = shown.sumOf { it.pages }
             val shelfMarks = shown.sumOf { it.annotationCount() }
             val composers = composerNames(library.scores)
@@ -378,20 +382,21 @@ import com.folio.notes.ui.FolioSpacing
                             Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp32),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                                 ScoreStack(Modifier.size(124.dp, 140.dp))
+                                val favoritesAlone = selectedSet == null && filter == MusicFilter(favoritesOnly = true)
                                 Text(when {
                                     trimmed.isNotEmpty() -> "No scores match “$trimmed”"
+                                    favoritesAlone -> "Keep your go-to pieces close"
                                     filter.active -> "No scores match these filters"
                                     selectedSet != null -> "Build the running order"
                                     selectedFolder != null -> "This folder is empty"
-                                    favorites -> "Keep your go-to pieces close"
                                     else -> "Your repertoire lives here."
                                 }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                                 Text(when {
                                     trimmed.isNotEmpty() -> "Try a title, composer or instrument."
+                                    favoritesAlone -> "Tap the star on a score to find it here."
                                     filter.active -> "Clear the filters to see your whole shelf."
                                     selectedSet != null -> "Add scores in the order you'll play them."
                                     selectedFolder != null -> "Use a score's menu and choose Move to folder."
-                                    favorites -> "Tap the star on a score to find it here."
                                     else -> "Bring in sheet music PDFs. Folio keeps its own copy,\nso every score is ready offline."
                                 }, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 when {
@@ -409,7 +414,7 @@ import com.folio.notes.ui.FolioSpacing
                     selectedSet != null -> itemsIndexed(shown, key = { _, score -> score.id }) { index, score ->
                         // Reordering a filtered list would move scores the user cannot see.
                         val order = trimmed.isEmpty()
-                        SetScoreRow(index + 1, score, model, Modifier.animateItem(placementSpec = com.folio.notes.ui.folioSpring()),
+                        SetScoreRow(setPositions[score.id] ?: (index + 1), score, model, Modifier.animateItem(placementSpec = com.folio.notes.ui.folioSpring()),
                             onOpen = { open(score, selectedSet.id) },
                             onUp = if (order && index > 0) ({ model.move(selectedSet.id, score.id, -1) }) else null,
                             onDown = if (order && index < shown.lastIndex) ({ model.move(selectedSet.id, score.id, 1) }) else null) {

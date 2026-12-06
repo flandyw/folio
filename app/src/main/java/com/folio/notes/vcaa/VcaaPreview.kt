@@ -118,17 +118,31 @@ internal fun VcaaPreview(exam: VcaaExam, owned: Notebook?, canImport: Boolean, o
 private fun PreviewPage(doc: VcaaPreviewDocument, index: Int) {
     var bitmap by remember(doc, index) { mutableStateOf<Bitmap?>(null) }
     var aspect by remember(doc, index) { mutableStateOf(1.414f) }
+    var failed by remember(doc, index) { mutableStateOf(false) }
+    var attempt by remember(doc, index) { mutableIntStateOf(0) }
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val width = with(androidx.compose.ui.platform.LocalDensity.current) { maxWidth.roundToPx() }.coerceIn(1, 1400)
-        LaunchedEffect(doc, index, width) {
-            runCatching { doc.aspect(index) }.onSuccess { aspect = it }
-            runCatching { doc.render(index, width) }.onSuccess { bitmap = it }
+        LaunchedEffect(doc, index, width, attempt) {
+            failed = false
+            try {
+                aspect = doc.aspect(index)
+                bitmap = doc.render(index, width)
+            } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+            catch (_: Exception) { if (bitmap == null) failed = true }
         }
         DisposableEffect(doc, index) { onDispose { bitmap = null } }
         val image = bitmap
-        Box(Modifier.fillMaxWidth().aspectRatio(1f / aspect).background(androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
-            if (image != null) Image(image.asImageBitmap(), "Page ${index + 1}", Modifier.fillMaxSize())
-            else CircularProgressIndicator(Modifier.size(24.dp))
+        Box(Modifier.fillMaxWidth().aspectRatio(1f / aspect)
+            .background(if (failed && image == null) MaterialTheme.colorScheme.surfaceContainerHigh else androidx.compose.ui.graphics.Color.White), contentAlignment = Alignment.Center) {
+            when {
+                image != null -> Image(image.asImageBitmap(), "Page ${index + 1}", Modifier.fillMaxSize())
+                failed -> Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text("Could not show page ${index + 1}", style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error)
+                    TextButton({ attempt++ }) { Text("Retry") }
+                }
+                else -> CircularProgressIndicator(Modifier.size(24.dp))
+            }
         }
     }
 }
