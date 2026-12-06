@@ -340,7 +340,7 @@ private fun VcaaShortcutPanel(
         Column(Modifier.padding(start = FolioSpacing.dp24, end = FolioSpacing.dp24, bottom = FolioSpacing.dp16),
             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             if (name != null) {
-                Text(current.summary(), style = MaterialTheme.typography.bodyMedium)
+                Text(current.summary(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 OutlinedTextField(name, { draft = it }, Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Shortcut name") },
                     isError = name.isNotEmpty() && error != null,
