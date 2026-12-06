@@ -1,5 +1,7 @@
 package com.folio.notes.exam
 
+import com.folio.notes.app.AppPrefs
+
 internal fun validExamYear(text: String): Boolean = text.isBlank() ||
     (text.length == 4 && text.toIntOrNull() in 1000..9999)
 
@@ -14,8 +16,17 @@ internal fun recordedSeconds(timed: Boolean, minutes: String, measured: Int?, ed
     return minutes.toIntOrNull()?.takeIf { it in 1..999 }?.times(60)
 }
 
-internal fun customTimerMinutes(text: String, maximum: Int): Int? =
-    text.toIntOrNull()?.takeIf { it in 1..maximum }
+internal fun customTimerMinutes(text: String, maximum: Int, minimum: Int = AppPrefs.TIMER_CUSTOM_MIN_RANGE): Int? =
+    text.toIntOrNull()?.takeIf { it in minimum..maximum }
+
+internal fun customReadingMinutes(text: String): Int? =
+    customTimerMinutes(text, AppPrefs.TIMER_READING_MAX, AppPrefs.TIMER_READING_MIN_RANGE)
+
+internal fun customTimerPreset(writing: String, reading: String): ExamTimerPreset? {
+    val writingMinutes = customTimerMinutes(writing, AppPrefs.TIMER_CUSTOM_MAX) ?: return null
+    val readingMinutes = customReadingMinutes(reading) ?: return null
+    return ExamTimerPreset("Custom · $writingMinutes min", writingMinutes * 60, readingMinutes * 60)
+}
 
 /**
  * Whether the batch draft holds anything the user chose, ticked or not: a value typed into a section

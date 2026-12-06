@@ -57,10 +57,13 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
     val defaultReading = AppPrefs.timerReadingMinutes(timerPrefs.getInt(AppPrefs.TIMER_READING_MIN, AppPrefs.DEFAULT_TIMER_READING_MIN).takeIf { timerPrefs.contains(AppPrefs.TIMER_READING_MIN) })
     val idleMinutes = AppPrefs.timerIdleMinutes(timerPrefs.getInt(AppPrefs.TIMER_IDLE_MIN, AppPrefs.DEFAULT_TIMER_IDLE_MIN).takeIf { timerPrefs.contains(AppPrefs.TIMER_IDLE_MIN) })
     var customMinutes by rememberSaveable { mutableStateOf("$defaultCustom") }
+    var readingMinutes by rememberSaveable { mutableStateOf("$defaultReading") }
     val parsedCustom = customTimerMinutes(customMinutes, AppPrefs.TIMER_CUSTOM_MAX)
+    val parsedReading = customReadingMinutes(readingMinutes)
     fun startCustom() {
-        val minutes = parsedCustom ?: return
-        onStart(ExamTimerPreset("Custom · $minutes min", minutes * 60, defaultReading * 60))
+        val preset = customTimerPreset(customMinutes, readingMinutes) ?: return
+        readingMinutes = "$defaultReading"
+        onStart(preset)
     }
     var confirmStop by rememberSaveable { mutableStateOf(false) }
     if (confirmStop) AlertDialog(onDismissRequest = { confirmStop = false }, title = { Text("Stop this exam timer?") },
@@ -98,17 +101,26 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                     Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
                             Text("Custom", style = MaterialTheme.typography.titleMedium)
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
-                                OutlinedTextField(
-                                    customMinutes, { customMinutes = it.filter(Char::isDigit).take(3) },
-                                    Modifier.weight(1f), label = { Text("Writing minutes") }, singleLine = true,
-                                    isError = parsedCustom == null,
-                                    supportingText = { Text("1–${AppPrefs.TIMER_CUSTOM_MAX} min, after $defaultReading min reading") },
-                                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
-                                    keyboardActions = KeyboardActions(onDone = { startCustom() })
-                                )
-                                Button(::startCustom, enabled = parsedCustom != null, shapes = ButtonDefaults.shapes()) { Text("Start") }
-                            }
+                            OutlinedTextField(
+                                customMinutes, { customMinutes = it },
+                                Modifier.fillMaxWidth(), label = { Text("Writing minutes") }, singleLine = true,
+                                isError = parsedCustom == null,
+                                supportingText = { Text("${AppPrefs.TIMER_CUSTOM_MIN_RANGE}–${AppPrefs.TIMER_CUSTOM_MAX} min") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { startCustom() })
+                            )
+                            OutlinedTextField(
+                                readingMinutes, { readingMinutes = it },
+                                Modifier.fillMaxWidth(), label = { Text("Reading minutes") }, singleLine = true,
+                                isError = parsedReading == null,
+                                supportingText = { Text("${AppPrefs.TIMER_READING_MIN_RANGE}–${AppPrefs.TIMER_READING_MAX} min") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+                                keyboardActions = KeyboardActions(onDone = { startCustom() })
+                            )
+                            Button(
+                                ::startCustom, modifier = Modifier.align(Alignment.End),
+                                enabled = parsedCustom != null && parsedReading != null, shapes = ButtonDefaults.shapes()
+                            ) { Text("Start") }
                         }
                     }
                 }
