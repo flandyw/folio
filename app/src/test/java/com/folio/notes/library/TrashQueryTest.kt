@@ -39,4 +39,22 @@ class TrashQueryTest {
         val tied = entries.map { it.copy(deletedAt = 1, notebook = it.notebook.copy(title = "Same")) }
         TrashSort.entries.forEach { assertEquals(tied, queryTrash(tied, sort = it)) }
     }
+
+    @Test fun selectionKeepsOnlySelectedVisibleAvailableIds() {
+        val visible = queryTrash(entries, "ology")
+        assertEquals(setOf("z"), selectedTrashIds(setOf("a", "b", "z", "stale"), visible, setOf("a", "z", "stale")))
+        assertEquals(emptySet<String>(), selectedTrashIds(setOf("a"), visible, setOf("a", "z", "stale")))
+    }
+
+    @Test fun removedOrBusyRowsAreDroppedFromSelection() {
+        val visible = queryTrash(entries.filterNot { it.notebook.id == "a" })
+        assertEquals(setOf("b"), selectedTrashIds(setOf("a", "b", "z"), visible, setOf("b")))
+    }
+
+    @Test fun narrowingAndClearingQueryDoesNotRestoreHiddenSelections() {
+        val available = setOf("a", "b", "z")
+        val narrowed = selectedTrashIds(setOf("b", "z"), queryTrash(entries, "bio"), available)
+        assertEquals(setOf("b"), narrowed)
+        assertEquals(setOf("b"), selectedTrashIds(narrowed, queryTrash(entries), available))
+    }
 }

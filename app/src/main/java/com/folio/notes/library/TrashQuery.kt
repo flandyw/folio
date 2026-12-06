@@ -22,3 +22,11 @@ internal fun queryTrash(
         TrashSort.NAME_DESC -> matching.sortedWith(compareByDescending(String.CASE_INSENSITIVE_ORDER) { it.notebook.title })
     }
 }
+
+internal fun selectedTrashIds(
+    selected: Set<String>,
+    visible: List<TrashedNotebook>,
+    available: Set<String>
+): Set<String> = visible.mapNotNullTo(mutableSetOf()) { entry ->
+    entry.notebook.id.takeIf { it in selected && it in available }
+}

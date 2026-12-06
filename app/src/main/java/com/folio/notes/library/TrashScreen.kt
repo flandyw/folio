@@ -3,14 +3,17 @@ package com.folio.notes.library
 
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.model.countOf
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.app.FolioState
@@ -25,13 +28,22 @@ import java.util.Date
 
 @Composable internal fun TrashScreen(state: FolioState, model: FolioViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     var deleting by remember { mutableStateOf<Set<String>?>(null) }
+    var selection by remember { mutableStateOf<Set<String>?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(TrashSort.NEWEST) }
     var sortExpanded by remember { mutableStateOf(false) }
     val visible = remember(state.trash, query, sort) { queryTrash(state.trash, query, sort) }
     val available = state.trash.map { it.notebook.id }.filterNot { it in state.trashBusyIds }.toSet()
+    val requestedSelection = selection
+    val selected = requestedSelection?.let { selectedTrashIds(it, visible, available) }
+    SideEffect { if (selection == requestedSelection && requestedSelection != selected) selection = selected }
+    fun updateQuery(value: String) {
+        query = value
+        selection = selection?.let { selectedTrashIds(it, queryTrash(state.trash, value, sort), available) }
+    }
+    BackHandler(enabled = selected != null) { selection = null }
     val enabled = !state.loading && !state.loadFailed && !state.saveFailed
-    // The bulk actions always cover the whole Trash, so say so while a search narrows the list.
+    // Restore all and Empty Trash cover the whole Trash, even when a search narrows the list.
     val filtering = query.isNotBlank()
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     Column(modifier) {
@@ -40,12 +52,12 @@ import java.util.Date
         })
         Column(Modifier.fillMaxWidth().padding(horizontal = FolioDestinationInset),
             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(),
+            OutlinedTextField(query, ::updateQuery, Modifier.fillMaxWidth(),
                 label = { Text("Search Trash by title") }, singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
                 trailingIcon = {
-                    if (query.isNotEmpty()) TextButton({ query = "" }, shapes = ButtonDefaults.shapes()) { Text("Clear") }
+                    if (query.isNotEmpty()) TextButton({ updateQuery("") }, shapes = ButtonDefaults.shapes()) { Text("Clear") }
                 })
             Box {
                 TextButton({ sortExpanded = true }, shapes = ButtonDefaults.shapes()) { Text(sort.label) }
@@ -62,13 +74,30 @@ import java.util.Date
                 Text("Deleted notebooks stay here until you restore or remove them. Trash isn't included in backups.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            if (state.trash.isNotEmpty()) item {
+            if (selected != null) item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                    Text("${selected.size} selected", Modifier.align(Alignment.CenterVertically),
+                        style = MaterialTheme.typography.labelLarge)
+                    OutlinedButton({
+                        val ids = selected.intersect(selection.orEmpty())
+                        if (ids.isNotEmpty()) {
+                            model.restoreNotebooks(ids)
+                            selection = null
+                        }
+                    }, enabled = enabled && selected.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+                        Text("Restore selected")
+                    }
+                    TextButton({ selection = null }, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+                }
+            } else if (state.trash.isNotEmpty()) item {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     OutlinedButton({ model.restoreNotebooks(available) }, enabled = enabled && available.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
                         Text(if (filtering) "Restore all ${countOf(available.size, "notebook")} in Trash" else "Restore all")
                     }
                     TextButton({ deleting = available }, enabled = enabled && available.isNotEmpty(), shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(if (filtering) "Empty all of Trash" else "Empty Trash") }
+                    TextButton({ selection = emptySet() }, enabled = enabled && visible.any { it.notebook.id in available },
+                        shapes = ButtonDefaults.shapes()) { Text("Select") }
                 }
             }
             if (state.trash.isEmpty()) item {
@@ -86,27 +115,37 @@ import java.util.Date
                     Text("No results for “$query”", style = MaterialTheme.typography.titleMedium)
                     Text("Try another notebook title.", style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton({ query = "" }, shapes = ButtonDefaults.shapes()) { Text("Clear search") }
+                    TextButton({ updateQuery("") }, shapes = ButtonDefaults.shapes()) { Text("Clear search") }
                 }
             }
             items(visible, key = { it.notebook.id }) { entry ->
                 val note = entry.notebook
                 val busy = note.id in state.trashBusyIds
                 Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                        Text(note.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        val date = remember(entry.deletedAt) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.deletedAt)) }
-                        Text("${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"} · Deleted $date",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                            TextButton({ model.restoreNotebooks(setOf(note.id)) }, enabled = enabled && !busy, shapes = ButtonDefaults.shapes()) {
-                                Icon(FolioIcons.Restore, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Restore")
+                    val checked = selected != null && note.id in selected
+                    val rowModifier = if (selected != null) Modifier.toggleable(checked, enabled = enabled && !busy, role = Role.Checkbox) { on ->
+                        selection = selection?.let { if (on) it + note.id else it - note.id }
+                    } else Modifier
+                    Row(Modifier.fillMaxWidth().then(rowModifier).padding(FolioSpacing.dp12),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+                        if (selected != null) Checkbox(checked, onCheckedChange = null, enabled = enabled && !busy)
+                        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                            Text(note.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            val date = remember(entry.deletedAt) { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(entry.deletedAt)) }
+                            Text("${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"} · Deleted $date",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (selected == null || busy) FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                                if (selected == null) {
+                                    TextButton({ model.restoreNotebooks(setOf(note.id)) }, enabled = enabled && !busy, shapes = ButtonDefaults.shapes()) {
+                                        Icon(FolioIcons.Restore, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Restore")
+                                    }
+                                    TextButton({ deleting = setOf(note.id) }, enabled = enabled && !busy, shapes = ButtonDefaults.shapes(),
+                                        colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
+                                        Icon(FolioIcons.DeleteForever, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Delete forever")
+                                    }
+                                }
+                                if (busy) Text("Saving…", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelMedium)
                             }
-                            TextButton({ deleting = setOf(note.id) }, enabled = enabled && !busy, shapes = ButtonDefaults.shapes(),
-                                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
-                                Icon(FolioIcons.DeleteForever, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Delete forever")
-                            }
-                            if (busy) Text("Saving…", Modifier.align(Alignment.CenterVertically), style = MaterialTheme.typography.labelMedium)
                         }
                     }
                 }
