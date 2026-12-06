@@ -3,6 +3,7 @@ package com.folio.notes.planner
 import com.folio.notes.progress.ExamReference
 import com.folio.notes.progress.LoggedExam
 import com.folio.notes.progress.comparisonName
+import java.util.Locale
 
 /** How the Grades tab orders the student's own logged results. */
 enum class GradesSort(val label: String) {
@@ -29,6 +30,14 @@ fun gradesResults(exams: List<LoggedExam>, subject: String, sort: GradesSort): L
         GradesSort.LOWEST -> compareBy<LoggedExam> { it.percentage }.then(byDate.reversed())
     }
     return filtered.sortedWith(order.thenBy { it.id })
+}
+
+internal fun gradesReport(results: List<LoggedExam>): String = results.joinToString("\n") { exam ->
+    val paper = exam.paper.trim().ifBlank { exam.title.trim() }.ifBlank { "Exam" }
+    val source = listOfNotNull(exam.provider.trim().takeIf { it.isNotEmpty() }, exam.examYear.takeIf { it > 0 }?.toString()).joinToString(" ")
+    val rawMark = "${exam.rawScore.toString().removeSuffix(".0")}/${exam.rawMax.toString().removeSuffix(".0")}"
+    val percentage = "%.1f%%".format(Locale.ROOT, exam.percentage)
+    listOf(exam.subject.trim(), paper, source, "$rawMark ($percentage)").filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
 /** The VCAA paper a logged result compares against in any year, matched like [com.folio.notes.progress.referenceFor]: same normalized subject and paper, or the subject's only paper when the result names no specific paper. */

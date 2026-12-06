@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.folio.notes.planner
 
+import android.content.ClipData
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -10,6 +11,8 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
@@ -23,6 +26,7 @@ import com.folio.notes.progress.MenuChip
 import com.folio.notes.progress.comparisonName
 import com.folio.notes.ui.EmptyHint
 import com.folio.notes.ui.FolioDestinationInset
+import com.folio.notes.ui.FolioIcons
 import com.folio.notes.ui.FolioSpacing
 
 /** One year of a paper's official grade bands, with where [score] (a percentage) would have landed. */
@@ -65,6 +69,8 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
     var resultSort by rememberSaveable { mutableStateOf(GradesSort.NEWEST.label) }
     val resultSubjects = remember(exams) { gradesSubjects(exams) }
     val results = remember(exams, resultSubject, resultSort) { gradesResults(exams, resultSubject, GradesSort.of(resultSort)) }
+    var copied by remember(results) { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
     val uri = LocalUriHandler.current
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
@@ -100,16 +106,25 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
                 }
             }
         }
-        if (exams.isNotEmpty()) {
-            item(key = "results") {
-                Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                    Text("Your results", style = MaterialTheme.typography.titleMedium)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        item(key = "results") {
+            Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                Text("Your results", style = MaterialTheme.typography.titleMedium)
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                    if (exams.isNotEmpty()) {
                         MenuChip("Subject", resultSubjects.find { it == resultSubject } ?: ALL_SUBJECTS, resultSubjects, { resultSubject = it })
                         MenuChip("Sort", resultSort, GradesSort.entries.map { it.label }, { resultSort = it })
                     }
+                    AssistChip(onClick = {
+                        scope.launch {
+                            clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Grades results", gradesReport(results))))
+                            copied = true
+                        }
+                    }, label = { Text(if (copied) "Results copied" else "Copy results") }, enabled = results.isNotEmpty(),
+                        leadingIcon = { Icon(FolioIcons.Copy, null, Modifier.size(AssistChipDefaults.IconSize)) })
                 }
             }
+        }
+        if (exams.isNotEmpty()) {
             items(results, key = { "result-${it.id}" }) { exam ->
                 val match = remember(exam, references) { comparisonReference(exam, references) }
                 val canCompare = match != null
