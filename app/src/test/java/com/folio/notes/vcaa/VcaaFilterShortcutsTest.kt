@@ -15,6 +15,54 @@ class VcaaFilterShortcutsTest {
         assertEquals(listOf(recent), VcaaFilterShortcuts.decode(VcaaFilterShortcuts.encode(listOf(recent))))
     }
 
+    @Test fun roundTripsTheCompleteBrowsingView() {
+        val full = methods.copy(filters = methods.filters.copy(
+            query = "  \"written\" examination  ",
+            provider = "VCAA Northern Hemisphere",
+            availability = VcaaAvailability.NOT_IMPORTED,
+            reportsOnly = true,
+            sort = VcaaSort.OLDEST,
+        ))
+        assertEquals(listOf(full), VcaaFilterShortcuts.decode(VcaaFilterShortcuts.encode(listOf(full))))
+    }
+
+    @Test fun restoresLegacyShortcutsWithDefaultBrowsingControls() {
+        val raw = """[{"name":"Methods – paper \"2\"","study":"Mathematical Methods","year":2024,"type":"EXAM_2"}]"""
+        assertEquals(listOf(methods), VcaaFilterShortcuts.decode(raw))
+    }
+
+    @Test fun defaultsMissingAndUnknownValuesWithoutDiscardingOtherFilters() {
+        val raw = """[{"name":"Reports","study":"Mathematical Methods","year":2024,"type":"EXAM_2",
+            "availability":"FUTURE_AVAILABILITY","sort":"FUTURE_SORT","reportsOnly":true}]"""
+        assertEquals(listOf(VcaaFilterShortcut("Reports", methods.filters.copy(reportsOnly = true))),
+            VcaaFilterShortcuts.decode(raw))
+    }
+
+    @Test fun defaultControlsAreIneligible() {
+        val defaults = VcaaFilterSet()
+        val blankSearch = defaults.copy(query = "  ")
+        assertTrue(defaults.isEmpty)
+        assertTrue(blankSearch.isEmpty)
+        val saved = listOf(VcaaFilterShortcut("Default", defaults), VcaaFilterShortcut("Blank", blankSearch))
+        assertTrue(VcaaFilterShortcuts.decode(VcaaFilterShortcuts.encode(saved)).isEmpty())
+    }
+
+    @Test fun anySingleNonDefaultControlIsEligible() {
+        val filters = listOf(
+            VcaaFilterSet(study = "Mathematical Methods"),
+            VcaaFilterSet(year = 2024),
+            VcaaFilterSet(type = ExamType.EXAM_2),
+            VcaaFilterSet(query = "written examination"),
+            VcaaFilterSet(provider = "VCAA"),
+            VcaaFilterSet(availability = VcaaAvailability.IMPORTED),
+            VcaaFilterSet(reportsOnly = true),
+            VcaaFilterSet(sort = VcaaSort.SUBJECT),
+        )
+        filters.forEach { assertFalse(it.toString(), it.isEmpty) }
+        val saved = filters.mapIndexed { index, view -> VcaaFilterShortcut("Shortcut ${index + 1}", view) }
+        assertEquals(saved, VcaaFilterShortcuts.decode(VcaaFilterShortcuts.encode(saved)))
+    }
+
     @Test fun defaultsToNoShortcutsWhenNothingIsStoredOrTheJsonIsCorrupt() {
         assertEquals(emptyList<VcaaFilterShortcut>(), VcaaFilterShortcuts.decode(null))
         assertEquals(emptyList<VcaaFilterShortcut>(), VcaaFilterShortcuts.decode("not JSON"))
