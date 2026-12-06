@@ -13,9 +13,26 @@ object PdfOutline {
     const val MAX_ENTRIES = 2000
 
     /** Keeps titles matching the trimmed [query] and their ancestors in the original reading order. */
-    fun filter(entries: List<PdfOutlineEntry>, query: String): List<PdfOutlineEntry> {
+    fun filter(entries: List<PdfOutlineEntry>, query: String): List<PdfOutlineEntry> =
+        visibleIndices(entries, query, emptySet()).map { entries[it] }
+
+    fun isBranch(entries: List<PdfOutlineEntry>, index: Int): Boolean =
+        entries.getOrNull(index + 1)?.let { it.depth > entries[index].depth } ?: false
+
+    fun visibleIndices(entries: List<PdfOutlineEntry>, query: String, collapsed: Set<Int>): List<Int> {
         val term = query.trim()
-        if (term.isEmpty()) return entries
+        if (term.isEmpty()) {
+            var collapsedDepth: Int? = null
+            return entries.indices.filter { index ->
+                val depth = entries[index].depth
+                if (collapsedDepth?.let { depth > it } == true) {
+                    false
+                } else {
+                    collapsedDepth = if (index in collapsed && isBranch(entries, index)) depth else null
+                    true
+                }
+            }
+        }
         val visible = BooleanArray(entries.size)
         val ancestors = mutableListOf<Int>()
         entries.forEachIndexed { index, entry ->
@@ -28,7 +45,7 @@ object PdfOutline {
             }
             ancestors.add(index)
         }
-        return entries.filterIndexed { index, _ -> visible[index] }
+        return entries.indices.filter { visible[it] }
     }
 
     /** Drops blank titles and out-of-range jumps, so a damaged outline cannot break navigation. */

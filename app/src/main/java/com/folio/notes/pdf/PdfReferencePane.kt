@@ -3,6 +3,7 @@ package com.folio.notes.pdf
 
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -15,7 +16,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -172,9 +173,10 @@ import kotlinx.coroutines.withContext
 ) {
     FolioPanel(title = "Contents", onDismissRequest = onDismiss) {
         var query by rememberSaveable { mutableStateOf("") }
+        var collapsed by remember(outline) { mutableStateOf(emptySet<Int>()) }
         // One trimmed term for filtering and highlighting, so pasted spaces never hide a heading.
         val term = query.trim()
-        val filtered = remember(outline, term) { PdfOutline.filter(outline.orEmpty(), term) }
+        val visible = remember(outline, term, collapsed) { PdfOutline.visibleIndices(outline.orEmpty(), term, collapsed) }
         val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
         if (!outline.isNullOrEmpty()) OutlinedTextField(
             value = query, onValueChange = { query = it },
@@ -201,39 +203,60 @@ import kotlinx.coroutines.withContext
                 Icon(FolioIcons.Bullets, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("This PDF has no bookmarks.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-        } else if (filtered.isEmpty()) {
+        } else if (visible.isEmpty()) {
             Text("No headings match your search.",
                 modifier = Modifier.padding(horizontal = FolioSpacing.dp24).padding(bottom = FolioSpacing.dp24),
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = FolioSpacing.dp24),
                 contentPadding = PaddingValues(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
-                itemsIndexed(filtered) { _, entry ->
-                    Surface(onClick = { onOpen(entry.pageIndex) }, shape = FolioShapes.large,
+                items(visible, key = { it }) { index ->
+                    val entry = outline[index]
+                    val canToggle = term.isEmpty() && PdfOutline.isBranch(outline, index)
+                    Surface(shape = FolioShapes.large,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
-                        Row(Modifier.fillMaxWidth()
-                            .padding(start = FolioSpacing.dp16 + FolioSpacing.dp16 * entry.depth.coerceIn(0, 3), end = FolioSpacing.dp16, top = FolioSpacing.dp10, bottom = FolioSpacing.dp10),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
-                                val title = buildAnnotatedString {
-                                    var start = 0
-                                    var match = if (term.isEmpty()) -1 else entry.title.indexOf(term, ignoreCase = true)
-                                    while (match >= 0) {
-                                        append(entry.title.substring(start, match))
-                                        withStyle(SpanStyle(background = MaterialTheme.colorScheme.primaryContainer,
-                                            color = MaterialTheme.colorScheme.onPrimaryContainer)) {
-                                            append(entry.title.substring(match, match + term.length))
+                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                            Row(
+                                Modifier.weight(1f)
+                                    .clickable(role = Role.Button, onClickLabel = "Open ${entry.title}") { onOpen(entry.pageIndex) }
+                                    .padding(start = FolioSpacing.dp16 + FolioSpacing.dp16 * entry.depth.coerceIn(0, 3),
+                                        end = FolioSpacing.dp16, top = FolioSpacing.dp10, bottom = FolioSpacing.dp10),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)
+                            ) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+                                    val title = buildAnnotatedString {
+                                        var start = 0
+                                        var match = if (term.isEmpty()) -1 else entry.title.indexOf(term, ignoreCase = true)
+                                        while (match >= 0) {
+                                            append(entry.title.substring(start, match))
+                                            withStyle(SpanStyle(background = MaterialTheme.colorScheme.primaryContainer,
+                                                color = MaterialTheme.colorScheme.onPrimaryContainer)) {
+                                                append(entry.title.substring(match, match + term.length))
+                                            }
+                                            start = match + term.length
+                                            match = entry.title.indexOf(term, start, ignoreCase = true)
                                         }
-                                        start = match + term.length
-                                        match = entry.title.indexOf(term, start, ignoreCase = true)
+                                        append(entry.title.substring(start))
                                     }
-                                    append(entry.title.substring(start))
+                                    Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                    Text("Page ${entry.pageIndex + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
-                                Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text("Page ${entry.pageIndex + 1}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Icon(FolioIcons.Forward, null)
                             }
-                            Icon(FolioIcons.Forward, "Open ${entry.title}")
+                            if (canToggle) {
+                                val isCollapsed = index in collapsed
+                                IconButton(
+                                    onClick = { collapsed = if (isCollapsed) collapsed - index else collapsed + index },
+                                    shapes = IconButtonDefaults.shapes()
+                                ) {
+                                    Icon(
+                                        if (isCollapsed) FolioIcons.ChevronRight else FolioIcons.ChevronDown,
+                                        if (isCollapsed) "Expand ${entry.title}" else "Collapse ${entry.title}"
+                                    )
+                                }
+                            }
                         }
                     }
                 }
