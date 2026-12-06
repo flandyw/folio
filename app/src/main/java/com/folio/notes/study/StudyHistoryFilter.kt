@@ -7,6 +7,7 @@ import java.time.ZoneId
 internal data class StudyHistoryPage(
     val entries: List<FocalStudyEntry>,
     val totalCount: Int,
+    val totalStudyMinutes: Long,
     val days: List<StudyHistoryDay>,
 )
 
@@ -29,6 +30,10 @@ internal fun focalFilterHistory(
     }.sortedByDescending { it.endedAt }
     val page = filtered.take(limit.coerceAtLeast(0))
     val totals = focalHistoryDays(filtered, zone).associate { it.date to it.studyMinutes }
-    return StudyHistoryPage(page, filtered.size,
-        focalHistoryDays(page, zone).map { it.copy(studyMinutes = totals.getValue(it.date)) })
+    return StudyHistoryPage(
+        entries = page,
+        totalCount = filtered.size,
+        totalStudyMinutes = totals.values.sum(),
+        days = focalHistoryDays(page, zone).map { it.copy(studyMinutes = totals.getValue(it.date)) },
+    )
 }

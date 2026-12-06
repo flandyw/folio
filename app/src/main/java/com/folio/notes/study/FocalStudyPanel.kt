@@ -550,7 +550,9 @@ internal fun FocalStudyContent(
                     Text("From date must be on or before To date.", color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall)
                 }
-                Text("${historyPage.totalCount} sessions", style = MaterialTheme.typography.bodySmall)
+                val sessionLabel = if (historyPage.totalCount == 1) "session" else "sessions"
+                Text("${historyPage.totalCount} $sessionLabel · ${formatStudyMinutes(historyPage.totalStudyMinutes)} study time",
+                    style = MaterialTheme.typography.bodySmall)
                 if (historyFiltering) TextButton({ historySearch = ""; historyFrom = null; historyTo = null }) {
                     Text("Clear filters")
                 }
