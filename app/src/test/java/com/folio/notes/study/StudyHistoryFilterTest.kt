@@ -22,6 +22,9 @@ class StudyHistoryFilterTest {
         assertEquals(listOf("Algebra"), filter(entries, "mAtHeMaTiCs").entries.map { it.title })
         assertEquals(2, filter(entries, "  ").totalCount)
         assertEquals(0, filter(entries, "unknown").totalCount)
+        assertEquals(10L, filter(entries, " ALG ").totalStudyMinutes)
+        assertEquals(10L, filter(entries, "mAtHeMaTiCs").totalStudyMinutes)
+        assertEquals(20L, filter(entries, "  ").totalStudyMinutes)
     }
 
     @Test fun boundsAreInclusiveAndUseCompletionDateInLocalZone() {
@@ -32,6 +35,9 @@ class StudyHistoryFilterTest {
         assertEquals(0, filter(entries, from = day.plusDays(1), to = day).totalCount)
         val late = entry("late").copy(endedAt = day.plusDays(1).atStartOfDay(zone).toInstant().toEpochMilli() - 1)
         assertEquals(1, filter(listOf(late), from = day, to = day).totalCount)
+        assertEquals(10L, filter(entries, from = day, to = day).totalStudyMinutes)
+        assertEquals(20L, filter(entries, from = day).totalStudyMinutes)
+        assertEquals(20L, filter(entries, to = day).totalStudyMinutes)
     }
 
     @Test fun searchesEverySubjectCoveredByASession() {
@@ -70,5 +76,35 @@ class StudyHistoryFilterTest {
             entry("exam").copy(kind = "exam")))
         assertEquals(2, result.totalCount)
         assertEquals(10L, result.days.single().studyMinutes)
+        assertEquals(10L, result.totalStudyMinutes)
+        assertEquals(0L, filter(listOf(entry("exam").copy(kind = "exam"))).totalStudyMinutes)
+    }
+
+    @Test fun totalStudyMinutesIncludesDaysNotOnTheCurrentPage() {
+        val entries = (1..25).map { entry("Revision $it", minutes = 2) } +
+            entry("Revision yesterday", day.minusDays(1), minutes = 15)
+        val first = filter(entries, "revision", limit = 20)
+        val full = filter(entries, "revision", limit = 40)
+        val noPage = filter(entries, "revision", limit = 0)
+        assertEquals(listOf(day), first.days.map { it.date })
+        assertEquals(26, full.entries.size)
+        assertTrue(noPage.entries.isEmpty())
+        assertEquals(65L, first.totalStudyMinutes)
+        assertEquals(first.totalStudyMinutes, full.totalStudyMinutes)
+        assertEquals(first.totalStudyMinutes, noPage.totalStudyMinutes)
+    }
+
+    @Test fun totalStudyMinutesIsZeroWhenNothingMatches() {
+        assertEquals(0L, filter(listOf(entry("Reading")), "missing").totalStudyMinutes)
+        assertEquals(0L, filter(emptyList()).totalStudyMinutes)
+    }
+
+    @Test fun importedCalendarBlocksDoNotCountAsSessionsOrStudyTime() {
+        val calendarBlock = entry("Calendar block", minutes = 40).copy(
+            remotePayload = """{"integrations":{"notion":{"kind":"event"}}}""",
+        )
+        val result = filter(listOf(entry("Revision"), calendarBlock))
+        assertEquals(1, result.totalCount)
+        assertEquals(10L, result.totalStudyMinutes)
     }
 }
