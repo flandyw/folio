@@ -32,12 +32,15 @@ fun gradesResults(exams: List<LoggedExam>, subject: String, sort: GradesSort): L
     return filtered.sortedWith(order.thenBy { it.id })
 }
 
+private val reportWhitespace = Regex("[\\s\\p{Z}\\u0085]+")
+private fun reportField(value: String) = value.replace(reportWhitespace, " ").trim()
+
 internal fun gradesReport(results: List<LoggedExam>): String = results.joinToString("\n") { exam ->
-    val paper = exam.paper.trim().ifBlank { exam.title.trim() }.ifBlank { "Exam" }
-    val source = listOfNotNull(exam.provider.trim().takeIf { it.isNotEmpty() }, exam.examYear.takeIf { it > 0 }?.toString()).joinToString(" ")
+    val paper = reportField(exam.paper).ifBlank { reportField(exam.title) }.ifBlank { "Exam" }
+    val source = listOfNotNull(reportField(exam.provider).takeIf { it.isNotEmpty() }, exam.examYear.takeIf { it > 0 }?.toString()).joinToString(" ")
     val rawMark = "${exam.rawScore.toString().removeSuffix(".0")}/${exam.rawMax.toString().removeSuffix(".0")}"
     val percentage = "%.1f%%".format(Locale.ROOT, exam.percentage)
-    listOf(exam.subject.trim(), paper, source, "$rawMark ($percentage)").filter { it.isNotEmpty() }.joinToString(" · ")
+    listOf(reportField(exam.subject), paper, source, "$rawMark ($percentage)").filter { it.isNotEmpty() }.joinToString(" · ")
 }
 
 /** The VCAA paper a logged result compares against in any year, matched like [com.folio.notes.progress.referenceFor]: same normalized subject and paper, or the subject's only paper when the result names no specific paper. */

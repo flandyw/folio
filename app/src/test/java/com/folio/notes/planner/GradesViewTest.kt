@@ -64,6 +64,17 @@ class GradesViewTest {
             gradesReport(listOf(result.copy(paper = "", title = "", examYear = 0))))
     }
 
+    @Test fun reportCollapsesWhitespaceSoEachResultStaysOnOneLine() {
+        val result = exam("f", " Mathematical\n\tMethods ", "2026-07-01", 30.0, 40.0)
+            .copy(provider = "\tVCAA\u00a0\u0085NHT\n", paper = " Written\r\nexamination\u2028 1 ")
+        val untitledPaper = result.copy(paper = "\t\n ", title = " Practice\n  exam ")
+        assertEquals(
+            "Mathematical Methods · Written examination 1 · VCAA NHT 2024 · 30/40 (75.0%)\n" +
+                "Mathematical Methods · Practice exam · VCAA NHT 2024 · 30/40 (75.0%)",
+            gradesReport(listOf(result, untitledPaper))
+        )
+    }
+
     @Test fun emptyReportIsEmpty() {
         assertEquals("", gradesReport(emptyList()))
     }
