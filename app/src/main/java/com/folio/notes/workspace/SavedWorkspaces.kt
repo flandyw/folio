@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.app.AppPrefs
 import com.folio.notes.app.FolioState
@@ -21,6 +22,7 @@ import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.settings.rememberPref
 import com.folio.notes.settings.rememberPrefs
 import com.folio.notes.settings.write
+import com.folio.notes.ui.FolioIcons
 import com.folio.notes.ui.FolioPanel
 import org.json.JSONArray
 import org.json.JSONObject
@@ -30,6 +32,10 @@ import org.json.JSONObject
     val raw by rememberPref(prefs, AppPrefs.UX_WORKSPACES) { it.getString(AppPrefs.UX_WORKSPACES, "[]") }
     val entries = remember(raw) { SavedWorkspaceList.parse(raw) }
     var name by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable { mutableStateOf("") }
+    val titlesById = remember(state.notes) { state.notes.associate { it.id to it.title } }
+    val rows = remember(entries, titlesById, query) { SavedWorkspaceList.search(entries, titlesById, query) }
+    val canReorder = query.isBlank()
     var renameIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var renameDraft by rememberSaveable { mutableStateOf("") }
     var renameAttempted by rememberSaveable { mutableStateOf(false) }
@@ -47,19 +53,33 @@ import org.json.JSONObject
                 keyboardActions = KeyboardActions(onDone = { saveCurrent() }))
             Button(::saveCurrent, enabled = name.isNotBlank() && state.companion != null) { Text("Save current pair") }
             if (state.companion == null) Text("Close this panel and tap the toolbar's split button to open a second document, then save the pair here.")
-            if (entries.isEmpty()) Text("No saved workspaces yet. Save a document pair to reopen both pages and their layout together.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            entries.forEachIndexed { index, item ->
-                val available = state.notes.any { it.id == item.optString("editor") } && state.notes.any { it.id == item.optString("companion") }
-                Row {
-                    TextButton({ if (model.restoreWorkspace(item)) onDismiss() }, enabled = available, modifier = Modifier.weight(1f)) { Text(item.optString("name"), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) }
-                    TextButton({ save(entries.filterNot { it === item }) }, modifier = Modifier.semanticsLabel("Remove workspace ${item.optString("name")}")) { Text("Remove") }
+            if (entries.isEmpty()) {
+                Text("No saved workspaces yet. Save a document pair to reopen both pages and their layout together.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else {
+                OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search workspaces") }, singleLine = true,
+                    trailingIcon = {
+                        if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear workspace search") }
+                    })
+                if (rows.isEmpty()) Text("No matching workspaces.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            rows.forEach { row ->
+                Column {
+                    Row {
+                        TextButton({ if (model.restoreWorkspace(row.snapshot)) onDismiss() }, enabled = row.available, modifier = Modifier.weight(1f)) {
+                            Column(Modifier.fillMaxWidth()) {
+                                Text(row.name, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text("${row.editorTitle ?: "Unavailable notebook"} • ${row.companionTitle ?: "Unavailable notebook"}", style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                        }
+                        TextButton({ save(entries.filterIndexed { index, _ -> index != row.index }) }, modifier = Modifier.semanticsLabel("Remove workspace ${row.name}")) { Text("Remove") }
+                    }
+                    Row {
+                        TextButton({ renameIndex = row.index; renameDraft = row.name; renameAttempted = false }, modifier = Modifier.semanticsLabel("Rename workspace ${row.name}")) { Text("Rename") }
+                        TextButton({ save(SavedWorkspaceList.move(entries, row.index, -1)) }, enabled = canReorder && row.index > 0, modifier = Modifier.semanticsLabel("Move workspace ${row.name} up")) { Text("Move up") }
+                        TextButton({ save(SavedWorkspaceList.move(entries, row.index, 1)) }, enabled = canReorder && row.index < entries.lastIndex, modifier = Modifier.semanticsLabel("Move workspace ${row.name} down")) { Text("Move down") }
+                    }
+                    if (!row.available) Text("A document in this workspace was deleted or is unavailable.", style = MaterialTheme.typography.bodySmall)
                 }
-                Row {
-                    TextButton({ renameIndex = index; renameDraft = item.optString("name"); renameAttempted = false }, modifier = Modifier.semanticsLabel("Rename workspace ${item.optString("name")}")) { Text("Rename") }
-                    TextButton({ save(SavedWorkspaceList.move(entries, index, -1)) }, enabled = index > 0, modifier = Modifier.semanticsLabel("Move workspace ${item.optString("name")} up")) { Text("Move up") }
-                    TextButton({ save(SavedWorkspaceList.move(entries, index, 1)) }, enabled = index < entries.lastIndex, modifier = Modifier.semanticsLabel("Move workspace ${item.optString("name")} down")) { Text("Move down") }
-                }
-                if (!available) Text("A document in this workspace was deleted or is unavailable.", style = MaterialTheme.typography.bodySmall)
             }
         }
     }
