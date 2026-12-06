@@ -45,6 +45,40 @@ class GradesViewTest {
         assertEquals(GradesSort.NEWEST, GradesSort.of("bogus"))
     }
 
+    @Test fun reportUsesOnlyFilteredRowsInDisplayOrder() {
+        val results = gradesResults(exams, "Chemistry", GradesSort.LOWEST)
+        assertEquals(
+            "Chemistry · Written examination 1 · VCAA 2024 · 30/50 (60.0%)\n" +
+                "Chemistry · Written examination 1 · VCAA 2024 · 45/50 (90.0%)",
+            gradesReport(results)
+        )
+    }
+
+    @Test fun reportLeavesOutMissingProviderAndYearAndKeepsFractionalMarks() {
+        val result = exam("f", "Physics", "2026-07-01", 17.25, 20.0)
+        assertEquals("Physics · Written examination 1 · 17.25/20 (86.3%)",
+            gradesReport(listOf(result.copy(provider = " ", examYear = 0))))
+        assertEquals("Physics · Exam f · 2024 · 17.25/20 (86.3%)",
+            gradesReport(listOf(result.copy(paper = " ", provider = ""))))
+        assertEquals("Physics · Exam · VCAA · 17.25/20 (86.3%)",
+            gradesReport(listOf(result.copy(paper = "", title = "", examYear = 0))))
+    }
+
+    @Test fun reportCollapsesWhitespaceSoEachResultStaysOnOneLine() {
+        val result = exam("f", " Mathematical\n\tMethods ", "2026-07-01", 30.0, 40.0)
+            .copy(provider = "\tVCAA\u00a0\u0085NHT\n", paper = " Written\r\nexamination\u2028 1 ")
+        val untitledPaper = result.copy(paper = "\t\n ", title = " Practice\n  exam ")
+        assertEquals(
+            "Mathematical Methods · Written examination 1 · VCAA NHT 2024 · 30/40 (75.0%)\n" +
+                "Mathematical Methods · Practice exam · VCAA NHT 2024 · 30/40 (75.0%)",
+            gradesReport(listOf(result, untitledPaper))
+        )
+    }
+
+    @Test fun emptyReportIsEmpty() {
+        assertEquals("", gradesReport(emptyList()))
+    }
+
     @Test fun comparisonReferenceMatchesLikeReferenceFor() {
         fun ref(id: String, subject: String, paper: String) = ExamReference(id, subject, 2024, paper, 100.0, "", emptyList())
         val refs = listOf(
