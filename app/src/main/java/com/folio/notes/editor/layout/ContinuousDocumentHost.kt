@@ -316,7 +316,7 @@ internal data class DocumentHostLayout(val baseWidth: Dp, val viewportWidth: Flo
                         val grow = .7f + .3f * pullProgress
                         scaleX = grow; scaleY = grow
                     },
-                    shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer, shadowElevation = 4.dp,
                 ) {
                     Row(Modifier.padding(start = FolioSpacing.dp8, end = FolioSpacing.dp16, top = FolioSpacing.dp4, bottom = FolioSpacing.dp4),

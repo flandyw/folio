@@ -15,6 +15,8 @@ import com.folio.notes.app.FolioViewModel
 import com.folio.notes.model.Notebook
 import com.folio.notes.model.displayTitle
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 
 @Composable internal fun BatchPagesPanel(note: Notebook, model: FolioViewModel, onExport: () -> Unit, onDismiss: () -> Unit) {
     var selected by remember(note.id) { mutableStateOf<Set<String>>(emptySet()) }
@@ -28,9 +30,9 @@ import com.folio.notes.ui.FolioPanel
         onDismiss()
     }
     FolioPanel("Select pages", onDismiss) {
-        Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().weight(1f, false)) {
+        Column(Modifier.padding(horizontal = FolioSpacing.dp16).fillMaxWidth().weight(1f, false)) {
             Text("${ids.size} of ${note.pages.size} pages selected. Move is one undo step; duplicates and deletions are undone page by page.")
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 TextButton({ selected = note.pages.map { it.id }.toSet() }, enabled = ids.size < note.pages.size) { Text("Select all") }
                 TextButton({ selected = emptySet() }, enabled = ids.isNotEmpty()) { Text("Clear selection") }
                 TextButton({
@@ -45,10 +47,10 @@ import com.folio.notes.ui.FolioPanel
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { move() }), singleLine = true)
                 TextButton(::move, enabled = ids.isNotEmpty() && destination != null) { Text("Move") }
             }
-            LazyColumn(Modifier.weight(1f, false), contentPadding = PaddingValues(vertical = 8.dp)) {
+            LazyColumn(Modifier.weight(1f, false), contentPadding = PaddingValues(vertical = FolioSpacing.dp8)) {
                 itemsIndexed(note.pages, key = { _, page -> page.id }) { index, page ->
                     Row(Modifier.fillMaxWidth().toggleable(page.id in selected, role = Role.Checkbox,
-                        onValueChange = { checked -> selected = if (checked) selected + page.id else selected - page.id }).padding(vertical = 8.dp),
+                        onValueChange = { checked -> selected = if (checked) selected + page.id else selected - page.id }).padding(vertical = FolioSpacing.dp8),
                         verticalAlignment = Alignment.CenterVertically) {
                         Checkbox(page.id in selected, null)
                         Text(page.displayTitle(index), Modifier.weight(1f), maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)

@@ -98,6 +98,7 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.launch
 import androidx.compose.animation.core.AnimationState
 import androidx.compose.animation.core.animate
@@ -444,7 +445,7 @@ private val paperInk = Color(0xFF1B1B1B)
         // Resizing takes the pen off the page, so say how to use it and how to leave.
         androidx.compose.animation.AnimatedVisibility(resizing, Modifier.align(Alignment.BottomCenter).padding(FolioSpacing.dp16),
             enter = fadeIn() + androidx.compose.animation.slideInVertically { it / 2 }, exit = fadeOut()) {
-            Surface(Modifier.guardUiTouches(), shape = CircleShape, color = MaterialTheme.colorScheme.inverseSurface,
+            Surface(Modifier.guardUiTouches(), shape = FolioShapes.shape, color = MaterialTheme.colorScheme.inverseSurface,
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface, shadowElevation = 6.dp) {
                 Row(Modifier.padding(start = FolioSpacing.dp16, end = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -512,17 +513,17 @@ private val paperInk = Color(0xFF1B1B1B)
     MaterialTheme(colorScheme = lightColorScheme(onSurface = paperInk, onSurfaceVariant = Color(0xFF55575A))) {
         Column(Modifier.requiredWidth(ExamSheet.WIDTH.dp).background(Color.White)
             .onPlaced { root[0] = it }.onSizeChanged { onSheetHeight(it.height / unit) }) {
-            Column(Modifier.fillMaxWidth().padding(start = ExamSheet.MARGIN.dp, end = ExamSheet.MARGIN.dp, top = ExamSheet.MARGIN.dp, bottom = 6.dp)
+            Column(Modifier.fillMaxWidth().padding(start = ExamSheet.MARGIN.dp, end = ExamSheet.MARGIN.dp, top = ExamSheet.MARGIN.dp, bottom = FolioSpacing.dp8)
                 .onSizeChanged { onQuestionHeight(it.height / unit) }) {
                 context?.let { c ->
                     val crumb = listOf(c.subject, c.title, c.paper).filter(String::isNotBlank).joinToString(" · ")
-                    if (crumb.isNotBlank()) Text(crumb.uppercase(), Modifier.padding(bottom = 14.dp), fontSize = 10.sp, letterSpacing = .8.sp, fontWeight = FontWeight.Medium, color = Color(0xFF6B6D70), fontFamily = FontFamily.SansSerif)
+                    if (crumb.isNotBlank()) Text(crumb.uppercase(), Modifier.padding(bottom = FolioSpacing.dp16), fontSize = 10.sp, letterSpacing = .8.sp, fontWeight = FontWeight.Medium, color = Color(0xFF6B6D70), fontFamily = FontFamily.SansSerif)
                 }
                 Row(verticalAlignment = Alignment.Bottom) {
                     Text(m.question, Modifier.weight(1f, fill = false), fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 17.sp, color = paperInk)
                     ExamSheet.marksLabel(m.totalMarks)?.let { Text(" $it", fontFamily = FontFamily.SansSerif, fontSize = 17.sp, color = paperInk) }
                 }
-                ExamSheet.questionBody(m.questionText, m.totalMarks)?.let { RichText(it, Modifier.padding(top = 12.dp), style = body) }
+                ExamSheet.questionBody(m.questionText, m.totalMarks)?.let { RichText(it, Modifier.padding(top = FolioSpacing.dp12), style = body) }
                 m.attachments.forEach { attachment ->
                     ExamImage(attachment, user, attachments, imageLoader, prefs, imageWidths) { coords ->
                         root[0]?.takeIf { it.isAttached && coords.isAttached }?.let { r ->
@@ -544,11 +545,11 @@ private val paperInk = Color(0xFF1B1B1B)
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center, fontFamily = FontFamily.SansSerif,
                 fontWeight = FontWeight.Bold, fontSize = 10.sp, letterSpacing = 1.2.sp, color = Color(0xFF8A8C8F))
             if (revealed) Column(Modifier.fillMaxWidth().padding(start = ExamSheet.MARGIN.dp, end = ExamSheet.MARGIN.dp, bottom = ExamSheet.MARGIN.dp)
-                .background(Color(0xFFEEF6EC)).border(BorderStroke(1.dp, Color(0xFFB9D7B2))).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                .background(Color(0xFFEEF6EC)).border(BorderStroke(1.dp, Color(0xFFB9D7B2))).padding(FolioSpacing.dp16),
+                verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Text("Marking guide", fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF2E6B2A))
                 RichText(m.correction.ifBlank { "No correction saved in Focal." }, style = body)
-                Text("What went wrong", Modifier.padding(top = 6.dp), fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF2E6B2A))
+                Text("What went wrong", Modifier.padding(top = FolioSpacing.dp8), fontFamily = FontFamily.SansSerif, fontWeight = FontWeight.Bold, fontSize = 15.sp, color = Color(0xFF2E6B2A))
                 RichText(m.explanation.ifBlank { "No explanation saved in Focal." }, style = body.copy(fontSize = 15.sp, lineHeight = 22.sp))
             }
         }
@@ -574,7 +575,7 @@ private val paperInk = Color(0xFF1B1B1B)
     }
     LaunchedEffect(key) { if (key !in widths) widths[key] = ExamSheet.imageWidth(prefs.getFloat(ExamSheet.widthKey(key), 1f)) }
     val fraction = widths[key] ?: 1f
-    Box(Modifier.fillMaxWidth().padding(top = 14.dp), contentAlignment = Alignment.TopCenter) {
+    Box(Modifier.fillMaxWidth().padding(top = FolioSpacing.dp16), contentAlignment = Alignment.TopCenter) {
         val sized = Modifier.fillMaxWidth(fraction).aspectRatio(if (aspect > 0f) aspect else 1.6f).onPlaced(onPlaced)
         when {
             file != null -> AsyncImage(file, attachment.name, imageLoader = imageLoader, modifier = sized, contentScale = ContentScale.Fit,
@@ -635,9 +636,9 @@ private val paperInk = Color(0xFF1B1B1B)
     val over = pace != null && elapsed > pace
     Surface(Modifier.semantics(mergeDescendants = true) {
         contentDescription = "Time on this question ${ExamSheet.clock(elapsed)}" + (pace?.let { ", about ${ExamSheet.clock(it)} at exam pace" } ?: "")
-    }, shape = CircleShape, color = if (over) colors.errorContainer else colors.surfaceContainerHighest) {
-        Row(Modifier.padding(start = FolioSpacing.dp8, end = FolioSpacing.dp12, top = FolioSpacing.dp6, bottom = FolioSpacing.dp6),
-            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    }, shape = FolioShapes.shape, color = if (over) colors.errorContainer else colors.surfaceContainerHighest) {
+        Row(Modifier.padding(start = FolioSpacing.dp8, end = FolioSpacing.dp12, top = FolioSpacing.dp8, bottom = FolioSpacing.dp8),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             // How much of the exam-pace allowance is used; an hourglass when there are no marks to pace by.
             // Its own icon, so it never reads as the Study timer toggle in the bar above.
             if (pace != null) CircularProgressIndicator(

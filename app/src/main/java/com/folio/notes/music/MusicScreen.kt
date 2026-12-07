@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.music
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledIconButton
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.model.countOf
 import androidx.activity.compose.BackHandler
@@ -39,8 +41,11 @@ import com.folio.notes.library.FolderTile
 import com.folio.notes.library.LibraryGroupLabel
 import com.folio.notes.library.libraryLastEditedLabel
 import com.folio.notes.ui.FolioActionPopover
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
 import com.folio.notes.ui.PopoverRow
 import androidx.compose.ui.graphics.Color
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.ui.FolioDestinationInset
 import com.folio.notes.ui.FolioExpand
@@ -201,8 +206,8 @@ import com.folio.notes.ui.FolioSpacing
                     placeholder = { Text(selectedSet?.let { "Search ${it.name}" } ?: selectedFolder?.let { "Search ${it.name}" } ?: "Search scores, composers, marks",
                         maxLines = 1, overflow = TextOverflow.Ellipsis) },
                     leadingIcon = { Icon(FolioIcons.Search, null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = ""; focusManager.clearFocus() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } },
-                    singleLine = true, shape = FolioShapes.panel,
+                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = ""; focusManager.clearFocus() }) { Icon(FolioIcons.Close, "Clear search") } },
+                    singleLine = true, shape = FolioShapes.shape,
                     colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -211,23 +216,23 @@ import com.folio.notes.ui.FolioSpacing
             Column(Modifier.fillMaxSize()) {
                 FolioScreenHeading(selectedSet?.name ?: selectedFolder?.name ?: if (favorites) "Favourites" else "Music",
                     leading = if (selectedSet != null || selectedFolder != null) { {
-                        IconButton({ setId = null; folderId = null }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Back, "Back to all music") }
+                        IconButton({ setId = null; folderId = null }) { Icon(FolioIcons.Back, "Back to all music") }
                     } } else null) {
                     if (ready) {
                         if (roomy) SearchBox(Modifier.width(300.dp))
                         // A set list keeps its running order, so sort and covers only apply elsewhere.
                         if (selectedSet == null) {
                             Box {
-                                if (roomy) TextButton({ sortMenu = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.semanticsLabel("Sort: ${sort.label}")) {
+                                if (roomy) TextButton({ sortMenu = true }, modifier = Modifier.semanticsLabel("Sort: ${sort.label}")) {
                                     Icon(FolioIcons.Sort, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(sort.label, maxLines = 1)
-                                } else IconButton({ sortMenu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Sort, "Sort: ${sort.label}") }
+                                } else IconButton({ sortMenu = true }) { Icon(FolioIcons.Sort, "Sort: ${sort.label}") }
                                 if (sortMenu) FolioActionPopover("Sort scores", { sortMenu = false }) {
                                     MusicSort.entries.forEach { option ->
                                         PopoverRow(if (sort == option) FolioIcons.Check else null, option.label, selected = sort == option) { sort = option; sortMenu = false }
                                     }
                                 }
                             }
-                            IconButton({ listView = !listView }, shapes = IconButtonDefaults.shapes()) {
+                            IconButton({ listView = !listView }) {
                                 Icon(if (listView) FolioIcons.Pages else FolioIcons.List, if (listView) "Switch to covers" else "Switch to list")
                             }
                         }
@@ -264,7 +269,7 @@ import com.folio.notes.ui.FolioSpacing
                 item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
                     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         FolioExpand(state.busy) {
-                            Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                                 Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                                     LoadingIndicator(Modifier.size(28.dp))
@@ -301,7 +306,7 @@ import com.folio.notes.ui.FolioSpacing
                                 }
                             }
                             if (home) library.scores.filter { it.opened > 0 }.maxByOrNull { it.opened }?.let { recent ->
-                                Surface(onClick = { open(recent, null) }, shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                Surface(onClick = { open(recent, null) }, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                                     Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                                         ScoreFace(recent, model, Modifier.width(56.dp).height(74.dp), small = true)
@@ -312,9 +317,9 @@ import com.folio.notes.ui.FolioSpacing
                                                 libraryLastEditedLabel(recent.opened)).filterNotNull().joinToString(" · "),
                                                 style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             if (recent.readingProgress() > 0f) LinearProgressIndicator(progress = { recent.readingProgress() },
-                                                modifier = Modifier.fillMaxWidth().padding(top = FolioSpacing.dp6).height(4.dp))
+                                                modifier = Modifier.fillMaxWidth().padding(top = FolioSpacing.dp8).height(4.dp))
                                         }
-                                        FilledIconButton({ open(recent, null) }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Play, "Open the score you played last") }
+                                        FilledIconButton({ open(recent, null) }) { Icon(FolioIcons.Play, "Open the score you played last") }
                                     }
                                 }
                             }
@@ -332,7 +337,7 @@ import com.folio.notes.ui.FolioSpacing
                 fun tileSpan(maxLineSpan: Int) = GridItemSpan(if (rows || maxLineSpan < 4) maxLineSpan else 2)
                 if (ready && home && (library.scores.isNotEmpty() || library.sets.isNotEmpty())) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "sets-label") {
-                        ShelfGroupLabel("Set lists") { TextButton({ newSetWith = emptyList() }, shapes = ButtonDefaults.shapes()) {
+                        ShelfGroupLabel("Set lists") { TextButton({ newSetWith = emptyList() }) {
                             Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("New set list")
                         } }
                     }
@@ -348,7 +353,7 @@ import com.folio.notes.ui.FolioSpacing
                     }
                     if (library.folders.isNotEmpty()) {
                         item(span = { GridItemSpan(maxLineSpan) }, key = "folders-label") {
-                            ShelfGroupLabel("Folders") { TextButton({ newFolderWith = emptyList() }, shapes = ButtonDefaults.shapes()) {
+                            ShelfGroupLabel("Folders") { TextButton({ newFolderWith = emptyList() }) {
                                 Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("New folder")
                             } }
                         }
@@ -374,11 +379,11 @@ import com.folio.notes.ui.FolioSpacing
                     }
                     state.failed -> item(span = { GridItemSpan(maxLineSpan) }) {
                         ShelfMessage(FolioIcons.Alert, "Music couldn't be opened", "Your scores and annotations have been kept. Retry to open them.") {
-                            Button(model::reload, shapes = ButtonDefaults.shapes()) { Text("Retry") }
+                            Button(model::reload) { Text("Retry") }
                         }
                     }
                     shown.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
-                        Surface(shape = FolioShapes.panel, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                             Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp32),
                                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                                 ScoreStack(Modifier.size(124.dp, 140.dp))
@@ -400,11 +405,11 @@ import com.folio.notes.ui.FolioSpacing
                                     else -> "Bring in sheet music PDFs. Folio keeps its own copy,\nso every score is ready offline."
                                 }, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 when {
-                                    selectedSet != null && trimmed.isEmpty() -> TextButton({ addScoresTo = selectedSet.id }, enabled = library.scores.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+                                    selectedSet != null && trimmed.isEmpty() -> TextButton({ addScoresTo = selectedSet.id }, enabled = library.scores.isNotEmpty()) {
                                         Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add scores")
                                     }
-                                    scoped -> TextButton(::clearScope, shapes = ButtonDefaults.shapes()) { Text("Show all scores") }
-                                    else -> TextButton(::importPdfs, enabled = !state.busy, shapes = ButtonDefaults.shapes()) {
+                                    scoped -> TextButton(::clearScope) { Text("Show all scores") }
+                                    else -> TextButton(::importPdfs, enabled = !state.busy) {
                                         Text("Import sheet music"); Spacer(Modifier.width(FolioSpacing.dp8)); Icon(FolioIcons.Forward, null, Modifier.size(18.dp))
                                     }
                                 }
@@ -495,11 +500,11 @@ import com.folio.notes.ui.FolioSpacing
     onDuplicate: () -> Unit, onReverse: () -> Unit, onShuffle: () -> Unit, onShare: () -> Unit) {
     val scores = set.scoresIn(library)
     var menu by remember { mutableStateOf(false) }
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                Surface(shape = FolioShapes.medium, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
-                    Icon(FolioIcons.QueueMusic, null, Modifier.padding(FolioSpacing.dp10).size(24.dp))
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+                    Icon(FolioIcons.QueueMusic, null, Modifier.padding(FolioSpacing.dp12).size(24.dp))
                 }
                 Column(Modifier.weight(1f)) {
                     Text("Set list", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -511,7 +516,7 @@ import com.folio.notes.ui.FolioSpacing
                     }
                 }
                 Box {
-                    IconButton({ menu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Set list options") }
+                    IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "Set list options") }
                     FolioMenuPopover(menu, { menu = false }, modifier = Modifier.guardUiTouches(), title = "Set list") {
                         FolioMenuItem({ Text("Rename set list") }, { menu = false; onRename() }, leadingIcon = { Icon(FolioIcons.Pen, null) })
                         FolioMenuItem({ Text("Duplicate set list") }, { menu = false; onDuplicate() }, leadingIcon = { Icon(FolioIcons.Copy, null) })
@@ -520,20 +525,20 @@ import com.folio.notes.ui.FolioSpacing
                 }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                Button(onPlay, enabled = scores.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+                Button(onPlay, enabled = scores.isNotEmpty()) {
                     Icon(FolioIcons.Play, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Play set")
                 }
-                OutlinedButton(onAdd, enabled = library.scores.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+                OutlinedButton(onAdd, enabled = library.scores.isNotEmpty()) {
                     Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add scores")
                 }
                 // Reordering the running order without dragging cards one at a time.
-                OutlinedButton(onReverse, enabled = scores.size > 1, shapes = ButtonDefaults.shapes()) {
+                OutlinedButton(onReverse, enabled = scores.size > 1) {
                     Icon(FolioIcons.SwapVertical, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Reverse")
                 }
-                OutlinedButton(onShuffle, enabled = scores.size > 1, shapes = ButtonDefaults.shapes()) {
+                OutlinedButton(onShuffle, enabled = scores.size > 1) {
                     Icon(FolioIcons.Shuffle, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Shuffle")
                 }
-                OutlinedButton(onShare, enabled = scores.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+                OutlinedButton(onShare, enabled = scores.isNotEmpty()) {
                     Icon(FolioIcons.Share, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Share")
                 }
             }
@@ -550,7 +555,7 @@ import com.folio.notes.ui.FolioSpacing
 }
 
 @Composable private fun ShelfMessage(icon: androidx.compose.ui.graphics.vector.ImageVector, title: String, body: String, action: @Composable () -> Unit) {
-    Surface(shape = FolioShapes.panel, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp32),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Icon(icon, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.error)

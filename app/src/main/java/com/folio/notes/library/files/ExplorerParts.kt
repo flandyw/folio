@@ -2,6 +2,8 @@
     androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.library.files
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalIconButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.scrollBy
@@ -24,6 +26,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.library.NotebookDragState
@@ -67,7 +71,7 @@ import com.folio.notes.ui.FolioSpacing
                 OutlinedTextField(input, { input = it.take(NotebookTags.MAX_LENGTH) }, Modifier.weight(1f), label = { Text("New tag") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { commitTag() }))
-                FilledTonalIconButton(::commitTag, enabled = input.isNotBlank(), shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Plus, "Add tag") }
+                FilledTonalIconButton(::commitTag, enabled = input.isNotBlank()) { Icon(FolioIcons.Plus, "Add tag") }
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                 labels.forEach { label ->
@@ -82,8 +86,8 @@ import com.folio.notes.ui.FolioSpacing
             Text(if (tooMany) "A notebook has too many tags. Remove a tag before saving." else "Up to ${NotebookTags.MAX_TAGS} tags per notebook", style = MaterialTheme.typography.bodySmall, color = if (tooMany) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), horizontalArrangement = Arrangement.End) {
-            TextButton({ if (canDismiss()) onDismiss() }, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
-            Button({ onApply(pending, removed) }, enabled = !tooMany, shapes = ButtonDefaults.shapes()) { Text("Save tags") }
+            TextButton({ if (canDismiss()) onDismiss() }) { Text("Cancel") }
+            Button({ onApply(pending, removed) }, enabled = !tooMany) { Text("Save tags") }
         }
     }
     if (discard) AlertDialog(
@@ -101,7 +105,7 @@ import com.folio.notes.ui.FolioSpacing
         .horizontalScroll(scroll), verticalAlignment = Alignment.CenterVertically) {
         crumbs.forEachIndexed { i, (label, action) ->
             if (i > 0) Icon(FolioIcons.ChevronRight, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton(action, shapes = ButtonDefaults.shapes(), modifier = if (folderIds != null) Modifier.notebookDropTarget(drag,
+            TextButton(action, modifier = if (folderIds != null) Modifier.notebookDropTarget(drag,
                 NotebookDropDestination.Folder(folderIds[i], if (i == 0) "Unfiled" else label), onHoverOpen = onHoverOpen?.let { open -> { open(folderIds[i]) } }) else Modifier) { Text(label, maxLines = 1) }
         }
     }
@@ -110,14 +114,14 @@ import com.folio.notes.ui.FolioSpacing
 @Composable internal fun ExplorerSearch(query: String, onQuery: (String) -> Unit, hint: String) {
     val focus = LocalFocusManager.current
     val field = remember { FocusRequester() }
-    OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().focusRequester(field).semanticsLabel(hint), placeholder = { Text(hint) }, singleLine = true, shape = FolioShapes.extraLarge,
+    OutlinedTextField(query, onQuery, Modifier.fillMaxWidth().focusRequester(field).semanticsLabel(hint), placeholder = { Text(hint) }, singleLine = true, shape = FolioShapes.shape,
         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-        leadingIcon = { Icon(FolioIcons.Search, null) }, trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery(""); field.requestFocus() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } })
+        leadingIcon = { Icon(FolioIcons.Search, null) }, trailingIcon = { if (query.isNotEmpty()) IconButton({ onQuery(""); field.requestFocus() }) { Icon(FolioIcons.Close, "Clear search") } })
 }
 
 @Composable internal fun ExplorerPlace(label: String, icon: ImageVector, active: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick = onClick, shape = FolioShapes.large, color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+    Surface(onClick = onClick, shape = FolioShapes.shape, color = if (active) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         modifier = modifier.fillMaxWidth().semantics { selected = active }) {
         Row(Modifier.padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Icon(icon, null, Modifier.size(22.dp)); Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -126,18 +130,18 @@ import com.folio.notes.ui.FolioSpacing
 }
 
 @Composable internal fun ExplorerRow(title: String, detail: String, icon: ImageVector, onClick: () -> Unit, modifier: Modifier = Modifier, trailing: @Composable () -> Unit = {}) {
-    Surface(onClick = onClick, modifier = modifier, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick = onClick, modifier = modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         ListItem(headlineContent = { Text(title, maxLines = 2, overflow = TextOverflow.Ellipsis) },
             supportingContent = { Text(detail, maxLines = 2, overflow = TextOverflow.Ellipsis) },
-            leadingContent = { Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.secondaryContainer) { Icon(icon, null, Modifier.padding(FolioSpacing.dp12).size(24.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) } },
+            leadingContent = { Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) { Icon(icon, null, Modifier.padding(FolioSpacing.dp12).size(24.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) } },
             trailingContent = trailing, colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow))
     }
 }
 
 @Composable internal fun ExplorerEmpty(icon: ImageVector, title: String, detail: String, action: @Composable () -> Unit = {}) {
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) { Icon(icon, null, Modifier.padding(FolioSpacing.dp16).size(40.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) { Icon(icon, null, Modifier.padding(FolioSpacing.dp16).size(40.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer) }
             Text(title, style = MaterialTheme.typography.titleLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             Text(detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
             action()
@@ -150,8 +154,8 @@ import com.folio.notes.ui.FolioSpacing
         Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp4)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("$count of $total selected", Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall)
-                TextButton(onAll, shapes = ButtonDefaults.shapes()) { Text(if (count == total && total > 0) "Deselect all" else "Select all") }
-                TextButton(onDone, shapes = ButtonDefaults.shapes()) { Text("Done") }
+                TextButton(onAll) { Text(if (count == total && total > 0) "Deselect all" else "Select all") }
+                TextButton(onDone) { Text("Done") }
             }
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, content = actions)
         }
@@ -161,6 +165,6 @@ import com.folio.notes.ui.FolioSpacing
 @Composable internal fun ExplorerConfirm(title: String, detail: String, action: String, onDismiss: () -> Unit, onConfirm: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, modifier = Modifier.guardUiTouches(),
         properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false), title = { Text(title) }, text = { Text(detail) },
-        dismissButton = { TextButton(onDismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
-        confirmButton = { TextButton(onConfirm, shapes = ButtonDefaults.shapes(), colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(action) } })
+        dismissButton = { TextButton(onDismiss) { Text("Cancel") } },
+        confirmButton = { TextButton(onConfirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(action) } })
 }

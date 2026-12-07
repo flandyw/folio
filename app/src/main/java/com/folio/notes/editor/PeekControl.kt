@@ -6,7 +6,6 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -29,6 +28,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.folio.notes.model.PeekMode
+import com.folio.notes.ui.FolioShapes
 
 /** A press shorter than this is a tap, which keeps the peek open instead of closing on release. */
 private const val PEEK_TAP_MS = 250L
@@ -50,7 +50,7 @@ private const val PEEK_TAP_MS = 250L
     DisposableEffect(Unit) { onDispose { if (current == PeekMode.HELD) callback(null) } }
     val open = mode != null
     val label = if (mode == PeekMode.LATCHED) "Close peek" else "Peek at pinned view. Hold to look, tap to keep open"
-    Box(Modifier.size(48.dp).clip(CircleShape)
+    Box(Modifier.size(48.dp).clip(FolioShapes.shape)
         .background(if (open) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
         .semantics {
             contentDescription = label

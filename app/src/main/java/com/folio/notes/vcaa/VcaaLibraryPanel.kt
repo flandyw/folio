@@ -1,5 +1,7 @@
 package com.folio.notes.vcaa
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.model.countOf
 import androidx.activity.compose.BackHandler
@@ -41,6 +43,9 @@ import com.folio.notes.app.FolioViewModel
 import com.folio.notes.exam.ExamType
 import com.folio.notes.exam.VceSubject
 import com.folio.notes.exam.subjectColor
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.Notebook
 import com.folio.notes.model.Paper
@@ -197,7 +202,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Column(Modifier.padding(horizontal = FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.large,
+                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
                             placeholder = { Text(if (study != null) "Search $study" else "Search every subject, year and paper") },
                             leadingIcon = { Icon(FolioIcons.Search, null) },
                             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear search") } },
@@ -360,8 +365,8 @@ private fun VcaaShortcutPanel(
                     items(shortcuts, key = { it.name }) { shortcut ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Surface(onClick = { onApply(shortcut.filters) }, modifier = Modifier.weight(1f),
-                                shape = FolioShapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                                Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp8, horizontal = FolioSpacing.dp8)) {
+                                shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                                Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp8)) {
                                     Text(shortcut.name, style = MaterialTheme.typography.titleSmall)
                                     Text(shortcut.filters.summary(), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -400,7 +405,7 @@ private fun SubjectList(studies: List<String>, counts: Map<String, Int>, total: 
     Column(modifier) {
         OutlinedTextField(query, { query = it },
             Modifier.fillMaxWidth().padding(start = FolioDestinationInset, end = FolioSpacing.dp8, bottom = FolioSpacing.dp8),
-            singleLine = true, shape = FolioShapes.large, label = { Text("Find a subject") },
+            singleLine = true, shape = FolioShapes.shape, label = { Text("Find a subject") },
             leadingIcon = { Icon(FolioIcons.Search, null) },
             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear subject search") } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -420,10 +425,10 @@ private fun SubjectList(studies: List<String>, counts: Map<String, Int>, total: 
 
 @Composable
 private fun SubjectRow(name: String, count: Int, subject: VceSubject?, selected: Boolean, onClick: () -> Unit) {
-    Surface(Modifier.fillMaxWidth().clip(FolioShapes.medium).selectable(selected, role = Role.RadioButton, onClick = onClick),
-        shape = FolioShapes.medium, color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface) {
-        Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp10), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+    Surface(Modifier.fillMaxWidth().clip(FolioShapes.shape).selectable(selected, role = Role.RadioButton, onClick = onClick),
+        shape = FolioShapes.shape, color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface) {
+        Row(Modifier.padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Box(Modifier.size(10.dp).clip(CircleShape).background(if (subject != null) subjectColor(subject) else MaterialTheme.colorScheme.outlineVariant))
             Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 fontWeight = if (selected) FontWeight.SemiBold else null)
@@ -441,7 +446,7 @@ private fun PaperCard(
     val pickable = selecting && owned == null
     Surface(
         Modifier.fillMaxWidth().then(if (pickable) Modifier.toggleable(checked, enabled, Role.Checkbox, onValueChange = { onToggle() }) else Modifier),
-        shape = FolioShapes.large,
+        shape = FolioShapes.shape,
         color = if (pickable && checked) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         border = if (pickable && checked) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
     ) {
@@ -475,7 +480,7 @@ private fun PaperCard(
                     Box {
                         TextButton({ resourcesExpanded = true }) {
                             Icon(FolioIcons.Paper, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(FolioSpacing.dp6))
+                            Spacer(Modifier.width(FolioSpacing.dp8))
                             Text(if (exam.reports.isEmpty()) "Exam PDF" else "Reports & PDF")
                         }
                         FolioMenuPopover(resourcesExpanded, { resourcesExpanded = false }, title = "Official documents") {
@@ -489,7 +494,7 @@ private fun PaperCard(
                     }
                     TextButton(onPreview) {
                         Icon(FolioIcons.Visible, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(FolioSpacing.dp6))
+                        Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("Preview")
                     }
                 }
@@ -497,7 +502,7 @@ private fun PaperCard(
                     if (owned != null) FilledTonalButton(onOpen, Modifier.fillMaxWidth(), enabled = enabled) { Text("Open in library") }
                     else FilledTonalButton(onImport, Modifier.fillMaxWidth(), enabled = enabled) {
                         Icon(FolioIcons.Download, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(FolioSpacing.dp6))
+                        Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("Import paper")
                     }
                 }

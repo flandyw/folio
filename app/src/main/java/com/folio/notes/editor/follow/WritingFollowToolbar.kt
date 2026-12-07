@@ -18,6 +18,7 @@ import com.folio.notes.editor.PeekControl
 import com.folio.notes.model.PeekMode
 import com.folio.notes.ui.SubmenuItem
 import com.folio.notes.input.guardUiTouches
+import com.folio.notes.ui.TextButton
 
 /**
  * How much of the follow bar fits in a pane [width] wide, and whether the page navigator must sit

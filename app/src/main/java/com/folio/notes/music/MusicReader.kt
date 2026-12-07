@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.music
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
+import com.folio.notes.ui.FilledTonalIconButton
 import com.folio.notes.ui.FolioIcons
 import android.graphics.Bitmap
 import android.os.SystemClock
@@ -47,6 +50,9 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.app.AppPrefs
 import com.folio.notes.app.FolioState
@@ -267,17 +273,17 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                         .guardUiTouches().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         returnPage?.let { target ->
-                            FilledTonalButton({ go(target); returnPage = null }, shapes = ButtonDefaults.shapes()) { Text("Return to p. ${target + 1}") }
+                            FilledTonalButton({ go(target); returnPage = null }) { Text("Return to p. ${target + 1}") }
                         }
                         shortcuts.forEach { shortcut ->
-                            FilledTonalButton({ jump(shortcut.to) }, shapes = ButtonDefaults.shapes()) {
+                            FilledTonalButton({ jump(shortcut.to) }) {
                                 Text("${shortcut.name} → p. ${shortcut.to + 1}", Modifier.widthIn(max = 180.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
                         }
                     }
                 }
                 if (!performance) {
-                    Box(Modifier.align(Alignment.CenterStart).zIndex(11f).padding(start = FolioSpacing.dp6, top = insets.top, bottom = insets.bottom)) {
+                    Box(Modifier.align(Alignment.CenterStart).zIndex(11f).padding(start = FolioSpacing.dp8, top = insets.top, bottom = insets.bottom)) {
                         FloatingRail {
                             ReaderButton(FolioIcons.Back, "Back to Music", onClick = onBack)
                             Box {
@@ -293,12 +299,12 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                                         voice, ::setVoice, volume, ::setVolume, leadBars, audioError)
                                 }
                             }
-                            FilledTonalIconButton({ turn(false) }, modifier = Modifier.size(48.dp), enabled = start > 0, shapes = IconButtonDefaults.shapes()) {
+                            FilledTonalIconButton({ turn(false) }, modifier = Modifier.size(48.dp), enabled = start > 0) {
                                 Icon(FolioIcons.ChevronLeft, "Previous page")
                             }
                         }
                     }
-                    Box(Modifier.align(Alignment.CenterEnd).zIndex(11f).padding(end = FolioSpacing.dp6, top = insets.top, bottom = insets.bottom)) {
+                    Box(Modifier.align(Alignment.CenterEnd).zIndex(11f).padding(end = FolioSpacing.dp8, top = insets.top, bottom = insets.bottom)) {
                         FloatingRail {
                             Box {
                                 ReaderButton(FolioIcons.MoreVertical, "Score options") { popover = ReaderPopover.MORE }
@@ -366,7 +372,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                                 TextButton({ popover = ReaderPopover.PAGES }, modifier = Modifier.heightIn(min = 40.dp).widthIn(min = 40.dp).semantics {
                                         contentDescription = "Open score pages"
                                         stateDescription = musicPagesState(visible, score.pages)
-                                    }, shapes = ButtonDefaults.shapes(),
+                                    },
                                     contentPadding = PaddingValues(horizontal = FolioSpacing.dp4)) {
                                     // The state above says where we are; the bare numbers would repeat it.
                                     Column(Modifier.clearAndSetSemantics {}, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -376,9 +382,9 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                                 }
                                 Anchored(ReaderPopover.PAGES, "Go to page") { PagesPopover(score, visible, scrub = { go(it) }) { go(it); close() } }
                             }
-                            if (last && next != null) FilledTonalIconButton(onNextScore, modifier = Modifier.size(48.dp), shapes = IconButtonDefaults.shapes()) {
+                            if (last && next != null) FilledTonalIconButton(onNextScore, modifier = Modifier.size(48.dp)) {
                                 Icon(FolioIcons.SkipNext, "Next: ${next.title}")
-                            } else FilledTonalIconButton({ turn(true) }, modifier = Modifier.size(48.dp), enabled = !last, shapes = IconButtonDefaults.shapes()) {
+                            } else FilledTonalIconButton({ turn(true) }, modifier = Modifier.size(48.dp), enabled = !last) {
                                 Icon(FolioIcons.ChevronRight, "Next page")
                             }
                         }
@@ -386,14 +392,13 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                 } else {
                     // On stage only the page matters: a quiet way out, where we are, and the next piece.
                     FilledTonalIconButton({ autoTurning = false; onPerformance(false) }, modifier = Modifier.align(Alignment.TopEnd).zIndex(12f).padding(FolioSpacing.dp12).guardUiTouches(),
-                        shapes = IconButtonDefaults.shapes(),
                         colors = IconButtonDefaults.filledTonalIconButtonColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .72f))) {
                         Icon(FolioIcons.FullscreenExit, "Exit performance mode")
                     }
                     Row(Modifier.align(Alignment.BottomCenter).zIndex(12f).padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .72f)) {
-                            Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp6), verticalAlignment = Alignment.CenterVertically,
+                        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = .72f)) {
+                            Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 if (running) {
                                     BeatDots(score.beats, beat, if (leadBars > 0) emptyList() else score.beatAccents, leadBars > 0 || accent)
@@ -403,7 +408,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                                 Text(pageLabel, style = MaterialTheme.typography.labelLarge)
                             }
                         }
-                        if (autoTurning) FilledTonalButton({ autoTurning = false }, modifier = Modifier.guardUiTouches(), shapes = ButtonDefaults.shapes()) {
+                        if (autoTurning) FilledTonalButton({ autoTurning = false }, modifier = Modifier.guardUiTouches()) {
                             Icon(FolioIcons.Stop, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(FolioSpacing.dp4))
                             Text("${turnCountdown}s", Modifier.semanticsLabel("Stop timed page turns, next turn in $turnCountdown seconds"))
@@ -417,7 +422,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
 }
 
 @Composable private fun NextScoreButton(next: MusicScore, onClick: () -> Unit) {
-    Button(onClick, modifier = Modifier.heightIn(min = 48.dp).guardUiTouches(), shapes = ButtonDefaults.shapes()) {
+    Button(onClick, modifier = Modifier.heightIn(min = 48.dp).guardUiTouches()) {
         Text("Next: ${next.title}", Modifier.widthIn(max = 220.dp), maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.width(FolioSpacing.dp8)); Icon(FolioIcons.SkipNext, null)
     }
@@ -437,7 +442,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
 /** A vertical glass pill that floats at a screen edge, holding the reader's button controls. */
 @Composable private fun FloatingRail(content: @Composable ColumnScope.() -> Unit) {
     val colors = MaterialTheme.colorScheme
-    Surface(Modifier.guardUiTouches(), shape = FolioShapes.panel, color = colors.surfaceContainerHigh.copy(alpha = .9f), contentColor = colors.onSurface,
+    Surface(Modifier.guardUiTouches(), shape = FolioShapes.shape, color = colors.surfaceContainerHigh.copy(alpha = .9f), contentColor = colors.onSurface,
         shadowElevation = 8.dp, border = androidx.compose.foundation.BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .35f))) {
         Column(Modifier.padding(FolioSpacing.dp4), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2), content = content)
     }
@@ -448,7 +453,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     val container by animateColorAsState(if (beat > 0 && accented) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primaryContainer, label = "beat")
     TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below), tooltip = { PlainTooltip { Text("Metronome · $bpm BPM") } }, state = rememberTooltipState()) {
         // Only the tempo is announced; the flashing beat changes colour, never semantics.
-        Surface(onClick = onClick, shape = CircleShape, color = container, contentColor = if (beat > 0 && accented) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
+        Surface(onClick = onClick, shape = FolioShapes.shape, color = container, contentColor = if (beat > 0 && accented) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.size(40.dp).semantics { contentDescription = "Open metronome, $bpm beats per minute"; role = Role.Button }) {
             Box(Modifier.clearAndSetSemantics {}, contentAlignment = Alignment.Center) { Text("$bpm", style = MaterialTheme.typography.labelMedium) }
         }
@@ -484,20 +489,18 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         Icon(FolioIcons.Bookmarks, null, Modifier.size(20.dp))
         Text("Rehearsal marks", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         // Jump along the marks in order without opening the list again.
-        FilledTonalIconButton({ previous?.let { go(it.page) } }, enabled = previous != null,
-            shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(36.dp)) {
+        FilledTonalIconButton({ previous?.let { go(it.page) } }, enabled = previous != null, modifier = Modifier.size(36.dp)) {
             Icon(FolioIcons.ChevronLeft, "Previous rehearsal mark", Modifier.size(18.dp))
         }
-        FilledTonalIconButton({ following?.let { go(it.page) } }, enabled = following != null,
-            shapes = IconButtonDefaults.shapes(), modifier = Modifier.size(36.dp)) {
+        FilledTonalIconButton({ following?.let { go(it.page) } }, enabled = following != null, modifier = Modifier.size(36.dp)) {
             Icon(FolioIcons.ChevronRight, "Next rehearsal mark", Modifier.size(18.dp))
         }
     }
     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().semanticsLabel("Filter rehearsal marks"),
-        singleLine = true, shape = FolioShapes.medium, placeholder = { Text("Filter marks by name") },
+        singleLine = true, shape = FolioShapes.shape, placeholder = { Text("Filter marks by name") },
         leadingIcon = { Icon(FolioIcons.Search, null) },
         trailingIcon = {
-            if (query.isNotEmpty()) IconButton({ query = "" }, shapes = IconButtonDefaults.shapes()) {
+            if (query.isNotEmpty()) IconButton({ query = "" }) {
                 Icon(FolioIcons.Close, "Clear mark filter")
             }
         })
@@ -509,7 +512,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         matches.forEach { target ->
             val mark = target.value
             val here = mark.page in visible
-            Surface(selected = here, onClick = { go(mark.page) }, shape = FolioShapes.medium,
+            Surface(selected = here, onClick = { go(mark.page) }, shape = FolioShapes.shape,
                 color = if (here) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).padding(start = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -527,10 +530,10 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     }
     HorizontalDivider()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        OutlinedTextField(name, { name = it }, Modifier.weight(1f).semanticsLabel("Rehearsal mark name"), singleLine = true, shape = FolioShapes.medium,
+        OutlinedTextField(name, { name = it }, Modifier.weight(1f).semanticsLabel("Rehearsal mark name"), singleLine = true, shape = FolioShapes.shape,
             placeholder = { Text("Mark page ${page + 1}, e.g. Coda") },
             keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = ImeAction.Done), keyboardActions = KeyboardActions(onDone = { add() }))
-        FilledTonalIconButton(::add, enabled = name.isNotBlank(), shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Plus, "Add rehearsal mark") }
+        FilledTonalIconButton(::add, enabled = name.isNotBlank()) { Icon(FolioIcons.Plus, "Add rehearsal mark") }
     }
     renameTarget?.let { target ->
         fun rename() {
@@ -548,8 +551,8 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                     singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { rename() }))
             },
-            confirmButton = { TextButton(::rename, enabled = renameName.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text("Rename") } },
-            dismissButton = { TextButton({ renameTarget = null }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
+            confirmButton = { TextButton(::rename, enabled = renameName.isNotBlank()) { Text("Rename") } },
+            dismissButton = { TextButton({ renameTarget = null }) { Text("Cancel") } },
         )
     }
 }
@@ -586,7 +589,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         onValueChangeFinished = { model.score(score.id) { it.copy(turnSeconds = musicTurnSeconds(seconds.roundToInt())) } })
     Text("Start enters performance mode. Manual turns and repeat jumps restart the countdown. Timed turns stop at the final page, when you exit performance mode, or when you leave Folio.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    Button(start, enabled = canStart, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+    Button(start, enabled = canStart, modifier = Modifier.fillMaxWidth()) {
         Icon(FolioIcons.Play, null)
         Spacer(Modifier.width(FolioSpacing.dp8))
         Text("Start timed turns")
@@ -610,7 +613,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     score.jumps.sortedBy { it.from }.forEach { jump ->
         Row(verticalAlignment = Alignment.CenterVertically) {
-            TextButton({ go(jump.to) }, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
+            TextButton({ go(jump.to) }, modifier = Modifier.weight(1f)) {
                 Text("${jump.name} · p. ${jump.from + 1} → ${jump.to + 1}", maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             IconButton({ model.score(score.id) { it.copy(jumps = it.jumps - jump) } }) {
@@ -625,7 +628,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         supportingText = { Text("Choose another page between 1 and ${score.pages}.") },
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
         keyboardActions = KeyboardActions(onDone = { add() }))
-    Button(::add, enabled = valid && name.isNotBlank(), modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text("Add shortcut") }
+    Button(::add, enabled = valid && name.isNotBlank(), modifier = Modifier.fillMaxWidth()) { Text("Add shortcut") }
 }
 
 @Composable private fun MetronomePopover(score: MusicScore, model: MusicViewModel, running: Boolean, onRunning: (Boolean) -> Unit,
@@ -643,20 +646,20 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         Text("Metronome", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         BeatDots(score.beats, beat, if (leadBars > 0) emptyList() else score.beatAccents, leadBars > 0 || accent)
     }
-    Button({ onRunning(!running) }, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+    Button({ onRunning(!running) }, modifier = Modifier.fillMaxWidth()) {
         Icon(if (running) FolioIcons.Stop else FolioIcons.Play, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text(if (running) "Stop" else "Start")
     }
     if (audioError != null) Text("Visual only: $audioError. Turn the click off and on to retry.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
     if (leadBars > 0) Text("Count in · $leadBars ${if (leadBars == 1) "bar" else "bars"} left", color = MaterialTheme.colorScheme.primary)
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-        FilledTonalIconButton({ tempo(bpm.roundToInt() - 1) }, enabled = bpm > 30, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Minus, "Slower") }
+        FilledTonalIconButton({ tempo(bpm.roundToInt() - 1) }, enabled = bpm > 30) { Icon(FolioIcons.Minus, "Slower") }
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Text("${bpm.roundToInt()}", style = MaterialTheme.typography.displaySmall)
             Text(tempoName(bpm.roundToInt()), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             Text("beats per minute", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        FilledTonalIconButton({ tempo(bpm.roundToInt() + 1) }, enabled = bpm < 240, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Plus, "Faster") }
+        FilledTonalIconButton({ tempo(bpm.roundToInt() + 1) }, enabled = bpm < 240) { Icon(FolioIcons.Plus, "Faster") }
     }
     Slider(bpm, { bpm = it }, modifier = Modifier.semantics {
             contentDescription = "Tempo in beats per minute"
@@ -664,18 +667,18 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         }, valueRange = 30f..240f, steps = 240 - 30 - 1, onValueChangeFinished = { tempo(bpm.roundToInt()) })
     // Coarse steps for finding a tempo quickly, then the slider for the exact number.
     Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        OutlinedButton({ tempo(bpm.roundToInt() - 5) }, modifier = Modifier.weight(1f).semanticsLabel("Decrease tempo by 5 beats per minute"), enabled = bpm > 30, shapes = ButtonDefaults.shapes()) { Text("−5") }
-        OutlinedButton({ tempo(nearestTempo(bpm.roundToInt()).bpm) }, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) { Text(nearestTempo(bpm.roundToInt()).label) }
-        OutlinedButton({ tempo(bpm.roundToInt() + 5) }, modifier = Modifier.weight(1f).semanticsLabel("Increase tempo by 5 beats per minute"), enabled = bpm < 240, shapes = ButtonDefaults.shapes()) { Text("+5") }
+        OutlinedButton({ tempo(bpm.roundToInt() - 5) }, modifier = Modifier.weight(1f).semanticsLabel("Decrease tempo by 5 beats per minute"), enabled = bpm > 30) { Text("−5") }
+        OutlinedButton({ tempo(nearestTempo(bpm.roundToInt()).bpm) }, modifier = Modifier.weight(1f)) { Text(nearestTempo(bpm.roundToInt()).label) }
+        OutlinedButton({ tempo(bpm.roundToInt() + 5) }, modifier = Modifier.weight(1f).semanticsLabel("Increase tempo by 5 beats per minute"), enabled = bpm < 240) { Text("+5") }
     }
     // One tap to a familiar marking, then fine-tune with the slider.
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         MusicTempos.forEach { preset ->
             FilterChip(bpm.roundToInt() == preset.bpm, { tempo(preset.bpm) }, { Text("${preset.label} · ${preset.bpm}") })
         }
     }
     Text("Beat pattern · tap to cycle normal, strong, silent", Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         for (index in 0 until score.beats) {
             val strength = metronomeBeatStrength(index, score.beatAccents, accent)
             val label = listOf("Silent", "Normal", "Strong")[strength]
@@ -691,16 +694,16 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         }
     }
     if (score.beatAccents.isEmpty()) FilterChip(accent, { onAccent(!accent) }, { Text("Accent beat 1") })
-    else TextButton({ model.score(score.id) { it.copy(beatAccents = emptyList()) } }, shapes = ButtonDefaults.shapes()) { Text("Reset beat pattern") }
+    else TextButton({ model.score(score.id) { it.copy(beatAccents = emptyList()) } }) { Text("Reset beat pattern") }
     Text("Count-in bars", Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         listOf(0, 1, 2, 4).forEach { bars ->
             FilterChip(countInBars == bars, { onCountInBars(bars) }, { Text(if (bars == 0) "Off" else "$bars") },
                 modifier = Modifier.semanticsLabel(if (bars == 0) "Count-in off" else "Count-in $bars ${if (bars == 1) "bar" else "bars"}"))
         }
     }
     Text("Subdivision", Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         listOf(0 to "Off", 2 to "2", 3 to "3", 4 to "4").forEach { (value, label) ->
             FilterChip(subdivision == value, { onSubdivision(value) }, { Text(label) },
                 modifier = Modifier.semanticsLabel(if (value == 0) "Subdivision off" else "$value subdivisions per beat"))
@@ -708,7 +711,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     }
     if (sound) {
         Text("Click sound", Modifier.semantics { heading() }, style = MaterialTheme.typography.labelLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             MetronomeVoice.entries.forEach { choice ->
                 FilterChip(voice == choice, { onVoice(choice) }, { Text(choice.label) })
             }
@@ -727,9 +730,9 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Beats per bar", Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
-        IconButton({ meter(score.beats - 1) }, enabled = score.beats > 1, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Minus, "Fewer beats per bar") }
+        IconButton({ meter(score.beats - 1) }, enabled = score.beats > 1) { Icon(FolioIcons.Minus, "Fewer beats per bar") }
         Text("${score.beats}", Modifier.widthIn(min = 24.dp), style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-        IconButton({ meter(score.beats + 1) }, enabled = score.beats < 12, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Plus, "More beats per bar") }
+        IconButton({ meter(score.beats + 1) }, enabled = score.beats < 12) { Icon(FolioIcons.Plus, "More beats per bar") }
     }
     Text("Tempo, meter and beat pattern are saved with this score. Tap tempo averages up to four intervals. Sound, volume, subdivision and count-in are remembered across scores. The metronome stops when you leave the score or Folio.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -744,16 +747,16 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         Icon(FolioIcons.Pages, null, Modifier.size(20.dp))
         Text("Go to page", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
         // Long scores rarely need the middle: jump straight to an end from here.
-        TextButton({ go(0) }, enabled = visible.first > 0, shapes = ButtonDefaults.shapes()) { Text("First") }
-        TextButton({ go(score.pages - 1) }, enabled = visible.last < score.pages - 1, shapes = ButtonDefaults.shapes()) { Text("Last") }
+        TextButton({ go(0) }, enabled = visible.first > 0) { Text("First") }
+        TextButton({ go(score.pages - 1) }, enabled = visible.last < score.pages - 1) { Text("Last") }
     }
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         for (index in 0 until score.pages) {
             val here = index in visible
             val notes = counts[index] ?: 0
             val label = listOfNotNull("Page ${index + 1}", if (index in marked) "rehearsal mark" else null,
                 if (notes > 0) "$notes pencil ${if (notes == 1) "note" else "notes"}" else null).joinToString(", ")
-            Surface(selected = here, onClick = { go(index) }, shape = FolioShapes.medium, modifier = Modifier.size(44.dp).semanticsLabel(label),
+            Surface(selected = here, onClick = { go(index) }, shape = FolioShapes.shape, modifier = Modifier.size(44.dp).semanticsLabel(label),
                 color = if (here) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
                 contentColor = if (here) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface) {
                 // The tile's label says all of this; the bare numbers alone would be ambiguous.
@@ -813,7 +816,7 @@ private data class MusicPageImage(val bitmap: Bitmap? = null, val error: String?
         } else if (result.error != null) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Text(result.error!!, style = MaterialTheme.typography.bodyMedium)
-                FilledTonalButton({ retry++ }, shapes = ButtonDefaults.shapes()) { Text("Try again") }
+                FilledTonalButton({ retry++ }) { Text("Try again") }
             }
         } else LoadingIndicator()
     }

@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.exam
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.horizontalScroll
@@ -31,6 +33,8 @@ import com.folio.notes.study.StudyStopwatchContent
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.folioEntrance
 
 @Composable
@@ -82,7 +86,7 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                     ExamTimerPreset.PRESETS.filter { it != ExamTimerPreset.CUSTOM }.forEach { preset ->
                         Surface(
                             onClick = { onStart(preset) },
-                            shape = FolioShapes.large,
+                            shape = FolioShapes.shape,
                             color = MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth()
                         ) {
@@ -98,8 +102,8 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                             }
                         }
                     }
-                    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                             Text("Custom", style = MaterialTheme.typography.titleMedium)
                             OutlinedTextField(
                                 customMinutes, { customMinutes = it },
@@ -119,7 +123,7 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                             )
                             Button(
                                 ::startCustom, modifier = Modifier.align(Alignment.End),
-                                enabled = parsedCustom != null && parsedReading != null, shapes = ButtonDefaults.shapes()
+                                enabled = parsedCustom != null && parsedReading != null
                             ) { Text("Start") }
                         }
                     }
@@ -128,7 +132,7 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                     val active = timer.phase == ExamTimerPhase.WRITING
                     if (timer.inFinalMinutes) {
                         val minutes = timer.finalWarningSeconds / 60
-                        Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
                             Text(
                                 "Final $minutes ${if (minutes == 1) "minute" else "minutes"}: start wrapping up",
                                 modifier = Modifier.padding(FolioSpacing.dp16),
@@ -137,11 +141,11 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                             )
                         }
                     }
-                    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
+                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
                         Column(
                             Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp24),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)
+                            verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)
                         ) {
                             Text(
                                 if (active) "WRITING TIME" else "READING TIME",
@@ -169,7 +173,7 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                             )
                         }
                     }
-                    Button(onPauseResume, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                    Button(onPauseResume, modifier = Modifier.fillMaxWidth()) {
                         Icon(if (timer.paused) FolioIcons.Play else FolioIcons.Pause, null)
                         Spacer(Modifier.width(FolioSpacing.dp8))
                         Text(if (timer.paused) "Resume timer" else "Pause timer")
@@ -178,28 +182,27 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         listOf(-5, -1, 1, 5).forEach { minutes ->
                             OutlinedButton({ onAdjust(minutes * 60) }, modifier = Modifier.weight(1f),
-                                contentPadding = PaddingValues(horizontal = FolioSpacing.dp4, vertical = FolioSpacing.dp8),
-                                shapes = ButtonDefaults.shapes()) {
+                                contentPadding = PaddingValues(horizontal = FolioSpacing.dp4, vertical = FolioSpacing.dp8)) {
                                 Text("${if (minutes > 0) "+" else "−"}${kotlin.math.abs(minutes)} min")
                             }
                         }
                     }
-                    FilledTonalButton(onSkip, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                    FilledTonalButton(onSkip, modifier = Modifier.fillMaxWidth()) {
                         Text(if (active) "Finish writing now" else "Skip reading · start writing")
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End)) {
-                        TextButton({ confirmStop = true }, shapes = ButtonDefaults.shapes()) { Text("Stop timer") }
+                        TextButton({ confirmStop = true }) { Text("Stop timer") }
                     }
                 }
                 ExamTimerPhase.DONE -> {
-                    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.errorContainer, modifier = Modifier.fillMaxWidth()) {
+                        Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             Text("PENS DOWN", style = MaterialTheme.typography.labelLarge, letterSpacing = 2.sp, color = MaterialTheme.colorScheme.onErrorContainer)
                             Text("Time is up.", style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onErrorContainer)
                         }
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End)) {
-                        TextButton({ onStop(timer.elapsedWriting()) }, shapes = ButtonDefaults.shapes()) { Text("Record the sitting") }
+                        TextButton({ onStop(timer.elapsedWriting()) }) { Text("Record the sitting") }
                     }
                 }
             }

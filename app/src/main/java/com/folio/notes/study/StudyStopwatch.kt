@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.study
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.RepeatMode
@@ -39,6 +41,8 @@ import com.folio.notes.model.Notebook
 import com.folio.notes.ui.FolioExpand
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import java.time.Instant
 import java.time.ZoneId
 
@@ -99,7 +103,7 @@ internal fun StudyStopwatchContent(note: Notebook?, examTimer: ExamTimerState, o
                 if (!manager.startFocus(note, subjectId, attended = true)) notice = "Couldn't start: another session is already running."
             },
                 enabled = blocked == null && state.canStartFocus,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(FolioIcons.Play, null)
                 Spacer(Modifier.width(FolioSpacing.dp8))
                 Text(subjectName(subjectId)?.let { "Start studying $it" } ?: "Start studying", maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -125,12 +129,12 @@ internal fun StudyStopwatchContent(note: Notebook?, examTimer: ExamTimerState, o
         } else {
             val running = focus.resumedAt != null
             val elapsed = focus.elapsed(now)
-            Surface(shape = FolioShapes.extraLarge,
+            Surface(shape = FolioShapes.shape,
                 color = if (running) scheme.primaryContainer else scheme.tertiaryContainer,
                 contentColor = if (running) scheme.onPrimaryContainer else scheme.onTertiaryContainer,
                 modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp24, horizontal = FolioSpacing.dp16),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Text((focalFocusStatus(focus) ?: "Recording").uppercase(),
                         style = MaterialTheme.typography.labelLarge, letterSpacing = 2.sp, textAlign = TextAlign.Center)
                     Text(formatStudyClock(elapsed),
@@ -153,12 +157,12 @@ internal fun StudyStopwatchContent(note: Notebook?, examTimer: ExamTimerState, o
             }
             Button({ manager.toggleFocus() },
                 enabled = running || (!examRunning && !otherRunning),
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
                 Icon(if (running) FolioIcons.Pause else FolioIcons.Play, null)
                 Spacer(Modifier.width(FolioSpacing.dp8))
                 Text(if (running) "Pause" else "Resume")
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 FilledTonalButton({
                     val entry = entries.firstOrNull { it.id == focus.sessionId }
                     val saved = "Saved ${formatStudyMinutes(studyRoundedMinutes(elapsed).coerceAtLeast(1L))}" +
@@ -166,15 +170,15 @@ internal fun StudyStopwatchContent(note: Notebook?, examTimer: ExamTimerState, o
                     manager.finishFocus(entry?.notes.orEmpty(), entry?.confidence)
                     notice = saved
                 }, enabled = elapsed >= 1_000L,
-                    modifier = Modifier.weight(1f).heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) {
+                    modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(FolioIcons.Check, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(FolioSpacing.dp6))
+                    Spacer(Modifier.width(FolioSpacing.dp8))
                     Text("Finish & save")
                 }
-                OutlinedButton({ confirmDiscard = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp), shapes = ButtonDefaults.shapes(),
+                OutlinedButton({ confirmDiscard = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp),
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = scheme.error)) {
                     Icon(FolioIcons.Close, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(FolioSpacing.dp6))
+                    Spacer(Modifier.width(FolioSpacing.dp8))
                     Text("Discard")
                 }
             }
@@ -216,7 +220,7 @@ internal fun TimerHero(
     // The recording dot breathes, so a running clock is obvious even when the seconds are out of view.
     val pulse = if (mode == HeroMode.RUNNING) rememberInfiniteTransition(label = "heroPulse").animateFloat(
         1f, .25f, infiniteRepeatable(tween(900), RepeatMode.Reverse), label = "heroDot").value else 1f
-    Surface(shape = FolioShapes.panel, color = container, contentColor = content) {
+    Surface(shape = FolioShapes.shape, color = container, contentColor = content) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Box(Modifier.size(10.dp).alpha(pulse).background(if (mode == HeroMode.IDLE) content.copy(alpha = .4f) else content, CircleShape))

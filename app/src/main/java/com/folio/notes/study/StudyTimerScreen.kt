@@ -18,6 +18,7 @@ import com.folio.notes.progress.StatTileData
 import com.folio.notes.progress.StatTiles
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.FolioSpacing
 import java.time.ZoneId
 
 /** A peer of Library and Mistakes, not a dialog or a notebook-dependent tool. */
@@ -42,7 +43,7 @@ fun StudyTimerScreen(notebooks: List<Notebook>, initialExamTimer: ExamTimerState
         FocalScreenHeading("Study timer", studySyncIcon(state), state.syncStatus, state.syncing,
             canSync = state.userId != null && state.configured && !state.needsSignIn, onSync = manager::retry,
             trouble = state.error != null && !state.syncing)
-        Box(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Box(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp8)) {
             StatTiles(listOf(
                 StatTileData(FolioIcons.Flame, if (longest == 1) "1 day" else "$longest days", "Longest streak"),
                 StatTileData(FolioIcons.Calendar, "${formatStudyMinutes(average)}/day", "Weekly average · last 7 days"),

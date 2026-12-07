@@ -23,6 +23,7 @@ import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 
 /** One labelled chip group; [allowAll] adds an "All" chip and lets a second tap clear the choice. */
 @Composable internal fun MistakeFilterOptions(title: String, options: List<String>, selected: String, allowAll: Boolean = true, onSelect: (String) -> Unit) {
@@ -49,7 +50,7 @@ import com.folio.notes.ui.FolioSpacing
     val dueText = if (mistake.suspended) "Suspended" else schedule?.let { dueLabel(it.dueAt, now) } ?: "New question"
     val overdue = !mistake.suspended && dueText.contains("overdue")
     Box {
-    OutlinedCard(onClick = hold.click(onOpen), shape = FolioShapes.extraLarge,
+    OutlinedCard(onClick = hold.click(onOpen), shape = FolioShapes.shape,
         border = BorderStroke(if (selected) 2.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
         colors = CardDefaults.outlinedCardColors(containerColor = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface),
         modifier = Modifier.fillMaxWidth().longPressAction(hold) { menu = true }) {
@@ -63,7 +64,7 @@ import com.folio.notes.ui.FolioSpacing
                 modifier = Modifier.fillMaxWidth(), maxLines = 3, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(FolioSpacing.dp8))
             Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
-                Surface(shape = FolioShapes.small,
+                Surface(shape = FolioShapes.shape,
                     // Same urgency colours as Today's overdue queue.
                     color = if (overdue) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                     contentColor = if (overdue) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurface) {
@@ -81,7 +82,7 @@ import com.folio.notes.ui.FolioSpacing
                     if (mistake.attachments.isNotEmpty()) add(countLabel(mistake.attachments.size, "attachment"))
                 }.joinToString(" · "), Modifier.weight(1f), style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (!mistake.suspended) TextButton(hold.click(onPractice), enabled = !working, shapes = ButtonDefaults.shapes()) {
+                if (!mistake.suspended) TextButton(hold.click(onPractice), enabled = !working) {
                     Text(if (resume) "Continue" else "Practise")
                     Spacer(Modifier.width(FolioSpacing.dp4))
                     Icon(FolioIcons.Forward, null, Modifier.size(18.dp))

@@ -1,5 +1,6 @@
 package com.folio.notes.editor.toolbar
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.*
@@ -68,7 +69,7 @@ object ShapeRecents {
             onDrawHold()
         }, modifier = Modifier.fillMaxWidth()) {
             Icon(FolioIcons.Tidy, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(FolioSpacing.dp8))
             Text("Draw & hold with the pen")
         }
         Text("Draw a shape and pause gently. Move to adjust it, then lift to keep it. Options and practice are in Pen settings.",
@@ -100,9 +101,9 @@ private fun shapeName(tool: Tool) = when (tool) {
 }
 
 @Composable private fun <T> ShapeGrid(items: List<T>, tile: @Composable RowScope.(T) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         items.chunked(3).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 row.forEach { tile(it) }
                 repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -116,7 +117,7 @@ private fun shapeName(tool: Tool) = when (tool) {
 ) {
     val scheme = MaterialTheme.colorScheme
     Surface(onClick = onClick, modifier = Modifier.weight(1f).semantics { this.selected = selected },
-        shape = FolioShapes.medium,
+        shape = FolioShapes.shape,
         color = if (selected) scheme.secondaryContainer else scheme.surfaceContainerLow,
         contentColor = if (selected) scheme.onSecondaryContainer else scheme.onSurface) {
         Column(Modifier.padding(horizontal = FolioSpacing.dp4, vertical = FolioSpacing.dp8), horizontalAlignment = Alignment.CenterHorizontally) {

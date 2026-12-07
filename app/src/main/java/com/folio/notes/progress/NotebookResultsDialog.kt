@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.progress
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
@@ -15,6 +16,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.folio.notes.FolioApplication
@@ -138,7 +142,7 @@ private data class ResultDraft(val id: String, val source: String, val notebookI
             shown.forEach { d ->
                 val match = matches[d.id]
                 val open = expanded == d.id
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(d.include, { c -> update(d.id) { it.copy(include = c) } }, enabled = !busy,
@@ -187,7 +191,7 @@ private data class ResultDraft(val id: String, val source: String, val notebookI
             if (hidden.isNotEmpty() && onRestoreResult != null) {
                 TextButton({ showHidden = !showHidden }) { Text(if (showHidden) "Hide dismissed" else "Show dismissed (${hidden.size})") }
                 if (showHidden) hidden.forEach { d ->
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text(d.title.ifBlank { "Untitled" }, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -218,11 +222,11 @@ private data class ResultDraft(val id: String, val source: String, val notebookI
 /** The confidence badge plus what it matched and why, so a skipped result is never a mystery. */
 @Composable private fun MatchNotice(match: LoggedMatch) {
     val likely = match.level == MatchLevel.LIKELY
-    Surface(shape = MaterialTheme.shapes.medium,
+    Surface(shape = FolioShapes.shape,
         color = if (likely) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = if (likely) MaterialTheme.colorScheme.onTertiaryContainer else MaterialTheme.colorScheme.onSurfaceVariant) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Icon(if (likely) FolioIcons.Copy else FolioIcons.Help, null, Modifier.size(16.dp))
                 Text("${if (likely) "Likely already logged" else "Possible match"} · ${(match.confidence * 100).roundToInt()}% sure",
                     style = MaterialTheme.typography.labelLarge)

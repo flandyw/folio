@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.exam
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.*
@@ -31,6 +32,8 @@ import com.folio.notes.marking.Marking
 import com.folio.notes.model.NotePage
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlin.math.roundToInt
 
 /**
@@ -103,7 +106,7 @@ fun ScoreDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 if (showDetection) {
-                    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             Row(Modifier.toggleable(markAssist, role = Role.Switch, onValueChange = onMarkAssist), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
@@ -154,7 +157,7 @@ fun ScoreDialog(
                         )
                     }
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                     OutlinedTextField(
                         score, { score = it.filter(Char::isDigit).take(4); scoreEdited = true },
                         Modifier.weight(1f).focusRequester(scoreFocus),
@@ -208,7 +211,7 @@ fun ScoreDialog(
                             if (canRecord) onRecord(parsedScore ?: 0, parsedTotal, seconds, timed)
                         })
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         listOf("60", "90", "120").forEach { suggestion ->
                             FilterChip(minutes == suggestion, { minutes = suggestion; minutesEdited = true }, { Text("${suggestion}m") })
                         }
@@ -222,18 +225,16 @@ fun ScoreDialog(
                 }
             }
         },
-        dismissButton = { TextButton(::dismissRequest, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
+        dismissButton = { TextButton(::dismissRequest) { Text("Cancel") } },
         confirmButton = {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 if (onRecordAndSave != null) OutlinedButton(
                     { onRecordAndSave(parsedScore ?: 0, parsedTotal, seconds, timed) },
                     enabled = canRecord,
-                    shapes = ButtonDefaults.shapes()
                 ) { Text("Record and save to Focal") }
                 Button(
                     { onRecord(parsedScore ?: 0, parsedTotal, seconds, timed) },
                     enabled = canRecord,
-                    shapes = ButtonDefaults.shapes()
                 ) { Text("Record") }
             }
         }

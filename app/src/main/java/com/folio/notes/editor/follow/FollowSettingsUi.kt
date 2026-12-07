@@ -25,7 +25,7 @@ import com.folio.notes.ui.FolioSpacing
  */
 @Composable
 internal fun FollowPreview(preferences: FollowPreferences, hand: WritingHand, proseOnly: Boolean = false) {
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
             Text("Live preview · movement zones", style = MaterialTheme.typography.labelMedium)
             val trackColor = MaterialTheme.colorScheme.primary

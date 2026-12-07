@@ -27,6 +27,8 @@ import com.folio.notes.ui.EmptyHint
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 
 /** Picks the page a lasso selection moves to, searchable by page title, with a thumbnail per page. */
 @Composable internal fun MoveSelectionPanel(
@@ -54,7 +56,7 @@ import com.folio.notes.ui.FolioSpacing
                 Surface(onClick = {
                     model.moveSelectionToPage(sourceId, destination.id, picked)
                     onMoved()
-                }, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                }, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         PageThumbnail(note.id, destination, model.thumbnails, Modifier.width(40.dp).height(56.dp))

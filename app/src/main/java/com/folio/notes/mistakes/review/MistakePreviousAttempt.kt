@@ -2,6 +2,7 @@
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes.review
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
@@ -38,6 +39,9 @@ import com.folio.notes.model.Notebook
 import com.folio.notes.ui.EmptyHint
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 /**
  * Read-only look at how the same question was worked before. The current review
@@ -58,7 +62,7 @@ internal fun PreviousAttemptDialog(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClose, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Close previous working") }
+                    IconButton(onClose) { Icon(FolioIcons.Close, "Close previous working") }
                     Column(Modifier.weight(1f)) {
                         Text("Your previous working", style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
@@ -124,8 +128,8 @@ internal fun PreviousAttemptDialog(
                     }
                 }
                 Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.CenterHorizontally)) {
-                    if (onOpenPage != null && current != null) OutlinedButton({ onOpenPage(current.first.id) }, shapes = ButtonDefaults.shapes()) { Text("Open page") }
-                    FilledTonalButton(onClose, shapes = ButtonDefaults.shapes()) { Text(closeLabel) }
+                    if (onOpenPage != null && current != null) OutlinedButton({ onOpenPage(current.first.id) }) { Text("Open page") }
+                    FilledTonalButton(onClose) { Text(closeLabel) }
                 }
             }
         }
@@ -172,7 +176,7 @@ private fun PreviousAttemptPage(
     val content = loaded
     // Long typed answers stay readable and selectable, rather than shrinking into a thumbnail.
     val response = content?.let { MistakeTypedResponse.find(it, reviewId) }
-    if (response != null) Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    if (response != null) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text("Typed response", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
             SelectionContainer { RichText(response.text, style = MaterialTheme.typography.bodyLarge) }
@@ -183,7 +187,7 @@ private fun PreviousAttemptPage(
             horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             if (loadFailed) {
                 Text("Could not load this attempt.", Modifier.weight(1f))
-                TextButton({ retryLoad++ }, shapes = ButtonDefaults.shapes()) { Text("Retry") }
+                TextButton({ retryLoad++ }) { Text("Retry") }
             } else {
                 LoadingIndicator(Modifier.size(20.dp))
                 Text("Loading your response…")
@@ -209,7 +213,7 @@ private fun PreviousAttemptPage(
                 failed = bitmap == null
             } catch (_: Exception) { failed = true }
         }
-        Surface(shape = FolioShapes.large, tonalElevation = 1.dp) {
+        Surface(shape = FolioShapes.shape, tonalElevation = 1.dp) {
             Column {
                 Box(
                     Modifier.fillMaxWidth().background(androidx.compose.ui.graphics.Color.White),
@@ -220,14 +224,14 @@ private fun PreviousAttemptPage(
                         image != null -> Image(
                             image.asImageBitmap(),
                             "Previous working, page ${pageIndex + 1} (tap to enlarge)",
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = FolioShapes.largeRadius, topEnd = FolioShapes.largeRadius))
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(topStart = FolioShapes.radius, topEnd = FolioShapes.radius))
                                 .clickable(onClickLabel = "Enlarge page ${pageIndex + 1}") { onEnlarge() },
                             contentScale = ContentScale.FillWidth,
                         )
                         failed -> Row(
                             Modifier.fillMaxWidth().padding(FolioSpacing.dp16),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10),
+                            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12),
                         ) {
                             Icon(FolioIcons.BrokenImage, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Column(Modifier.weight(1f)) {
@@ -242,7 +246,7 @@ private fun PreviousAttemptPage(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            TextButton({ retry++ }, shapes = ButtonDefaults.shapes()) { Text("Retry") }
+                            TextButton({ retry++ }) { Text("Retry") }
                         }
                         else -> Row(
                             Modifier.fillMaxWidth().padding(FolioSpacing.dp24),
@@ -250,13 +254,13 @@ private fun PreviousAttemptPage(
                             horizontalArrangement = Arrangement.Center,
                         ) {
                             LoadingIndicator(Modifier.size(20.dp))
-                            Spacer(Modifier.width(FolioSpacing.dp10))
+                            Spacer(Modifier.width(FolioSpacing.dp12))
                             Text("Loading page ${pageIndex + 1}…", style = MaterialTheme.typography.bodyMedium)
                         }
                     }
                 }
                 Row(
-                    Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp6),
+                    Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
@@ -265,7 +269,7 @@ private fun PreviousAttemptPage(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    if (bitmap != null) TextButton(onEnlarge, shapes = ButtonDefaults.shapes()) {
+                    if (bitmap != null) TextButton(onEnlarge) {
                         Icon(FolioIcons.ZoomIn, null, Modifier.size(16.dp))
                         Spacer(Modifier.width(FolioSpacing.dp4))
                         Text("Zoom")
@@ -294,7 +298,7 @@ private fun PreviousPageViewer(
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClose, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Close enlarged page") }
+                    IconButton(onClose) { Icon(FolioIcons.Close, "Close enlarged page") }
                     Column(Modifier.weight(1f)) {
                         Text(
                             "Page ${index + 1} of ${pages.size}",
@@ -308,7 +312,7 @@ private fun PreviousPageViewer(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    TextButton({ resetView() }, shapes = ButtonDefaults.shapes()) { Text("Reset") }
+                    TextButton({ resetView() }) { Text("Reset") }
                 }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val density = LocalDensity.current
@@ -364,7 +368,7 @@ private fun PreviousPageViewer(
                             }
                         }
                         else -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                                 LoadingIndicator(Modifier.size(20.dp))
                                 Text("Loading page ${index + 1}…")
                             }
@@ -379,21 +383,17 @@ private fun PreviousPageViewer(
                     IconButton(
                         { if (index > 0) index-- },
                         enabled = index > 0,
-                        shapes = IconButtonDefaults.shapes(),
                     ) { Icon(FolioIcons.Back, "Previous page") }
                     TextButton(
                         { zoom = (zoom - .5f).coerceAtLeast(1f); if (zoom == 1f) offset = Offset.Zero },
-                        shapes = ButtonDefaults.shapes(),
                     ) { Text("−") }
                     Text("${(zoom * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = FolioSpacing.dp4))
                     TextButton(
                         { zoom = (zoom + .5f).coerceAtMost(5f) },
-                        shapes = ButtonDefaults.shapes(),
                     ) { Text("+") }
                     IconButton(
                         { if (index < pages.lastIndex) index++ },
                         enabled = index < pages.lastIndex,
-                        shapes = IconButtonDefaults.shapes(),
                     ) { Icon(FolioIcons.Forward, "Next page") }
                 }
             }

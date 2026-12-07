@@ -1,5 +1,6 @@
 package com.folio.notes.vcaa
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import android.graphics.Bitmap
 import android.graphics.Color
@@ -21,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.folio.notes.model.Notebook
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -87,7 +89,7 @@ internal fun VcaaPreview(exam: VcaaExam, owned: Notebook?, canImport: Boolean, o
         if (owned != null) TextButton({ onDismiss(); onOpen() }) { Text("Open") }
         else FilledTonalButton({ onDismiss(); onImport() }, enabled = canImport) {
             Icon(FolioIcons.Download, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(FolioSpacing.dp6))
+            Spacer(Modifier.width(FolioSpacing.dp8))
             Text("Import")
         }
     }) {

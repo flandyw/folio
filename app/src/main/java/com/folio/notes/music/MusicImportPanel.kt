@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.music
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import android.graphics.Bitmap
 import androidx.compose.foundation.BorderStroke
@@ -11,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +30,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.editor.toolbar.EditorGlassSurface
 import com.folio.notes.input.guardUiTouches
@@ -76,14 +78,14 @@ import kotlinx.coroutines.withContext
                         Text(source.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
-                    IconButton({ model.dismissReview(source.id) }, enabled = !busy, shapes = IconButtonDefaults.shapes()) {
+                    IconButton({ model.dismissReview(source.id) }, enabled = !busy) {
                         Icon(FolioIcons.Close, if (review.existing) "Cancel" else "Skip this PDF")
                     }
                 }
                 FolioExpand(busy) { LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24)) }
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val previewContent: @Composable (Modifier) -> Unit = { modifier ->
-                        Surface(modifier.padding(FolioSpacing.dp12), shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Surface(modifier.padding(FolioSpacing.dp12), shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                             Column(Modifier.padding(FolioSpacing.dp12), horizontalAlignment = Alignment.CenterHorizontally,
                                 verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 MusicPage(model.store.pdf(source.id), previewPage, source.pages, model.pageCache,
@@ -123,7 +125,7 @@ import kotlinx.coroutines.withContext
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                                 val activePages = parsed.getOrNull(activePart)?.getOrNull().orEmpty()
-                                LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6),
+                                LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
                                     contentPadding = PaddingValues(horizontal = FolioSpacing.dp4)) {
                                     items((0 until source.pages).toList(), key = { it }) { index ->
                                         FilmstripTile(index = index, file = model.store.pdf(source.id), cache = model.pageCache,
@@ -141,17 +143,17 @@ import kotlinx.coroutines.withContext
                         }
                     }
                     val choices: @Composable (Modifier) -> Unit = { modifier ->
-                        LazyColumn(modifier, state = listState, contentPadding = PaddingValues(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                        LazyColumn(modifier, state = listState, contentPadding = PaddingValues(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         Text("Only keep the parts you play", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                                         if (instruments.size > 1) {
                                             val all = checked.all { it }
-                                            TextButton({ checked = checked.map { !all } }, enabled = !busy, shapes = ButtonDefaults.shapes()) { Text(if (all) "Clear" else "Select all") }
+                                            TextButton({ checked = checked.map { !all } }, enabled = !busy) { Text(if (all) "Clear" else "Select all") }
                                         }
                                     }
-                                    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                                         Row(Modifier.padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                                             Icon(FolioIcons.Sparkle, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
                                             Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
@@ -166,11 +168,11 @@ import kotlinx.coroutines.withContext
                             }
                             items(instruments.indices.toList(), key = { it }) { index ->
                                 val on = checked[index]
-                                Surface(shape = FolioShapes.extraLarge,
+                                Surface(shape = FolioShapes.shape,
                                     color = if (on) MaterialTheme.colorScheme.surfaceContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                                     border = if (on) BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .5f)) else null) {
                                     Column(Modifier.padding(start = FolioSpacing.dp4, end = FolioSpacing.dp12, top = FolioSpacing.dp4, bottom = FolioSpacing.dp12),
-                                        verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                                        verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                         // The header (checkbox, name and pages) toggles the part; Show stays its own action.
                                         Row(verticalAlignment = Alignment.CenterVertically) {
                                             Row(Modifier.weight(1f).heightIn(min = 48.dp)
@@ -185,7 +187,7 @@ import kotlinx.coroutines.withContext
                                             }
                                             TextButton({
                                                 if (!busy && parsed[index].isSuccess) { activePart = index; parsed[index].getOrNull()?.firstOrNull()?.let(::preview) }
-                                            }, enabled = !busy && parsed[index].isSuccess, shapes = ButtonDefaults.shapes()) {
+                                            }, enabled = !busy && parsed[index].isSuccess) {
                                                 Icon(FolioIcons.Visible, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Show")
                                             }
                                         }
@@ -231,10 +233,10 @@ import kotlinx.coroutines.withContext
                                     TextButton({
                                         instruments = instruments + ""; titles = titles + source.title; ranges = ranges + ""; checked = checked + true
                                         activePart = instruments.lastIndex
-                                    }, enabled = !busy, shapes = ButtonDefaults.shapes()) {
+                                    }, enabled = !busy) {
                                         Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add a custom part")
                                     }
-                                    if (!review.existing) TextButton({ model.keepWhole(source.id) }, enabled = !busy, shapes = ButtonDefaults.shapes()) {
+                                    if (!review.existing) TextButton({ model.keepWhole(source.id) }, enabled = !busy) {
                                         Icon(FolioIcons.Paper, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Keep the complete PDF instead")
                                     }
                                     // Several ticked parts as one: page sets are unioned, never guessed at.
@@ -248,7 +250,7 @@ import kotlinx.coroutines.withContext
                                             checked = kept.map { false } + true
                                             activePart = instruments.lastIndex
                                         }
-                                    }, enabled = !busy && mergeable, shapes = ButtonDefaults.shapes()) {
+                                    }, enabled = !busy && mergeable) {
                                         Icon(FolioIcons.Merge, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Merge selected parts")
                                     }
                                 }
@@ -266,9 +268,9 @@ import kotlinx.coroutines.withContext
                         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         Text(if (selected.isEmpty()) "Tick the parts you play" else "${selected.size} ${if (selected.size == 1) "part" else "parts"} selected",
                             Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        TextButton({ model.dismissReview(source.id) }, enabled = !busy, shapes = ButtonDefaults.shapes()) { Text(if (review.existing) "Cancel" else "Skip PDF") }
+                        TextButton({ model.dismissReview(source.id) }, enabled = !busy) { Text(if (review.existing) "Cancel" else "Skip PDF") }
                         Button({ model.extractParts(source.id, selected.map { MusicPartRequest(titles[it], instruments[it], parsed[it].getOrThrow()) }) },
-                            enabled = valid && !busy, shapes = ButtonDefaults.shapes()) {
+                            enabled = valid && !busy) {
                             Text(if (busy) "Preparing parts…" else if (selected.size > 1) "Add ${selected.size} parts" else "Add part")
                         }
                     }
@@ -289,7 +291,7 @@ import kotlinx.coroutines.withContext
         value = withContext(Dispatchers.IO) { runCatching { cache.render(file, index, widthPx) }.getOrNull() }
     }
     val image = remember(bitmap) { bitmap?.asImageBitmap() }
-    Surface(onClick = onClick, enabled = enabled, shape = FolioShapes.medium,
+    Surface(onClick = onClick, enabled = enabled, shape = FolioShapes.shape,
         color = if (included) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLowest,
         border = BorderStroke(if (previewed) 2.dp else 1.dp, if (previewed) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.size(52.dp, 68.dp).semantics {
@@ -299,7 +301,7 @@ import kotlinx.coroutines.withContext
         // The tile itself announces the page; its picture and number badge would only repeat it.
         Box(Modifier.clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
             if (image != null) Image(image, null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .85f),
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .85f),
                 modifier = Modifier.align(Alignment.BottomEnd).padding(FolioSpacing.dp2)) {
                 Text("${index + 1}", Modifier.padding(horizontal = FolioSpacing.dp4), style = MaterialTheme.typography.labelSmall)
             }

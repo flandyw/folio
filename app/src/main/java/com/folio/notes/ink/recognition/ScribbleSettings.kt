@@ -18,6 +18,8 @@ import com.folio.notes.app.AppPrefs
 import com.folio.notes.editor.toolbar.EditorQuickPrefs
 import com.folio.notes.ink.InkView
 import com.folio.notes.input.LocalStylusActivity
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.InkPoint
 import com.folio.notes.model.NotePage
@@ -88,8 +90,8 @@ import kotlin.math.roundToInt
             }, enabled = enabled, modifier = Modifier.semanticsLabel("Hold to erase"))
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            TextButton({ setSensitivity(ScribbleSensitivity.DEFAULT) }, shapes = ButtonDefaults.shapes()) { Text("Reset sensitivity") }
-            TextButton({ showPractice = !showPractice }, shapes = ButtonDefaults.shapes()) { Text(if (showPractice) "Hide test area" else "Test scribble to erase") }
+            TextButton({ setSensitivity(ScribbleSensitivity.DEFAULT) }) { Text("Reset sensitivity") }
+            TextButton({ showPractice = !showPractice }) { Text(if (showPractice) "Hide test area" else "Test scribble to erase") }
         }
         if (showPractice) ScribblePractice(enabled, sensitivity, hold, holdMs)
     }
@@ -118,7 +120,7 @@ private fun scribblePracticePage() = NotePage(
                 inkWidth = 2.2f; inkColor = 0xFF303431.toInt()
                 contentDescription = "Scribble erase test area"
             } },
-            modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(FolioShapes.medium),
+            modifier = Modifier.fillMaxWidth().aspectRatio(2f).clip(FolioShapes.shape),
             update = { view ->
                 view.inputStylusActivity = inputStylusActivity
                 if (view.page !== page) view.bind(page, null)
@@ -143,13 +145,11 @@ private fun scribblePracticePage() = NotePage(
             OutlinedButton({
                 page = scribblePracticePage()
                 feedback = "Sample ink restored. Try again with your current sensitivity."
-            },
-                shapes = ButtonDefaults.shapes()) { Text("Reset test area") }
+            }) { Text("Reset test area") }
             TextButton({
                 page = page.copy(strokes = emptyList(), revision = page.revision + 1)
                 feedback = "Write something, then try scrubbing it out."
-            },
-                shapes = ButtonDefaults.shapes()) { Text("Clear") }
+            }) { Text("Clear") }
         }
     }
 }

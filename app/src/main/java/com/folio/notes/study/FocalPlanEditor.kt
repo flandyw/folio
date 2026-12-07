@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.study
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import android.app.DatePickerDialog
 import android.app.TimePickerDialog
@@ -23,6 +24,9 @@ import com.folio.notes.input.guardUiTouches
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import java.text.DateFormat
 import java.util.Calendar
 import java.util.Date
@@ -94,7 +98,7 @@ internal fun FocalPlanEditor(entry: FocalStudyEntry, subjects: List<FocalSubject
         canDismiss = { if (dirty) { confirmClose = true; false } else true }) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(FolioSpacing.dp24),
             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            if (stale) Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.errorContainer,
+            if (stale) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.errorContainer,
                 contentColor = MaterialTheme.colorScheme.onErrorContainer) {
                 Text("This plan was changed on another device while open here. Close and reopen it to edit the latest version.",
                     Modifier.padding(FolioSpacing.dp12), style = MaterialTheme.typography.bodySmall)
@@ -123,8 +127,8 @@ internal fun FocalPlanEditor(entry: FocalStudyEntry, subjects: List<FocalSubject
             slots.forEachIndexed { index, slot ->
                 val problem = problems[index]
                 val length = (requireNotNull(slot.endAt) - slot.startAt) / 60_000L
-                Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("Block ${index + 1}" + if (length > 0) " · ${formatStudyMinutes(length)}" else "",
                                 Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
@@ -172,7 +176,7 @@ internal fun FocalPlanEditor(entry: FocalStudyEntry, subjects: List<FocalSubject
             if (problems.isNotEmpty()) Text("Fix the highlighted ${if (problems.size == 1) "block" else "blocks"} to save.",
                 color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             Button(::save, enabled = problems.isEmpty() && !stale,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shapes = ButtonDefaults.shapes()) { Text("Save plan") }
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) { Text("Save plan") }
             if (onDelete != null || onDuplicate != null) FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 onDuplicate?.let { TextButton(it) { Text("Duplicate") } }
                 onDelete?.let { TextButton({ confirmDelete = true },

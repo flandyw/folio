@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.FolioShapes
 import kotlin.math.roundToInt
 
 /** Passive M3 tooltip with the Expressive pill shape, measured in screen dp rather than page units. */
@@ -22,7 +23,7 @@ import kotlin.math.roundToInt
             TooltipBox(
                 positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
                 tooltip = {
-                    PlainTooltip(shape = MaterialTheme.shapes.extraLarge) {
+                    PlainTooltip(shape = FolioShapes.shape) {
                         Text(measurement.label, style = MaterialTheme.typography.labelMedium,
                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
                     }

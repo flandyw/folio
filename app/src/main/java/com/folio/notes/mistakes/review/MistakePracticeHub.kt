@@ -30,6 +30,9 @@ import com.folio.notes.mistakes.TodayActions
 import com.folio.notes.mistakes.TodayContent
 import com.folio.notes.mistakes.isoTime
 import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import java.time.format.DateTimeFormatter
 import kotlin.math.cos
 import kotlin.math.exp
@@ -94,24 +97,24 @@ private const val CONFETTI_MS = 1700
     val active = content.mistakes.filterNot { it.suspended }.filter { content.focus.isBlank() || (it.subjectFor(content.contexts[it.attemptId]?.subject) ?: MistakeToday.UNSORTED) == content.focus }
     val slot = MistakePracticeProgress.nextWindow(settings, content.now)
     var collection by remember { mutableStateOf(false) }
-    OutlinedCard(shape = FolioShapes.panel, modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    OutlinedCard(shape = FolioShapes.shape, modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
                     Text("YOUR PRACTICE", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Level ${progress.level} · ${progress.xp} XP", style = MaterialTheme.typography.titleLarge)
                 }
                 Box(Modifier.size(10.dp).background(color, CircleShape))
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(FolioSpacing.dp8))
                 Text(finish.label, style = MaterialTheme.typography.labelMedium)
             }
             LinearProgressIndicator(progress = { progress.xp % 100 / 100f }, color = color, modifier = Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = "${100 - progress.xp % 100} XP to the next level" })
             Text("10 XP per different card each day, whatever your rating. Each daily mission earns 20 extra. ${progress.established} cards established through spaced recall.", style = MaterialTheme.typography.bodySmall)
             progress.quests.forEach { quest ->
                 val cards = MistakePracticeProgress.missionCards(active, quest.id, content.now)
-                OutlinedCard(onClick = { actions.onMission(cards.take(maxOf(1, quest.target - quest.done)), false) }, enabled = !content.working && cards.isNotEmpty() && quest.done < quest.target, shape = FolioShapes.large) {
-                    Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                OutlinedCard(onClick = { actions.onMission(cards.take(maxOf(1, quest.target - quest.done)), false) }, enabled = !content.working && cards.isNotEmpty() && quest.done < quest.target, shape = FolioShapes.shape) {
+                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             if (quest.done >= quest.target) Icon(FolioIcons.CheckCircle, null, Modifier.size(18.dp), tint = color)
                             Text("${quest.label} · ${if (quest.done >= quest.target) "Complete" else "${quest.done}/${quest.target}"}", style = MaterialTheme.typography.titleSmall)
                         }
@@ -130,14 +133,14 @@ private const val CONFETTI_MS = 1700
             OutlinedButton({
                 val completed = content.mistakes.filter { m -> m.reviewHistory.any { it.challengeWeek == progress.week } }.map { it.id }.toSet()
                 actions.onMission(progress.challenge.filterNot { it.id in completed }, true)
-            }, enabled = !content.working && progress.challenge.isNotEmpty() && !progress.weeklyComplete, shapes = ButtonDefaults.shapes()) {
+            }, enabled = !content.working && progress.challenge.isNotEmpty() && !progress.weeklyComplete) {
                 Icon(if (progress.weeklyComplete) FolioIcons.Trophy else FolioIcons.Play, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(FolioSpacing.dp8))
                 Text(if (progress.weeklyComplete) "Completed" else "Take the challenge")
             }
             HorizontalDivider()
             Text(slot?.let { "${if (it.toInstant().toEpochMilli() <= content.now) "Practice window open" else "Next practice"} · ${it.format(DateTimeFormatter.ofPattern("EEE HH:mm"))}" } ?: "Practice whenever it suits you", style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 TextButton(actions.onRoutine, enabled = !content.working) { Text("Edit routine & effects") }
                 if (slot != null) TextButton({
                     val tomorrow = slot.toLocalDate().plusDays(1).atStartOfDay(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli()
@@ -148,7 +151,7 @@ private const val CONFETTI_MS = 1700
             TextButton({ collection = !collection }) { Text(if (collection) "Hide finish collection" else "Finish collection") }
             if (collection) {
                 Text("Earned finishes colour your progress and celebrations. Your collection stays earned when you take a day off.", style = MaterialTheme.typography.bodySmall)
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     MistakePracticeProgress.finishes.forEach { value ->
                         FilterChip(selected = finish.id == value.id, onClick = { actions.onPreferences(settings.copy(practiceFinish = value.id)) }, enabled = progress.xp >= value.xp && !content.working,
                             label = { Text(if (progress.xp < value.xp) "${value.label} · ${value.xp} XP" else value.label) }, leadingIcon = { Box(Modifier.size(8.dp).background(Color(value.color), CircleShape)) })

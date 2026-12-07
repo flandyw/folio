@@ -18,6 +18,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.delay
 import java.text.NumberFormat
 
@@ -78,7 +79,7 @@ import java.text.NumberFormat
 
 @Composable internal fun ChatGptUsageContent(summary: ChatGptUsageSummary?, provider: AiProvider) {
     val numbers = remember { NumberFormat.getIntegerInstance() }
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text("${provider.label} usage", style = MaterialTheme.typography.titleMedium)
             if (summary != null) {

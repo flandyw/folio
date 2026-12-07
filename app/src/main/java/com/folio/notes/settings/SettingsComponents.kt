@@ -30,6 +30,7 @@ import com.folio.notes.input.rememberLongPressGuard
 import com.folio.notes.ui.FolioButtonGroup
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 
 // Building blocks for the settings screens. A page is a stack of SettingsGroups; a group is one
 // rounded surface of rows (switch, slider, choice, link). Rows never draw their own container, so
@@ -77,7 +78,7 @@ internal inline fun SharedPreferences.write(block: SharedPreferences.Editor.() -
                 style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
             )
         }
-        Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
             Column(Modifier.padding(vertical = FolioSpacing.dp4), content = content)
         }
         if (footer != null) {

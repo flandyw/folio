@@ -2,6 +2,8 @@
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes.review
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -23,6 +25,9 @@ import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
@@ -131,15 +136,15 @@ private fun HandwritingStorageCard(
         else notes.count { isPracticeNotebookEmpty(it) }
     val totalPages = notes.sumOf { it.pages.size }
 
-    ElevatedCard(shape = FolioShapes.extraLarge) {
-        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+    ElevatedCard(shape = FolioShapes.shape) {
+        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text("Your working, kept.", style = MaterialTheme.typography.headlineMedium)
             Text(
                 "Every practice response saved on this device, including unfinished reviews and pages from previous accounts. Untouched pages are never saved; empty ones are removed automatically.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 if (measuring) LoadingIndicator(Modifier.size(18.dp))
                 else Icon(FolioIcons.Storage, null, tint = MaterialTheme.colorScheme.primary)
                 Text(
@@ -155,20 +160,18 @@ private fun HandwritingStorageCard(
                         onClick = { confirmEmpty = true },
                         enabled = !working && !measuring && displayEmpty > 0,
                         modifier = Modifier.weight(1f),
-                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(FolioIcons.DeleteSweep, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(FolioSpacing.dp6))
+                        Spacer(Modifier.width(FolioSpacing.dp8))
                         Text(if (displayEmpty > 0) "Delete empty ($displayEmpty)" else "No empty pages")
                     }
                     OutlinedButton(
                         onClick = { confirmAll = true },
                         enabled = !working,
                         modifier = Modifier.weight(1f),
-                        shapes = ButtonDefaults.shapes(),
                     ) {
                         Icon(FolioIcons.DeleteForever, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(FolioSpacing.dp6))
+                        Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("Trash all")
                     }
                 }
@@ -181,7 +184,7 @@ private fun HandwritingStorageCard(
             icon = { Icon(FolioIcons.DeleteSweep, null) },
             title = { Text("Delete empty practice pages?") },
             text = { Text("$displayEmpty notebook${if (displayEmpty == 1) "" else "s"} with no working will be removed. Pages with writing or typed answers are kept.") },
-            dismissButton = { TextButton({ confirmEmpty = false }, enabled = !working, shapes = ButtonDefaults.shapes()) { Text("Keep") } },
+            dismissButton = { TextButton({ confirmEmpty = false }, enabled = !working) { Text("Keep") } },
             confirmButton = {
                 Button(
                     onClick = {
@@ -203,7 +206,6 @@ private fun HandwritingStorageCard(
                         }
                     },
                     enabled = !working,
-                    shapes = ButtonDefaults.shapes(),
                 ) { Text(if (working) "Deleting…" else "Delete empty") }
             },
         )
@@ -214,7 +216,7 @@ private fun HandwritingStorageCard(
             icon = { Icon(FolioIcons.DeleteForever, null) },
             title = { Text("Move all practice pages to Trash?") },
             text = { Text("All ${notes.size} practice notebooks (${formatPracticeBytes(totalBytes)}) will move to Trash. Restore them from Library › Trash, or delete them forever there to free device space. Your Focal questions and ratings stay.") },
-            dismissButton = { TextButton({ confirmAll = false }, enabled = !working, shapes = ButtonDefaults.shapes()) { Text("Keep") } },
+            dismissButton = { TextButton({ confirmAll = false }, enabled = !working) { Text("Keep") } },
             confirmButton = {
                 Button(
                     onClick = {
@@ -231,7 +233,6 @@ private fun HandwritingStorageCard(
                         }
                     },
                     enabled = !working,
-                    shapes = ButtonDefaults.shapes(),
                 ) { Text(if (working) "Moving…" else "Move to Trash") }
             },
         )
@@ -282,18 +283,18 @@ private fun HandwritingNotebookRow(
     // Long-pressing the card offers the same open/delete pair as its buttons.
     val hold = rememberLongPressGuard()
     Box {
-    ElevatedCard(shape = FolioShapes.extraLarge, modifier = Modifier.longPressAction(hold) { rowMenu = true }) {
+    ElevatedCard(shape = FolioShapes.shape, modifier = Modifier.longPressAction(hold) { rowMenu = true }) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                Surface(shape = FolioShapes.medium, color = MaterialTheme.colorScheme.secondaryContainer) {
-                    Icon(FolioIcons.Book, null, Modifier.padding(FolioSpacing.dp10), tint = MaterialTheme.colorScheme.onSecondaryContainer)
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    Icon(FolioIcons.Book, null, Modifier.padding(FolioSpacing.dp12), tint = MaterialTheme.colorScheme.onSecondaryContainer)
                 }
                 Column(Modifier.weight(1f)) {
                     Text(note.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     if (question != null) Text(question, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     else if (attempt != null) Text("Question removed from Focal · response kept", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(hold.click { moveToTrash() }, enabled = !working, shapes = IconButtonDefaults.shapes()) {
+                IconButton(hold.click { moveToTrash() }, enabled = !working) {
                     Icon(FolioIcons.Delete, "Delete ${note.title}")
                 }
             }
@@ -310,9 +311,9 @@ private fun HandwritingNotebookRow(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                FilledTonalButton(hold.click { onOpenNotebook(note.id) }, enabled = !working, shapes = ButtonDefaults.shapes()) {
+                FilledTonalButton(hold.click { onOpenNotebook(note.id) }, enabled = !working) {
                     Icon(FolioIcons.Forward, null, Modifier.size(18.dp))
-                    Spacer(Modifier.width(FolioSpacing.dp6))
+                    Spacer(Modifier.width(FolioSpacing.dp8))
                     Text("Open")
                 }
             }

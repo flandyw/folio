@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.library
 
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 
 import com.folio.notes.ui.FolioIcons
@@ -89,17 +91,17 @@ internal fun Modifier.notebookRangeSelect(enabled: Boolean, grid: LazyGridState,
     LaunchedEffect(note.id, page?.id, page?.revision) { page?.let { preview = thumbnails.thumbnail(note.id, it, widthPx) } }
     val image = remember(preview) { preview?.asImageBitmap() }
     val progress = if (note.pages.isEmpty()) 0f else (index + 1f) / note.pages.size
-    Surface({ onOpen(note.id) }, modifier, shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(72.dp).height(96.dp).clip(FolioShapes.small).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.small), contentAlignment = Alignment.Center) {
+    Surface({ onOpen(note.id) }, modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
+        Row(Modifier.padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.width(72.dp).height(96.dp).clip(FolioShapes.shape).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.shape), contentAlignment = Alignment.Center) {
                 if (image != null) Image(image, "Preview of page ${index + 1} of ${note.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Icon(FolioIcons.Book, null)
             }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                 Text("Continue", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 Text(note.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text("Page ${index + 1} of ${note.pages.size} · ${libraryLastEditedLabel(note.updated)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(top = 4.dp))
+                LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(top = FolioSpacing.dp4))
             }
         }
     }
@@ -112,7 +114,7 @@ internal fun Modifier.notebookRangeSelect(enabled: Boolean, grid: LazyGridState,
     fun save(values: List<JSONObject>) { prefs.write { putString(AppPrefs.UX_SAVED_VIEWS, JSONArray(values).toString()) } }
     val values = (0 until entries.length()).mapNotNull { entries.optJSONObject(it) }
     // Saved views are niche: saving lives in the sort menu; only existing views take a row.
-    if (values.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    if (values.isNotEmpty()) Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
         values.forEach { item ->
             InputChip(false, { onRestore(item) }, { Text(item.optString("name", "Saved view")) }, trailingIcon = {
                 TextButton({ save(values.filterNot { it === item }) }) { Text("×", Modifier.semanticsLabel("Delete saved view ${item.optString("name")}")) }

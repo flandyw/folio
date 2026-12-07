@@ -314,7 +314,7 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
         portal.value?.let { content ->
             Column(Modifier.align(Alignment.TopCenter).zIndex(11f).fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                 CompositionLocalProvider(content.locals) { content.bar(); content.overlay() }
             }
         }
@@ -346,17 +346,17 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
             else -> if (isStart) FolioIcons.Back else FolioIcons.Forward
         }
         Box(modifier.fillMaxSize().padding(FolioSpacing.dp12)
-            .background(tint, FolioShapes.large)
+            .background(tint, FolioShapes.shape)
             .drawBehind {
-                drawRoundRect(edge, cornerRadius = androidx.compose.ui.geometry.CornerRadius(16.dp.toPx()),
+                drawRoundRect(edge, cornerRadius = androidx.compose.ui.geometry.CornerRadius(FolioShapes.radius.toPx()),
                     style = androidx.compose.ui.graphics.drawscope.Stroke(width = (if (target) 2.5f else 1.5f).dp.toPx(),
                         pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(12.dp.toPx(), 8.dp.toPx()))))
             }, contentAlignment = Alignment.Center) {
-            Surface(shape = FolioShapes.large,
+            Surface(shape = FolioShapes.shape,
                 color = if (target) colors.primaryContainer else colors.surfaceContainerHigh.copy(alpha = .9f),
                 contentColor = if (target) colors.onPrimaryContainer else colors.onSurfaceVariant,
                 shadowElevation = if (target) 4.dp else 0.dp) {
-                Row(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp10),
+                Row(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Icon(icon, null, Modifier.size(18.dp))
                     Column {
@@ -387,15 +387,15 @@ private val PaneInkTools = setOf(Tool.PEN, Tool.HIGHLIGHTER, Tool.ERASER, Tool.L
             .onSizeChanged { size = it }
             .offset { IntOffset((drag.window.x - rootInWindow.x - size.width / 2).roundToInt(), (drag.window.y - rootInWindow.y - size.height / 2).roundToInt()) }
             .widthIn(max = 260.dp),
-        shape = FolioShapes.large,
+        shape = FolioShapes.shape,
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         shadowElevation = 12.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = .6f)),
     ) {
-        Row(Modifier.padding(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+        Row(Modifier.padding(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             val ratio = page?.let { (it.width / it.height).coerceIn(.4f, 2f) } ?: .7f
-            Box(Modifier.width(44.dp).aspectRatio(ratio).clip(FolioShapes.small).background(androidx.compose.ui.graphics.Color.White)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.small)) {
+            Box(Modifier.width(44.dp).aspectRatio(ratio).clip(FolioShapes.shape).background(androidx.compose.ui.graphics.Color.White)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.shape)) {
                 preview?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = androidx.compose.ui.layout.ContentScale.FillBounds) }
             }
             Column(Modifier.weight(1f, fill = false)) {
@@ -468,8 +468,8 @@ private enum class SplitSlot { EDITOR, HANDLE, OTHER }
 /** Covers a pane the divider has been pulled over, so letting go is not a surprise. */
 @Composable private fun BoxScope.ReleaseToClose() {
     Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.scrim.copy(alpha = .45f)), contentAlignment = Alignment.Center) {
-        Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.inverseSurface) {
-            Row(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp10),
+        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.inverseSurface) {
+            Row(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Icon(FolioIcons.Close, null, Modifier.size(18.dp))
                 Text("Release to close", style = MaterialTheme.typography.labelLarge)

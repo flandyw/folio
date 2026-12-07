@@ -53,7 +53,7 @@ import com.folio.notes.ui.FolioShapes
         },
         horizontalArrangement = Arrangement.spacedBy(insets.gap)) {
         for (index in stage.start until end) key(note.pages[index].id) {
-            Box(Modifier.weight(1f).fillMaxHeight().clip(FolioShapes.medium)) { sheet(note.pages[index], index) }
+            Box(Modifier.weight(1f).fillMaxHeight().clip(FolioShapes.shape)) { sheet(note.pages[index], index) }
         }
     }
 }

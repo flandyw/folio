@@ -1,7 +1,6 @@
 package com.folio.notes.editor.toolbar
 
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -15,6 +14,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 
 /** What a running clock in the toolbar is doing, which picks its icon tint. */
@@ -47,12 +47,12 @@ internal enum class SessionTone { RUNNING, PAUSED, ALERT }
     Surface(
         onClick = onClick,
         modifier = modifier.height(DockButtonHeight).semantics { contentDescription = description },
-        shape = CircleShape,
+        shape = FolioShapes.shape,
         color = colors.surfaceContainerHighest,
         contentColor = if (tone == SessionTone.RUNNING) colors.onSurface else colors.onSurfaceVariant
     ) {
-        Row(Modifier.padding(start = FolioSpacing.dp10, end = FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+        Row(Modifier.padding(start = FolioSpacing.dp12, end = FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Icon(icon, null, Modifier.size(DockIconSize), tint = iconTint)
             Text(value, Modifier.widthIn(min = minWidth), style = style, maxLines = 1, softWrap = false,
                 color = if (tone == SessionTone.ALERT) colors.error else androidx.compose.ui.graphics.Color.Unspecified)

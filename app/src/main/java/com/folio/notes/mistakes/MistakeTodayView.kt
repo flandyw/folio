@@ -4,6 +4,10 @@
 package com.folio.notes.mistakes
 
 import androidx.compose.foundation.selection.toggleable
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
+import com.folio.notes.ui.FilledTonalIconButton
+import com.folio.notes.ui.FolioButtonShapes
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -20,7 +24,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
@@ -54,6 +57,8 @@ import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -238,9 +243,9 @@ private fun QueueHeading(title: String, count: Int, icon: ImageVector, urgent: B
         Icon(icon, null, Modifier.size(20.dp), tint = if (urgent) scheme.error else scheme.primary)
         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium,
             color = if (urgent) scheme.error else scheme.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Surface(shape = CircleShape, color = if (urgent) scheme.errorContainer else scheme.secondaryContainer,
+        Surface(shape = FolioShapes.shape, color = if (urgent) scheme.errorContainer else scheme.secondaryContainer,
             contentColor = if (urgent) scheme.onErrorContainer else scheme.onSecondaryContainer) {
-            Text("$count", Modifier.padding(horizontal = FolioSpacing.dp10, vertical = FolioSpacing.dp2),
+            Text("$count", Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp2),
                 style = MaterialTheme.typography.labelLarge)
         }
     }
@@ -275,7 +280,7 @@ private fun TodayQueueCard(
     Box {
         Card(
             onClick = hold.click(onOpen),
-            shape = FolioShapes.extraLarge,
+            shape = FolioShapes.shape,
             colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow),
             modifier = Modifier.fillMaxWidth().longPressAction(hold) { menu = true },
         ) {
@@ -300,7 +305,7 @@ private fun TodayQueueCard(
                         color = if (kind == QueueKind.OVERDUE) scheme.error else scheme.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                FilledTonalIconButton(hold.click(onPractice), enabled = !working, shapes = IconButtonDefaults.shapes()) {
+                FilledTonalIconButton(hold.click(onPractice), enabled = !working) {
                     Icon(if (resume) FolioIcons.Pen else FolioIcons.Play,
                         if (resume) "Continue this question" else "Practise this question")
                 }
@@ -336,7 +341,7 @@ private fun QueueEmpty(content: TodayContent, onBrowse: () -> Unit) {
             else "Questions return here when their next review is due.",
             style = MaterialTheme.typography.bodyLarge, color = scheme.onSurfaceVariant, textAlign = TextAlign.Center,
         )
-        if (content.totalCards > 0) TextButton(onBrowse, shapes = ButtonDefaults.shapes()) {
+        if (content.totalCards > 0) TextButton(onBrowse) {
             Text("Browse the library"); Spacer(Modifier.width(FolioSpacing.dp8))
             Icon(FolioIcons.Forward, null, Modifier.size(18.dp))
         }
@@ -348,9 +353,9 @@ private fun QueueEmpty(content: TodayContent, onBrowse: () -> Unit) {
 @Composable
 private fun TodaySessionCard(content: TodayContent, actions: TodayActions, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
-    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
     Box {
-    Surface(Modifier.fillMaxWidth(), shape = FolioShapes.panel, color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+    Surface(Modifier.fillMaxWidth(), shape = FolioShapes.shape, color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
         Column(Modifier.padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = content.recordStudy, role = Role.Switch, onValueChange = actions.onRecordStudy), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -431,7 +436,7 @@ private fun TodaySessionCard(content: TodayContent, actions: TodayActions, modif
                         style = ButtonDefaults.textStyleFor(ButtonDefaults.MediumContainerHeight),
                     )
                 }
-            } else if (content.totalCards > 0) FilledTonalButton(actions.onBrowse, shapes = ButtonDefaults.shapes()) {
+            } else if (content.totalCards > 0) FilledTonalButton(actions.onBrowse) {
                 Text("Browse the library"); Spacer(Modifier.width(FolioSpacing.dp8))
                 Icon(FolioIcons.Forward, null, Modifier.size(18.dp))
             }
@@ -483,7 +488,7 @@ private fun TodayRing(content: TodayContent) {
 @Composable
 private fun SessionDone(completed: Int, tally: String, pending: Int, onDismiss: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = FolioShapes.extraLarge, color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
+    Surface(shape = FolioShapes.shape, color = scheme.tertiaryContainer, contentColor = scheme.onTertiaryContainer) {
         Row(
             Modifier.fillMaxWidth().padding(start = FolioSpacing.dp12, top = FolioSpacing.dp12, bottom = FolioSpacing.dp12, end = FolioSpacing.dp4),
             verticalAlignment = Alignment.CenterVertically,
@@ -501,14 +506,14 @@ private fun SessionDone(completed: Int, tally: String, pending: Int, onDismiss: 
                 )
                 if (tally.isNotEmpty()) Text(tally, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
             }
-            IconButton(onDismiss, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Dismiss") }
+            IconButton(onDismiss) { Icon(FolioIcons.Close, "Dismiss") }
         }
     }
 }
 
 @Composable
 private fun ChoiceSection(label: String, content: @Composable () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = .8f))
         content()
     }
@@ -526,14 +531,10 @@ private fun <T> ConnectedChoice(
                 checked = option == selected,
                 onCheckedChange = { onSelect(option) },
                 modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
-                shapes = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                },
+                shapes = FolioButtonShapes.toggle,
                 contentPadding = PaddingValues(horizontal = FolioSpacing.dp8),
             ) {
-                icon?.let { Icon(it(option), null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp6)) }
+                icon?.let { Icon(it(option), null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)) }
                 Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -554,7 +555,7 @@ private fun TodayStatsRow(stats: TodayStats, total: Int, modifier: Modifier = Mo
 
 @Composable
 private fun StatTile(icon: ImageVector, value: String, label: String, modifier: Modifier = Modifier) {
-    Surface(modifier.semantics(mergeDescendants = true) {}, shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+    Surface(modifier.semantics(mergeDescendants = true) {}, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
             Icon(icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
             Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
@@ -573,14 +574,14 @@ private fun TodayForecast(stats: TodayStats, onOpen: (LocalDate) -> Unit, modifi
     val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
     val total = days.sumOf { it.count }
     val peak = days.maxOf { it.count }.coerceAtLeast(1)
-    Surface(modifier.fillMaxWidth(), shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(modifier.fillMaxWidth(), shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Coming up", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 Text(if (total == 0) "Nothing this week" else "$total this week",
                     style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
             }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 days.forEachIndexed { index, day ->
                     val short = if (index == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
                     val date = day.date.format(dateFormat)
@@ -588,7 +589,7 @@ private fun TodayForecast(stats: TodayStats, onOpen: (LocalDate) -> Unit, modifi
                     val count = day.count
                     val label = "$full: ${countLabel(count, "question")}"
                     val bar = Modifier.weight(1f)
-                    val interaction = if (count == 0) bar else bar.clip(RoundedCornerShape(8.dp)).clickable(
+                    val interaction = if (count == 0) bar else bar.clip(FolioShapes.shape).clickable(
                         role = Role.Button,
                         onClickLabel = "View ${countLabel(count, "question")} due ${if (index == 0) "later today" else "on $date"}",
                     ) { onOpen(day.date) }
@@ -601,7 +602,7 @@ private fun TodayForecast(stats: TodayStats, onOpen: (LocalDate) -> Unit, modifi
                     ) {
                         Text(if (count == 0) "" else "$count", style = MaterialTheme.typography.labelMedium, maxLines = 1)
                         Box(Modifier.fillMaxWidth().height(72.dp), contentAlignment = Alignment.BottomCenter) {
-                            Box(Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(8.dp))
+                            Box(Modifier.fillMaxWidth().height(height).clip(FolioShapes.shape)
                                 .background(when {
                                     count == 0 -> scheme.surfaceContainerHighest
                                     index == 0 -> scheme.tertiary

@@ -1,5 +1,6 @@
 package com.folio.notes.chatgpt
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import android.content.Intent
 import android.net.Uri
@@ -25,6 +26,9 @@ import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 private fun accountStatus(account: ChatGptAccount): String = when {
     account.provider.key -> "API key saved on this device"
@@ -39,7 +43,7 @@ private fun accountStatus(account: ChatGptAccount): String = when {
     val account = state.accounts.firstOrNull { it.client == state.active }
     var menu by remember { mutableStateOf(false) }
     Box {
-        OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), enabled = !state.busy, shape = FolioShapes.large) {
+        OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), enabled = !state.busy, shape = FolioShapes.shape) {
             Icon(FolioIcons.Account, null, Modifier.size(20.dp))
             Column(Modifier.weight(1f).padding(horizontal = FolioSpacing.dp12), horizontalAlignment = Alignment.Start) {
                 Text("AI provider", style = MaterialTheme.typography.labelSmall)
@@ -61,7 +65,7 @@ private fun accountStatus(account: ChatGptAccount): String = when {
 }
 
 @Composable internal fun ChatGptConnectCard(account: ChatGptAccount?, enabled: Boolean, onConnect: () -> Unit, onKey: (() -> Unit)? = null) {
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Icon(FolioIcons.Sparkle, null, Modifier.size(32.dp))
             Text(when {
@@ -103,7 +107,7 @@ private fun accountStatus(account: ChatGptAccount): String = when {
             else -> true
         })
         if (account?.connected != true || !account.plan) ChatGptConnectCard(account, !state.busy, ::connect)
-        else Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+        else Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
             Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Icon(FolioIcons.CheckCircle, null, Modifier.size(32.dp))
                 Text("Ready to review", style = MaterialTheme.typography.titleLarge)
@@ -113,11 +117,11 @@ private fun accountStatus(account: ChatGptAccount): String = when {
         }
         if (state.accounts.isNotEmpty()) {
             Text("Saved providers and accounts", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-            Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.padding(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                     state.accounts.forEachIndexed { index, saved ->
                         val selected = saved.client == state.active
-                        Surface(shape = FolioShapes.large, color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                        Surface(shape = FolioShapes.shape, color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                             modifier = Modifier.fillMaxWidth().selectable(selected, enabled = !state.busy, role = Role.RadioButton, onClick = {
                                 if (!selected) manager.selectAccount(saved.client)
                             })) {
@@ -148,7 +152,7 @@ private fun accountStatus(account: ChatGptAccount): String = when {
         ApiKeyCard(!state.busy, state.error != null, manager::addKey)
         ChatGptUsageContent(state.usage[state.active], account?.provider ?: AiProvider.CHATGPT)
         if (state.result != null) ChatGptNotice(if (state.operation == ChatGptOperation.TEST) FolioIcons.CheckCircle else FolioIcons.Info, state.result)
-        Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow,
+        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
             Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 TextButton({ tools = !tools }, Modifier.fillMaxWidth()) {
@@ -182,7 +186,7 @@ private fun accountStatus(account: ChatGptAccount): String = when {
     val provider = AiProvider.valueOf(providerName)
     // Busy again → idle after a submit: clear on success; a failure keeps the text for correction (its error card is above).
     LaunchedEffect(enabled) { if (enabled && sent) { sent = false; if (!failed) key = "" } }
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text("Use an API key", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
             Text("Choose a provider and save its key once. Switch between saved providers directly from Page review or Reclassify notebooks.",
@@ -194,10 +198,10 @@ private fun accountStatus(account: ChatGptAccount): String = when {
             }
             if (provider.needsAccountId) {
                 OutlinedTextField(accountId, { accountId = it.trim().take(64) }, Modifier.fillMaxWidth(), enabled = enabled,
-                    singleLine = true, shape = FolioShapes.large, label = { Text("Cloudflare account ID") },
+                    singleLine = true, shape = FolioShapes.shape, label = { Text("Cloudflare account ID") },
                     supportingText = { Text("From the Workers AI dashboard. Use an API token with Workers AI Read and Edit permissions.") })
             }
-            OutlinedTextField(key, { key = it.trim().take(512) }, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true, shape = FolioShapes.large,
+            OutlinedTextField(key, { key = it.trim().take(512) }, Modifier.fillMaxWidth(), enabled = enabled, singleLine = true, shape = FolioShapes.shape,
                 label = { Text("${provider.label} API key") }, placeholder = { Text("${provider.keyPrefix}…") },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, autoCorrectEnabled = false))

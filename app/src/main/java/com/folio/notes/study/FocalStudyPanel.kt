@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.study
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -49,6 +51,9 @@ import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.time.Instant
@@ -192,7 +197,7 @@ internal fun FocalStudyContent(
                 examRecording.phase == ExamTimerPhase.READING -> "Reading"
                 else -> "Writing"
             }
-            Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                 Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                     Text("Exam recording · $phase", style = MaterialTheme.typography.titleSmall)
                     Text("Reading and writing time are being saved to Focal as this exam runs. Pauses are excluded.",
@@ -205,10 +210,9 @@ internal fun FocalStudyContent(
             val running = !remoteMain.paused
             TimerHero(if (running) HeroMode.RUNNING else HeroMode.PAUSED, formatStudyClock(focalEntryElapsed(remoteMain, now)),
                 remoteMain.title, listOfNotNull(subjectName(remoteMain.subjectId), "Timed on another device").joinToString(" · "), dedicated) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically) {
                     Button({ manager.controlEntry(remoteMain.id, if (running) "pause" else "resume") },
-                        enabled = running || examRecording == null,
-                        shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
+                        enabled = running || examRecording == null, modifier = Modifier.weight(1f).heightIn(min = 56.dp)) {
                         Icon(if (running) FolioIcons.Pause else FolioIcons.Play, null)
                         Spacer(Modifier.width(FolioSpacing.dp8))
                         Text(if (running) "Pause" else "Resume")
@@ -216,12 +220,12 @@ internal fun FocalStudyContent(
                     OutlinedButton({
                         manager.controlEntry(remoteMain.id, "finish")
                         notice = "Saved" + (subjectName(remoteMain.subjectId)?.let { " $it" } ?: "") + " session"
-                    }, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 56.dp)) {
+                    }, modifier = Modifier.heightIn(min = 56.dp)) {
                         Icon(FolioIcons.Check, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("Finish")
                     }
-                    OutlinedButton({ discardId = remoteMain.id }, shapes = ButtonDefaults.shapes(),
+                    OutlinedButton({ discardId = remoteMain.id },
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.heightIn(min = 56.dp)) {
                         Icon(FolioIcons.Close, "Discard", Modifier.size(18.dp))
@@ -236,9 +240,9 @@ internal fun FocalStudyContent(
                 Text("What are you studying?", style = MaterialTheme.typography.labelLarge)
                 FocalSubjectPicker(state.subjects, subjectId) { subjectId = it }
                 if (dedicated) Box {
-                    OutlinedButton({ notebookMenu = true }, modifier = Modifier.fillMaxWidth(), shape = FolioShapes.large) {
+                    OutlinedButton({ notebookMenu = true }, modifier = Modifier.fillMaxWidth(), shape = FolioShapes.shape) {
                         Icon(FolioIcons.Book, null, Modifier.size(18.dp))
-                        Spacer(Modifier.width(FolioSpacing.dp10))
+                        Spacer(Modifier.width(FolioSpacing.dp12))
                         Text(selectedNote?.title ?: "No notebook", Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Icon(FolioIcons.ChevronDown, null)
                     }
@@ -250,8 +254,7 @@ internal fun FocalStudyContent(
                         }
                     }
                 }
-                Button({ startStudy(subjectId) }, enabled = canStart,
-                    shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
+                Button({ startStudy(subjectId) }, enabled = canStart, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
                     Icon(FolioIcons.Play, null); Spacer(Modifier.width(FolioSpacing.dp8))
                     Text(subjectName(subjectId)?.let { "Start $it" } ?: "Start study", maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -259,19 +262,19 @@ internal fun FocalStudyContent(
                     OutlinedButton({
                         manualLog = false
                         if (!manager.continueFocus(last.id)) notice = "Couldn't continue that session. Refresh and try again."
-                    }, enabled = canStart, shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                    }, enabled = canStart, modifier = Modifier.fillMaxWidth()) {
                         Icon(FolioIcons.Play, null); Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("Continue ${subjectName(last.subjectId) ?: last.title} · ${formatStudyMinutes(studyRoundedMinutes(focalSubjectMillis(last)[last.subjectId] ?: 0L))}",
                             maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 startBlocked?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
-                TextButton({ manualLog = !manualLog }, shapes = ButtonDefaults.shapes(), modifier = Modifier.align(Alignment.CenterHorizontally)) {
+                TextButton({ manualLog = !manualLog }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
                     Text(if (manualLog) "Cancel manual entry" else "Log past study without the timer")
                 }
             }
             FolioExpand(manualLog) {
-                Surface(shape = FolioShapes.extraLarge, color = cardColor) {
+                Surface(shape = FolioShapes.shape, color = cardColor) {
                     Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         val minutes = studyManualMinutes(manualMinutes)
                         val valid = minutes != null
@@ -301,8 +304,7 @@ internal fun FocalStudyContent(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { savePastStudy() }))
                         ReflectionFields(notes, { notes = it }, confidence, { confidence = it })
-                        Button(::savePastStudy, enabled = valid,
-                            shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                        Button(::savePastStudy, enabled = valid, modifier = Modifier.fillMaxWidth()) {
                             Text(if (valid) "Save ${formatStudyMinutes(requireNotNull(minutes).toLong())} of past study" else "Save past study")
                         }
                     }
@@ -318,11 +320,10 @@ internal fun FocalStudyContent(
                 focus.title, detail, dedicated,
                 statusOverride = focalFocusStatus(focus),
             ) {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically) {
                     Button(
                         { manager.toggleFocus() },
                         enabled = running || (examRecording == null && entries.none { it.active && !it.paused && it.id != focus.sessionId }),
-                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.weight(1f).heightIn(min = 56.dp),
                     ) {
                         Icon(if (running) FolioIcons.Pause else FolioIcons.Play, null)
@@ -331,7 +332,6 @@ internal fun FocalStudyContent(
                     }
                     OutlinedButton(
                         { discardId = focus.sessionId },
-                        shapes = ButtonDefaults.shapes(),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                         modifier = Modifier.heightIn(min = 56.dp),
                     ) {
@@ -367,7 +367,7 @@ internal fun FocalStudyContent(
                     }
                 }
             }
-            Surface(shape = FolioShapes.extraLarge, color = cardColor) {
+            Surface(shape = FolioShapes.shape, color = cardColor) {
                 Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                     Text("Wrap up", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                     ReflectionFields(notes, { notes = it }, confidence, { confidence = it })
@@ -377,8 +377,7 @@ internal fun FocalStudyContent(
                         manager.finishFocus(notes, confidence.takeIf { it > 0 }); notes = ""; confidence = 0
                         notice = saved
                     },
-                        enabled = elapsed >= 1_000L,
-                        shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
+                        enabled = elapsed >= 1_000L, modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)) {
                         Icon(FolioIcons.Check, null); Spacer(Modifier.width(FolioSpacing.dp8))
                         Text(if (minutes >= 1L) "Save ${formatStudyMinutes(minutes)}" else "Save session")
                     }
@@ -443,18 +442,17 @@ internal fun FocalStudyContent(
                 }
                 sharedActive.take(if (showAllShared) Int.MAX_VALUE else 6).forEach { entry ->
                     val elapsed = focalEntryElapsed(entry, now)
-                    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
-                        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             Text(entry.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                             Text(listOfNotNull(entry.sittingLabel ?: "Study", focalSubjectNames(entry, state.subjects),
                                 if (entry.paused) "Paused" else "In progress", formatStudyClock(elapsed)).joinToString(" · "),
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSecondaryContainer)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 OutlinedButton({ manager.controlEntry(entry.id, if (entry.paused) "resume" else "pause") },
-                                    enabled = !entry.paused || (examRecording == null && entries.none { it.active && !it.paused && it.id != entry.id }),
-                                    shapes = ButtonDefaults.shapes()) {
+                                    enabled = !entry.paused || (examRecording == null && entries.none { it.active && !it.paused && it.id != entry.id })) {
                                     Icon(if (entry.paused) FolioIcons.Play else FolioIcons.Pause, null)
-                                    Spacer(Modifier.width(FolioSpacing.dp6)); Text(if (entry.paused) "Resume" else "Pause")
+                                    Spacer(Modifier.width(FolioSpacing.dp8)); Text(if (entry.paused) "Resume" else "Pause")
                                 }
                                 TextButton({ manager.controlEntry(entry.id, "finish") }) { Text("Finish") }
                                 TextButton({ discardId = entry.id }) { Text("Discard") }
@@ -477,8 +475,8 @@ internal fun FocalStudyContent(
                     if (state.userId != null && state.configured) TextButton({ manager.retry() }, enabled = !state.syncing) {
                         Text(if (state.syncing) "Refreshing…" else "Refresh")
                     }
-                    FilledTonalButton({ planEditorId = "new:${java.util.UUID.randomUUID()}" }, shapes = ButtonDefaults.shapes()) {
-                        Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp6)); Text("Plan")
+                    FilledTonalButton({ planEditorId = "new:${java.util.UUID.randomUUID()}" }) {
+                        Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Plan")
                     }
                 }
                 Text(when {
@@ -720,12 +718,12 @@ internal fun studySyncIcon(state: FocalStudyState) = when {
 /** A short-lived confirmation ("Saved 25 min of Maths") that can also be dismissed. */
 @Composable
 internal fun StudyNotice(text: String, onDismiss: () -> Unit) {
-    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.inverseSurface,
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface,
         modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
         Row(Modifier.padding(start = FolioSpacing.dp16, end = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
             Icon(FolioIcons.Check, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(FolioSpacing.dp10))
+            Spacer(Modifier.width(FolioSpacing.dp12))
             Text(text, Modifier.weight(1f).padding(vertical = FolioSpacing.dp12), style = MaterialTheme.typography.bodyMedium)
             IconButton(onDismiss) { Icon(FolioIcons.Close, "Dismiss", Modifier.size(18.dp)) }
         }

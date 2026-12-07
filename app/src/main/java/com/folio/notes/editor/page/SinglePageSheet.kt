@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
@@ -46,6 +45,7 @@ import com.folio.notes.editor.layout.PageSwipe
 import com.folio.notes.input.LocalStylusActivity
 import com.folio.notes.model.NotePage
 import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.FolioSpacing
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.launch
@@ -109,7 +109,7 @@ import kotlin.math.abs
         }
     }
 
-    Box(Modifier.fillMaxSize().padding(start = 8.dp, end = 8.dp, top = top, bottom = 8.dp)
+    Box(Modifier.fillMaxSize().padding(start = FolioSpacing.dp8, end = FolioSpacing.dp8, top = top, bottom = FolioSpacing.dp8)
         .clipToBounds().onSizeChanged { width = it.width.toFloat().coerceAtLeast(1f) }
         .onGloballyPositioned { origin = it.positionInWindow() }
         .pointerInput(stylusActivity, swipeTurns, zoomed, index, ids) {
@@ -176,7 +176,7 @@ import kotlin.math.abs
         HorizontalPager(state = pager, userScrollEnabled = false, beyondViewportPageCount = 1,
             key = { ids[it] }, modifier = Modifier.fillMaxSize().graphicsLayer { translationX = edge }) { at ->
             val preview = at != index || dragging || programmatic || settle?.isActive == true
-            Box(Modifier.fillMaxSize().clip(FolioShapes.medium)
+            Box(Modifier.fillMaxSize().clip(FolioShapes.shape)
                 .then(if (preview) Modifier.clearAndSetSemantics {} else Modifier)) {
                 sheet(pages[at], at, preview)
             }
@@ -193,7 +193,7 @@ import kotlin.math.abs
     // Sized like the writing-follow bar's controls (40dp circle, 20dp glyph) so the two bars read as one family.
     TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text("$label · hold: ${hold.replaceFirstChar { it.lowercase() }}") } }, state = rememberTooltipState()) {
-        Box(Modifier.size(40.dp).clip(CircleShape)
+        Box(Modifier.size(40.dp).clip(FolioShapes.shape)
             .combinedClickable(enabled = enabled, role = Role.Button, onClickLabel = label, onLongClickLabel = hold,
                 onLongClick = { feedback.performHapticFeedback(HapticFeedbackType.LongPress); onLongClick() }, onClick = onClick),
             contentAlignment = Alignment.Center) {

@@ -45,7 +45,7 @@ import com.folio.notes.ui.FolioSpacing
 
 @Composable private fun PdfModeRow(selected: Boolean, onClick: () -> Unit, title: String, subtitle: String) {
     Row(
-        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = FolioSpacing.dp6),
+        Modifier.fillMaxWidth().selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = FolioSpacing.dp8),
         verticalAlignment = Alignment.Top,
         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)
     ) {

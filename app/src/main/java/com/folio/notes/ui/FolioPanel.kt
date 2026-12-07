@@ -37,13 +37,13 @@ import com.folio.notes.input.guardUiTouches
                     scaleX = .96f + .04f * progress.value
                     scaleY = scaleX
                 }.width(panelWidth).heightIn(max = panelMaxHeight),
-                shape = if (landscape) FolioShapes.panel else FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh
+                shape = if (landscape) FolioShapes.shape else FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh
             ) {
                 Column {
                     Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp24, end = FolioSpacing.dp8, top = FolioSpacing.dp8, bottom = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
                         Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge)
                         actions()
-                        IconButton(dismiss, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Close $title") }
+                        IconButton(dismiss) { Icon(FolioIcons.Close, "Close $title") }
                     }
                     Column(Modifier.weight(1f, fill = false), content = content)
                 }

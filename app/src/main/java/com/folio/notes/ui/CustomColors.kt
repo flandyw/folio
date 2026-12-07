@@ -225,8 +225,8 @@ fun ColorChooser(
             modifier = Modifier.fillMaxWidth(),
         )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            Button({ onConfirm(AccentTones.of(hue, saturation, lightness)) }, shapes = ButtonDefaults.shapes()) { Text("Use this colour") }
-            onClear?.let { clear -> TextButton(clear, shapes = ButtonDefaults.shapes()) { Text("Reset") } }
+            Button({ onConfirm(AccentTones.of(hue, saturation, lightness)) }) { Text("Use this colour") }
+            onClear?.let { clear -> TextButton(clear) { Text("Reset") } }
         }
     }
 }

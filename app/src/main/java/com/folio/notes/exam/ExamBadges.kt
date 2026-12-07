@@ -42,7 +42,7 @@ fun SubjectChip(subject: VceSubject?, selected: Boolean, onClick: () -> Unit) {
     val color = subjectColor(subject)
     Surface(
         onClick = onClick,
-        shape = FolioShapes.medium,
+        shape = FolioShapes.shape,
         color = if (selected) color else color.copy(alpha = .12f),
         contentColor = if (selected) Color.White else color,
         border = if (selected) BorderStroke(2.dp, Color.White.copy(alpha = .6f)) else null
@@ -83,8 +83,8 @@ fun ExamBadges(note: Notebook, modifier: Modifier = Modifier, redoCount: Int = 0
 
 @Composable
 private fun BadgePill(text: String, background: Color, content: Color) {
-    Surface(shape = FolioShapes.small, color = background, contentColor = content) {
-        Text(text, Modifier.padding(horizontal = FolioSpacing.dp6, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+    Surface(shape = FolioShapes.shape, color = background, contentColor = content) {
+        Text(text, Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall, maxLines = 1)
     }
 }
 

@@ -3,6 +3,7 @@ package com.folio.notes.app
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -30,6 +31,8 @@ import com.folio.notes.library.CoverPicker
 import com.folio.notes.model.Paper
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 
 @Composable fun NameDialog(title: String, subtitle: String, initial: String, action: String, dismiss: () -> Unit, validate: (String) -> String? = { null }, submit: (String) -> Unit) {
     var text by rememberSaveable(initial, stateSaver = TextFieldValue.Saver) {
@@ -55,7 +58,7 @@ import com.folio.notes.ui.FolioSpacing
                 trailingIcon = { if (text.text.isNotEmpty()) IconButton({ text = TextFieldValue(""); focusRequester.requestFocus() }) { Icon(FolioIcons.Close, "Clear name") } },
                 supportingText = { if (error != null) Text(error) else if (text.text.length >= 90) Text("${text.text.trim().length}/120") })
         }
-    }, dismissButton = { TextButton(dismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") } }, confirmButton = { Button({ save() }, enabled = error == null, shapes = ButtonDefaults.shapes()) { Text(action) } })
+    }, dismissButton = { TextButton(dismiss) { Text("Cancel") } }, confirmButton = { Button({ save() }, enabled = error == null) { Text(action) } })
 }
 
 @Composable internal fun NewNotebookDialog(onDismiss: () -> Unit, onCreate: (String, Int, Paper, ExamTags, Int, Boolean, Boolean) -> Unit) {
@@ -99,7 +102,7 @@ import com.folio.notes.ui.FolioSpacing
                 keyboardOptions = KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { createNotebook() }))
             Text("Start from", style = MaterialTheme.typography.labelLarge)
-            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 FilterChip(template == null && !infinite, { template = null; pageCount = 1; infinite = false }, { Text("Blank") })
                 FilterChip(infinite, {
                     template = null; pageCount = 1; infinite = true
@@ -111,13 +114,13 @@ import com.folio.notes.ui.FolioSpacing
             }
             if (template == null && !infinite) Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Pages", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
-                IconButton({ pageCount = (pageCount - 1).coerceAtLeast(1) }, enabled = pageCount > 1, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Minus, "Fewer pages") }
+                IconButton({ pageCount = (pageCount - 1).coerceAtLeast(1) }, enabled = pageCount > 1) { Icon(FolioIcons.Minus, "Fewer pages") }
                 Text("$pageCount", Modifier.widthIn(min = 32.dp).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.titleMedium, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                IconButton({ pageCount = (pageCount + 1).coerceAtMost(40) }, enabled = pageCount < 40, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Plus, "More pages") }
+                IconButton({ pageCount = (pageCount + 1).coerceAtMost(40) }, enabled = pageCount < 40) { Icon(FolioIcons.Plus, "More pages") }
             }
             if (infinite) Text("An unbounded canvas for handwriting and diagrams. Pan in any direction and pinch to zoom.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             NotebookTemplate.byId(template)?.let { item -> Text(item.description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-            TextButton({ appearanceExpanded = !appearanceExpanded }, shapes = ButtonDefaults.shapes()) {
+            TextButton({ appearanceExpanded = !appearanceExpanded }) {
                 Icon(FolioIcons.Palette, null); Spacer(Modifier.width(FolioSpacing.dp8))
                 Text(if (appearanceExpanded) "Hide cover options" else "Cover options")
                 Icon(if (appearanceExpanded) FolioIcons.ChevronUp else FolioIcons.ChevronDown, null)
@@ -154,10 +157,9 @@ import com.folio.notes.ui.FolioSpacing
             }
             HorizontalDivider()
             Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End)) {
-                TextButton(::dismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+                TextButton(::dismiss) { Text("Cancel") }
                 Button(
                     ::createNotebook,
-                    shapes = ButtonDefaults.shapes()
                 ) { Text(if (infinite) "Create canvas" else if (pageCount > 1) "Create · $pageCount pages" else "Create notebook"); Spacer(Modifier.width(FolioSpacing.dp8)); Icon(FolioIcons.Forward, null, Modifier.size(18.dp)) }
             }
         }

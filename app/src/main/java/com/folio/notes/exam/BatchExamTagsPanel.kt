@@ -14,9 +14,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import java.util.Calendar
 
 /**
@@ -85,7 +87,7 @@ fun BatchExamTagsPanel(
                 title = "Subject",
                 summary = if (!changeSubject) "Unchanged" else newSubject?.label ?: customSubject.trim().ifBlank { "Cleared" }
             ) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     FilterChip(newSubject == null, { newSubjectName = null }, { Text("Custom") })
                     VceSubject.entries.forEach { option ->
                         SubjectChip(option, selected = newSubject == option, onClick = { newSubjectName = option.name })
@@ -113,7 +115,7 @@ fun BatchExamTagsPanel(
                     supportingText = { if (!validYear) Text("Use a four-digit year or leave blank to clear.") },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     listOf(thisYear, (thisYear.toInt() - 1).toString(), (thisYear.toInt() - 2).toString()).forEach { suggestion ->
                         FilterChip(newYear == suggestion, { newYear = if (newYear == suggestion) "" else suggestion }, { Text(suggestion) })
                     }
@@ -130,7 +132,7 @@ fun BatchExamTagsPanel(
                     Modifier.fillMaxWidth(), label = { Text("Company (empty clears)") },
                     placeholder = { Text("VCAA, NEAP, TSSM, Insight…") }, singleLine = true
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     companySuggestions.forEach { suggestion ->
                         FilterChip(newCompany.trim().equals(suggestion, ignoreCase = true), { newCompany = if (newCompany.trim().equals(suggestion, true)) "" else suggestion }, { Text(suggestion) })
                     }
@@ -142,7 +144,7 @@ fun BatchExamTagsPanel(
                 title = "Type",
                 summary = if (!changeType) "Unchanged" else newType?.label ?: "Cleared"
             ) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     FilterChip(newType == null, { newTypeName = null }, { Text("None") })
                     ExamType.entries.forEach { option ->
                         FilterChip(newType == option, { newTypeName = if (newType == option) null else option.name }, { Text(option.label) })
@@ -155,7 +157,7 @@ fun BatchExamTagsPanel(
                 title = "Status",
                 summary = if (!changeStatus) "Unchanged" else newStatus.label
             ) {
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     ExamStatus.entries.forEach { option ->
                         FilterChip(newStatus == option, { newStatusName = option.name }, { Text(option.label) })
                     }
@@ -167,8 +169,8 @@ fun BatchExamTagsPanel(
                 Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12),
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End)
             ) {
-                TextButton({ if (canDismiss()) onDismiss() }, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
-                Button({ if (canApply) onApply(buildTransform()) }, enabled = canApply, shapes = ButtonDefaults.shapes()) { Text("Apply to $count") }
+                TextButton({ if (canDismiss()) onDismiss() }) { Text("Cancel") }
+                Button({ if (canApply) onApply(buildTransform()) }, enabled = canApply) { Text("Apply to $count") }
             }
         }
     }
@@ -186,8 +188,8 @@ private fun BatchSection(
     summary: String,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(Modifier.fillMaxWidth().toggleable(checked, role = Role.Checkbox, onValueChange = onChecked), verticalAlignment = Alignment.CenterVertically) {
                 Checkbox(checked, null)
                 Column(Modifier.weight(1f)) {

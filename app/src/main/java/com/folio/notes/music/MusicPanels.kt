@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.music
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -23,6 +24,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.input.guardUiTouches
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
@@ -31,8 +34,8 @@ import com.folio.notes.ui.FolioSpacing
 @Composable internal fun ConfirmDelete(title: String, body: String, action: String, dismiss: () -> Unit, confirm: () -> Unit) {
     AlertDialog(properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false), modifier = Modifier.guardUiTouches(),
         onDismissRequest = dismiss, title = { Text(title) }, text = { Text(body) },
-        dismissButton = { TextButton(dismiss, shapes = ButtonDefaults.shapes()) { Text("Keep") } },
-        confirmButton = { TextButton(confirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error), shapes = ButtonDefaults.shapes()) { Text(action) } })
+        dismissButton = { TextButton(dismiss) { Text("Keep") } },
+        confirmButton = { TextButton(confirm, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text(action) } })
 }
 
 /** Whether the Score details draft would save something different; Save trims, so whitespace alone is no edit. */
@@ -86,8 +89,8 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
             OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("Rehearsal notes") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences),
                 placeholder = { Text("Bowings, cuts, who to watch for the cue…") }, minLines = 4)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End)) {
-                TextButton({ if (canDismiss()) dismiss() }, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
-                Button(::submit, enabled = canSave, shapes = ButtonDefaults.shapes()) { Text("Save") }
+                TextButton({ if (canDismiss()) dismiss() }) { Text("Cancel") }
+                Button(::submit, enabled = canSave) { Text("Save") }
             }
         }
     }
@@ -111,7 +114,7 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
             OutlinedTextField(filter, { filter = it }, Modifier.fillMaxWidth().semanticsLabel("Find a score"), placeholder = { Text("Find a score…") },
                 leadingIcon = { Icon(FolioIcons.Search, null) },
                 trailingIcon = { if (filter.isNotEmpty()) IconButton({ filter = "" }) { Icon(FolioIcons.Close, "Clear score search") } },
-                singleLine = true, shape = FolioShapes.extraLarge,
+                singleLine = true, shape = FolioShapes.shape,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { filterFocus.clearFocus() }),
                 colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant))
@@ -128,7 +131,7 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
             }
         }
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.End) {
-            Button(dismiss, shapes = ButtonDefaults.shapes()) { Text("Done") }
+            Button(dismiss) { Text("Done") }
         }
     }
 }
@@ -145,7 +148,7 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
                     Icon(FolioIcons.QueueMusic, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }) { model.set(set.id) { s -> s.copy(scores = if (score.id in s.scores) s.scores - score.id else (s.scores + score.id).distinct()) } }
             }
-            Surface(onClick = onNewSet, shape = FolioShapes.large, color = Color.Transparent) {
+            Surface(onClick = onNewSet, shape = FolioShapes.shape, color = Color.Transparent) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                     Icon(FolioIcons.Plus, null, tint = MaterialTheme.colorScheme.primary)
@@ -154,7 +157,7 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
             }
         }
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.End) {
-            Button(dismiss, shapes = ButtonDefaults.shapes()) { Text("Done") }
+            Button(dismiss) { Text("Done") }
         }
     }
 }
@@ -172,7 +175,7 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
                     Icon(FolioIcons.Folder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 }) { if (score.folder != folder.id) model.moveToFolder(setOf(score.id), folder.id); dismiss() }
             }
-            Surface(onClick = onNewFolder, shape = FolioShapes.large, color = Color.Transparent) {
+            Surface(onClick = onNewFolder, shape = FolioShapes.shape, color = Color.Transparent) {
                 Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                     Icon(FolioIcons.FolderAdd, null, tint = MaterialTheme.colorScheme.primary)
@@ -181,17 +184,17 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
             }
         }
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.End) {
-            TextButton(dismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+            TextButton(dismiss) { Text("Cancel") }
         }
     }
 }
 
 /** One labelled selection target: a checkbox row for multi-select lists, a radio row where only one can be [single]. */
 @Composable private fun PickRow(checked: Boolean, title: String, subtitle: String, leading: @Composable () -> Unit, single: Boolean = false, toggle: () -> Unit) {
-    Surface(shape = FolioShapes.large, color = if (checked) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .5f) else Color.Transparent) {
+    Surface(shape = FolioShapes.shape, color = if (checked) MaterialTheme.colorScheme.secondaryContainer.copy(alpha = .5f) else Color.Transparent) {
         val select = if (single) Modifier.selectable(checked, role = Role.RadioButton, onClick = toggle)
             else Modifier.toggleable(checked, role = Role.Checkbox) { toggle() }
-        Row(select.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp6),
+        Row(select.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
             leading()
             Column(Modifier.weight(1f)) {

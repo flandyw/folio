@@ -37,6 +37,8 @@ import com.folio.notes.ink.shapes.ShapeAssistSettings
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.input.longPressAction
 import com.folio.notes.input.rememberLongPressGuard
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.DrawingTools
 import com.folio.notes.model.InkPoint
@@ -119,7 +121,7 @@ object EditorQuickPrefs {
     var open by rememberSaveable(title) { mutableStateOf(initiallyOpen) }
     Column(Modifier.fillMaxWidth()) {
         HorizontalDivider()
-        Row(Modifier.fillMaxWidth().clip(FolioShapes.small).clickable(role = androidx.compose.ui.semantics.Role.Button) { open = !open }.padding(vertical = FolioSpacing.dp8),
+        Row(Modifier.fillMaxWidth().clip(FolioShapes.shape).clickable(role = androidx.compose.ui.semantics.Role.Button) { open = !open }.padding(vertical = FolioSpacing.dp8),
             verticalAlignment = Alignment.CenterVertically) {
             Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
             Icon(FolioIcons.ChevronDown, if (open) "Collapse $title" else "Expand $title", Modifier.size(20.dp).folioDisclosure(open), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -148,7 +150,7 @@ object EditorQuickPrefs {
     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (tool in ShapePickerTools) "Shape settings" else "$label settings", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            if (tool != Tool.HAND && tool != Tool.LASSO && tool != Tool.TEXT) TextButton({ onChange(ToolOptions.defaults(tool)) }, shapes = ButtonDefaults.shapes()) { Text("Reset") }
+            if (tool != Tool.HAND && tool != Tool.LASSO && tool != Tool.TEXT) TextButton({ onChange(ToolOptions.defaults(tool)) }) { Text("Reset") }
         }
         when (tool) {
             Tool.HAND -> Text("Drag to move the document. Pinch anywhere on the document to zoom all pages together.", style = MaterialTheme.typography.bodyMedium)
@@ -264,7 +266,7 @@ object EditorQuickPrefs {
                     PenPressure.variationRange, { onChange(options.copy(pressureVariation = it)) }, description = "Pen pressure width variation")
                 PopoverSlider("Response curve", String.format(Locale.ROOT, "%.2f", options.pressureCurve), PenPressure.curve(options.pressureCurve),
                     PenPressure.curveRange, { onChange(options.copy(pressureCurve = it)) }, description = "Pen pressure response curve")
-                TextButton({ onChange(options.copy(pressure = true, pressureSensitivity = 1f, pressureVariation = 1f, pressureCurve = 1f)) }, shapes = ButtonDefaults.shapes()) { Text("Reset pressure") }
+                TextButton({ onChange(options.copy(pressure = true, pressureSensitivity = 1f, pressureVariation = 1f, pressureCurve = 1f)) }) { Text("Reset pressure") }
             }
         }
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
@@ -315,7 +317,7 @@ object EditorQuickPrefs {
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Text("Drag to size the diagram. Everything below is drawn as ordinary ink, so it can still be edited and erased by hand.",
             style = MaterialTheme.typography.bodySmall)
-        Canvas(Modifier.fillMaxWidth().height(160.dp).clip(FolioShapes.large)
+        Canvas(Modifier.fillMaxWidth().height(160.dp).clip(FolioShapes.shape)
             .background(MaterialTheme.colorScheme.surfaceContainerLowest)
             .semanticsLabel("Graph preview")) {
             val pad = 14.dp.toPx()
@@ -420,7 +422,7 @@ object EditorQuickPrefs {
             trailingIcon = if (style.plot.isEmpty()) null else ({
                 IconButton({ update(style.copy(plot = "")) }) { Icon(FolioIcons.Close, contentDescription = "Clear function") }
             }))
-        TextButton({ update(GraphStyle.DEFAULT) }, shapes = ButtonDefaults.shapes()) { Text("Reset graph settings") }
+        TextButton({ update(GraphStyle.DEFAULT) }) { Text("Reset graph settings") }
     }
 }
 
@@ -498,10 +500,10 @@ object EditorQuickPrefs {
         onChange(options.copy(color = row.first()))
     }
 
-    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Quick colours", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            TextButton({ editing = !editing }, shapes = ButtonDefaults.shapes()) { Text(if (editing) "Done" else "Customise") }
+            TextButton({ editing = !editing }) { Text(if (editing) "Done" else "Customise") }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             quickColors.forEachIndexed { index, color ->
@@ -535,7 +537,7 @@ object EditorQuickPrefs {
 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(if (editing) "Writing ink for slot ${slot + 1}" else "Writing inks", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            TextButton({ quick.applyPalette(group, InkColors.defaultPalette); load(quick.colors(group)) }, shapes = ButtonDefaults.shapes()) { Text("Reset quick colours") }
+            TextButton({ quick.applyPalette(group, InkColors.defaultPalette); load(quick.colors(group)) }) { Text("Reset quick colours") }
         }
         Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             InkColors.namedSwatches.forEach { (name, color) ->
@@ -570,7 +572,7 @@ object EditorQuickPrefs {
         HorizontalDivider()
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("Saved presets", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            TextButton({ presetName = ""; naming = true }, enabled = quickPresets.size < InkColors.MAX_PRESETS || quickPresets.any { it.colors == quickColors }, shapes = ButtonDefaults.shapes()) { Text("Save current") }
+            TextButton({ presetName = ""; naming = true }, enabled = quickPresets.size < InkColors.MAX_PRESETS || quickPresets.any { it.colors == quickColors }) { Text("Save current") }
         }
         if (quickPresets.isEmpty()) Text("Save your quick colours to bring the same five back in any notebook.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         else Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -602,8 +604,8 @@ object EditorQuickPrefs {
                     }))
             }
         },
-        dismissButton = { TextButton({ naming = false }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
-        confirmButton = { TextButton({ quick.savePreset(group, presetName); naming = false }, enabled = presetName.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text("Save") } }
+        dismissButton = { TextButton({ naming = false }) { Text("Cancel") } },
+        confirmButton = { TextButton({ quick.savePreset(group, presetName); naming = false }, enabled = presetName.isNotBlank()) { Text("Save") } }
     )
 }
 
@@ -622,7 +624,7 @@ object EditorQuickPrefs {
     var renameName by remember { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text("Tool presets", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-        TextButton({ presetName = ""; naming = true }, enabled = saved.size < ToolPresets.MAX_PRESETS, shapes = ButtonDefaults.shapes()) { Text("Save current") }
+        TextButton({ presetName = ""; naming = true }, enabled = saved.size < ToolPresets.MAX_PRESETS) { Text("Save current") }
     }
     if (saved.isEmpty()) Text("Save this tool setup as a preset to bring it back in one tap.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     else Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -660,8 +662,8 @@ object EditorQuickPrefs {
                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { confirmRename() }))
             },
-            dismissButton = { TextButton({ renamingId = null }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
-            confirmButton = { TextButton({ confirmRename() }, enabled = error == null, shapes = ButtonDefaults.shapes()) { Text("Rename") } }
+            dismissButton = { TextButton({ renamingId = null }) { Text("Cancel") } },
+            confirmButton = { TextButton({ confirmRename() }, enabled = error == null) { Text("Rename") } }
         )
     }
     if (naming) AlertDialog(
@@ -679,12 +681,11 @@ object EditorQuickPrefs {
                     }))
             }
         },
-        dismissButton = { TextButton({ naming = false }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } },
+        dismissButton = { TextButton({ naming = false }) { Text("Cancel") } },
         confirmButton = {
             TextButton({
                 if (presets.save(presetName, tool, options, options.style)) naming = false
-            }, enabled = presetName.isNotBlank(),
-                shapes = ButtonDefaults.shapes()) { Text("Save") }
+            }, enabled = presetName.isNotBlank()) { Text("Save") }
         }
     )
 }

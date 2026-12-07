@@ -3,6 +3,7 @@ package com.folio.notes.chatgpt
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,8 @@ import com.folio.notes.model.hiddenFromLibrary
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
@@ -131,7 +134,7 @@ import kotlinx.coroutines.launch
                             if (account?.connected != true || !account.plan) ChatGptConnectCard(account, !state.busy, ::connect, onKey = onManage)
                             if (note != null && page != null) {
                                 Text("Pages to review", style = MaterialTheme.typography.titleMedium)
-                                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                                     OutlinedTextField(firstPage, { firstPage = it }, Modifier.weight(1f),
                                         label = { Text("From page") }, singleLine = true, enabled = !state.busy,
                                         isError = !validRange)
@@ -144,7 +147,7 @@ import kotlinx.coroutines.launch
                                 ChatGptRequestForm(intent, details, custom, enabled = !state.busy,
                                     onIntent = { intentName = it.name }, onDetails = { details = it }, onCustom = { custom = it })
                                 Text("Feedback depth", style = MaterialTheme.typography.titleSmall)
-                                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                     listOf(4 to "Quick · 4 notes", 8 to "Thorough · 8 notes", 12 to "Deep · 12 notes").forEach { (count, label) ->
                                         FilterChip(depth == count, { depth = count }, label = { Text(label) }, enabled = !state.busy)
                                     }
@@ -207,7 +210,7 @@ import kotlinx.coroutines.launch
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         if (feedback != null) TextButton(manager::dismissFeedback, Modifier.weight(1f)) { Text(if (feedback.applied) "Review again" else "Start over") }
-                        Button(action, Modifier.weight(if (feedback == null) 1f else 1.6f).heightIn(min = 48.dp), enabled = enabled, shape = FolioShapes.extraLarge) {
+                        Button(action, Modifier.weight(if (feedback == null) 1f else 1.6f).heightIn(min = 48.dp), enabled = enabled, shape = FolioShapes.shape) {
                             Icon(icon, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text(label)
                         }
                     }

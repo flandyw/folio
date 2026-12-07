@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.library
 
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.semanticsLabel
 
 import com.folio.notes.ui.FolioIcons
@@ -36,17 +37,17 @@ import com.folio.notes.ui.folioSelected
 @Composable internal fun NotebookCard(note: Notebook, thumbnails: PageThumbnailCache, folder: String?, open: () -> Unit, star: () -> Unit, rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, selecting: Boolean = false, redoCount: Int = 0, selected: Boolean = false, onLongPress: () -> Unit = {}, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, openContainingFolder: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     Column(modifier) {
         Box {
-            NotebookFace(note, thumbnails, Modifier.fillMaxWidth().then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, FolioShapes.medium) else Modifier).combinedClickable(onClickLabel = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}", onClick = open, onLongClick = onLongPress))
+            NotebookFace(note, thumbnails, Modifier.fillMaxWidth().then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, FolioShapes.shape) else Modifier).combinedClickable(onClickLabel = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}", onClick = open, onLongClick = onLongPress))
             if (pinned) Surface(
                 modifier = Modifier.align(Alignment.BottomStart).padding(FolioSpacing.dp8),
-                shape = FolioShapes.small,
+                shape = FolioShapes.shape,
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) { Icon(FolioIcons.Pin, "Pinned", Modifier.padding(FolioSpacing.dp4).size(16.dp)) }
             if (selecting) {
                 val checked = selected
                 Surface(
                     onClick = open,
-                    shape = FolioShapes.medium,
+                    shape = FolioShapes.shape,
                     color = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = .92f),
                     border = androidx.compose.foundation.BorderStroke(1.dp, if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.align(Alignment.TopStart).padding(FolioSpacing.dp8).size(FolioTouch.target).folioSelected(checked).semanticsLabel(if (checked) "Deselect ${note.title}" else "Select ${note.title}")
@@ -57,8 +58,8 @@ import com.folio.notes.ui.folioSelected
                 }
             } else if (note.starred) {
                 // Covers stay clean: only a favorite wears its star, and tapping it takes it off again.
-                IconButton(star, modifier = Modifier.align(Alignment.TopEnd), shapes = IconButtonDefaults.shapes()) {
-                    Surface(shape = FolioShapes.small, color = MaterialTheme.colorScheme.primaryContainer) {
+                IconButton(star, modifier = Modifier.align(Alignment.TopEnd)) {
+                    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer) {
                         Icon(FolioIcons.StarFilled, "Remove from favourites", Modifier.padding(FolioSpacing.dp4).size(16.dp))
                     }
                 }
@@ -80,7 +81,7 @@ import com.folio.notes.ui.folioSelected
 @Composable internal fun NotebookMenu(rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, title: String = "Notebook options", pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, starred: Boolean = false, star: (() -> Unit)? = null, openContainingFolder: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        IconButton({ menu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Options for $title") }
+        IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "Options for $title") }
         if (menu) FolioActionPopover(title, { menu = false }) {
             val run: (() -> Unit) -> Unit = { menu = false; it() }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -127,9 +128,9 @@ import com.folio.notes.ui.folioSelected
         Box(
             modifier
                 .aspectRatio(aspect)
-                .clip(FolioShapes.medium)
+                .clip(FolioShapes.shape)
                 .background(Color.White)
-                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.medium),
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.shape),
             contentAlignment = Alignment.Center
         ) {
             Image(imageBitmap, "First page preview of ${note.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -144,7 +145,7 @@ import com.folio.notes.ui.folioSelected
     val preview = rememberNotebookPreview(note, thumbnails, with(LocalDensity.current) { 44.dp.roundToPx() })
     val imageBitmap = remember(preview) { preview?.asImageBitmap() }
     val isPdf = note.pages.any { it.pdfIndex != null }
-    Box(modifier.clip(FolioShapes.small).background(Color.White), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(FolioShapes.shape).background(Color.White), contentAlignment = Alignment.Center) {
         if (imageBitmap != null) Image(imageBitmap, "First page preview of ${note.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
         else Icon(if (isPdf) FolioIcons.Pdf else FolioIcons.Book, if (isPdf) "PDF notebook ${note.title}" else "Notebook ${note.title}")
     }

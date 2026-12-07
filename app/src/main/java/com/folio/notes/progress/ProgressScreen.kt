@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.progress
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import android.content.ClipData
 import android.content.Intent
@@ -9,7 +11,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.grid.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -44,6 +45,9 @@ import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioSectionTabs
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -186,8 +190,7 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                     ProgressBanner(FolioIcons.Alert, "Changed on another device · ${remote.entity} · " +
                         "${remote.payload?.optString("title")?.ifBlank { remote.rowId } ?: remote.rowId}. Your local edit is still saved.") {
                         TextButton({ scope.launch { manager.resolve(key, false, state.userId) } }) { Text("Use Focal version") }
-                        Button({ scope.launch { manager.resolve(key, true, state.userId) } }, enabled = remote.operation != "delete",
-                            shapes = ButtonDefaults.shapes()) { Text("Keep local edit") }
+                        Button({ scope.launch { manager.resolve(key, true, state.userId) } }, enabled = remote.operation != "delete") { Text("Keep local edit") }
                     }
                 } }
                 when (destination) {
@@ -224,7 +227,7 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                         if (filtered.isEmpty()) wide("exams-empty") {
                             EmptyState(FolioIcons.Clipboard, if (exams.isEmpty()) "No results yet" else "No matching exams",
                                 if (exams.isEmpty()) "Log a completed practice paper. Notebook marks with a known total appear here too." else "Change the filters or search.") {
-                                if (exams.isEmpty()) Button({ draft = "{}" }, enabled = enabled, shapes = ButtonDefaults.shapes()) { Text("Log exam") }
+                                if (exams.isEmpty()) Button({ draft = "{}" }, enabled = enabled) { Text("Log exam") }
                             }
                         }
                         val byMonth = sort == "Newest first" || sort == "Oldest first"
@@ -280,7 +283,7 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                 }
             }
             ExtendedFloatingActionButton({ if (enabled) draft = "{}" }, Modifier.align(Alignment.BottomEnd).padding(FolioSpacing.dp16),
-                shape = FolioShapes.large, containerColor = MaterialTheme.colorScheme.primaryContainer,
+                shape = FolioShapes.shape, containerColor = MaterialTheme.colorScheme.primaryContainer,
                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                 Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Log exam")
             }
@@ -320,8 +323,8 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
     val (statusIcon, status) = state.syncStatus()
     FocalScreenHeading("Progress", statusIcon, status, state.syncing, canSync = state.userId != null && !state.loading, onSync = onSync,
         trouble = state.userId != null && (state.error != null || state.cache.conflicts.isNotEmpty())) {
-        IconButton(onShare, enabled = enabled, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Share, "Export progress report") }
-        IconButton(onSettings, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Tune, "Settings") }
+        IconButton(onShare, enabled = enabled) { Icon(FolioIcons.Share, "Export progress report") }
+        IconButton(onSettings) { Icon(FolioIcons.Tune, "Settings") }
     }
 }
 
@@ -330,7 +333,7 @@ private val PROGRESS_TABS = listOf("Overview" to FolioIcons.Dashboard, "Exams" t
 
 @Composable private fun SearchField(value: String, onChange: (String) -> Unit, placeholder: String) {
     val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = true, shape = CircleShape,
+    OutlinedTextField(value, onChange, Modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
         placeholder = { Text(placeholder, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
         keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -380,11 +383,11 @@ private fun LazyGridScope.overviewItems(exams: List<LoggedExam>, mistakes: List<
             upcoming.take(6).forEach { note ->
                 val date = examDate(com.folio.notes.mistakes.isoTime(note.exam.examDate!!))
                 val days = date?.let { ChronoUnit.DAYS.between(today, it) }
-                Surface({ onOpenNotebook(note.id) }, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Surface({ onOpenNotebook(note.id) }, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                        Surface(shape = FolioShapes.medium, color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) {
-                            Column(Modifier.widthIn(min = 52.dp).padding(FolioSpacing.dp6), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.tertiaryContainer, contentColor = MaterialTheme.colorScheme.onTertiaryContainer) {
+                            Column(Modifier.widthIn(min = 52.dp).padding(FolioSpacing.dp8), horizontalAlignment = Alignment.CenterHorizontally) {
                                 Text(if (days == 0L) "Today" else "${days ?: "—"}", style = if (days == 0L) MaterialTheme.typography.labelLarge else MaterialTheme.typography.titleMedium)
                                 if (days != 0L) Text(if (days == 1L) "day" else "days", style = MaterialTheme.typography.labelSmall)
                             }
@@ -409,7 +412,7 @@ private fun LazyGridScope.overviewItems(exams: List<LoggedExam>, mistakes: List<
                 StatusPill("${local.size} recorded"); StatusPill("$ready ready to add", strong = ready > 0)
                 if (likelyLogged > 0) StatusPill("$likelyLogged likely logged", FolioIcons.Copy)
             }
-            FilledTonalButton(onLogNotebooks, enabled = enabled && ready > 0, shapes = ButtonDefaults.shapes()) { Text("Review and add to log") }
+            FilledTonalButton(onLogNotebooks, enabled = enabled && ready > 0) { Text("Review and add to log") }
             if (state.userId != null) TextButton(onCopyLogs, enabled = enabled) { Text("Copy device logs to this account") }
         }
     }
@@ -421,7 +424,7 @@ private fun LazyGridScope.overviewItems(exams: List<LoggedExam>, mistakes: List<
         if (exams.isEmpty()) {
             Text("Your progress starts here", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
             Text("Log a completed practice paper to see your average, trends and what to work on next.", style = MaterialTheme.typography.bodyLarge)
-            Button(onLog, enabled = enabled, shapes = ButtonDefaults.shapes()) {
+            Button(onLog, enabled = enabled) {
                 Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Log first exam")
             }
             return@ProgressHero
@@ -455,11 +458,11 @@ private fun LazyGridScope.overviewItems(exams: List<LoggedExam>, mistakes: List<
         }, style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             when {
-                due > 0 -> Button(onMistakes, shapes = ButtonDefaults.shapes()) { Text("Review mistakes") }
-                needsMistake -> Button({ onLogMistake(latest.id) }, enabled = enabled, shapes = ButtonDefaults.shapes()) { Text("Log a mistake") }
-                else -> Button({ onDestination("Lists") }, shapes = ButtonDefaults.shapes()) { Text("Open lists") }
+                due > 0 -> Button(onMistakes) { Text("Review mistakes") }
+                needsMistake -> Button({ onLogMistake(latest.id) }, enabled = enabled) { Text("Log a mistake") }
+                else -> Button({ onDestination("Lists") }) { Text("Open lists") }
             }
-            if (due > 0 || needsMistake) OutlinedButton({ onDestination("Lists") }, shapes = ButtonDefaults.shapes()) { Text("Plan papers") }
+            if (due > 0 || needsMistake) OutlinedButton({ onDestination("Lists") }) { Text("Plan papers") }
         }
     }
 }
@@ -472,7 +475,7 @@ private fun LazyGridScope.overviewItems(exams: List<LoggedExam>, mistakes: List<
             val average = performanceAverage(attempts, settings)
             val distinct = attempts.distinctBy { it.paperKey() }.size
             val momentum = outlooks[subject]?.momentum?.takeIf { attempts.size > 1 }
-            Surface({ onSubject(subject) }, shape = FolioShapes.medium, color = Color.Transparent) {
+            Surface({ onSubject(subject) }, shape = FolioShapes.shape, color = Color.Transparent) {
                 Row(Modifier.padding(vertical = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Box(Modifier.weight(1f)) {
                         MeterRow(subject, "${average.display()}%", (average / 100).toFloat(),
@@ -529,7 +532,7 @@ private fun LazyGridScope.progressionItems(progression: JSONObject?, exams: List
     val done = exams.map { it.paperKey() }.toSet()
     val complete = plan.count { paperKey(it) in done }
     wide("plan-header") {
-        Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
             Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                 ScoreRing(if (plan.isEmpty()) 0.0 else complete * 100.0 / plan.size, 72.dp)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
@@ -538,7 +541,7 @@ private fun LazyGridScope.progressionItems(progression: JSONObject?, exams: List
                         else "$complete of ${plan.size} papers complete across ${plan.map { it.optString("subject") }.distinct().size} subjects",
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                FilledTonalButton(onEdit, enabled = canEdit, shapes = ButtonDefaults.shapes()) {
+                FilledTonalButton(onEdit, enabled = canEdit) {
                     Icon(if (progression == null) FolioIcons.Plus else FolioIcons.Pen, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(FolioSpacing.dp8)); Text(if (progression == null) "Create" else "Edit")
                 }
@@ -548,8 +551,8 @@ private fun LazyGridScope.progressionItems(progression: JSONObject?, exams: List
     plan.groupBy { it.optString("subject") }.filterKeys { subject == ALL_SUBJECTS || subject == it }.forEach { (s, papers) -> item("plan:$s") {
         val count = papers.count { paperKey(it) in done }
         ProgressCard(s, "$count of ${papers.size} complete", action = { if (count == papers.size) StatusPill("Done", FolioIcons.Check, strong = true) }) {
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-                Box(Modifier.fillMaxWidth(count.toFloat() / papers.size).fillMaxHeight().clip(CircleShape).background(MaterialTheme.colorScheme.primary))
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(FolioShapes.shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                Box(Modifier.fillMaxWidth(count.toFloat() / papers.size).fillMaxHeight().clip(FolioShapes.shape).background(MaterialTheme.colorScheme.primary))
             }
             var phase: String? = null
             papers.filter { "${it.optString("provider")} ${it.optInt("examYear")} ${it.optString("paper")} ${it.optString("phase")}".contains(query, true) }.forEach { paper ->
@@ -565,7 +568,7 @@ private fun LazyGridScope.progressionItems(progression: JSONObject?, exams: List
                         style = MaterialTheme.typography.bodyMedium, color = if (finished) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface)
                     if (finished) TextButton({ exams.firstOrNull { it.paperKey() == paperKey(paper) }?.id?.let(onResult) }) { Text("Result") }
                     else FilledTonalButton({ onLog(JSONObject(paper.toString()).put("rawMax", paper.optDouble("marks", 100.0)).toString()) }, enabled = enabled,
-                        contentPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp6), shapes = ButtonDefaults.shapes()) { Text("Log") }
+                        contentPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp8)) { Text("Log") }
                 }
             }
         }
@@ -576,16 +579,16 @@ private fun LazyGridScope.progressionItems(progression: JSONObject?, exams: List
 }
 
 @Composable private fun NotebookRow(note: Notebook, onOpen: () -> Unit) {
-    Surface(onOpen, shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onOpen, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            Surface(shape = FolioShapes.medium, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
-                Icon(FolioIcons.Book, null, Modifier.padding(FolioSpacing.dp10).size(22.dp))
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+                Icon(FolioIcons.Book, null, Modifier.padding(FolioSpacing.dp12).size(22.dp))
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                 Text(note.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(note.exam.summaryLine(), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 val redo = note.pages.count { it.redoFlag }
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     StatusPill(note.exam.status.label)
                     if (note.attempts.isNotEmpty()) StatusPill("${note.attempts.size} ${if (note.attempts.size == 1) "attempt" else "attempts"}")
                     if (redo > 0) StatusPill("$redo to redo", FolioIcons.Flag, strong = true)

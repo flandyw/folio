@@ -26,7 +26,7 @@ fun InAppNotices(notices: List<InAppNotice>, modifier: Modifier = Modifier) {
             key(notice.key) {
                     Surface(Modifier.widthIn(max = 560.dp).fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }
                         .then(notice.onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier),
-                        shape = FolioShapes.panel, color = MaterialTheme.colorScheme.inverseSurface,
+                        shape = FolioShapes.shape, color = MaterialTheme.colorScheme.inverseSurface,
                         contentColor = MaterialTheme.colorScheme.inverseOnSurface, shadowElevation = 6.dp) {
                         Row(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {

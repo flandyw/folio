@@ -1,6 +1,13 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.library
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledIconButton
+import com.folio.notes.ui.FilledTonalButton
+import com.folio.notes.ui.FilledTonalIconButton
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 
 import com.folio.notes.ui.FolioIcons
@@ -341,8 +348,8 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
         OutlinedTextField(query, { query = it }, modifier,
             placeholder = { Text(when { openFolder != null -> "Search ${openFolder.name}"; tag != null -> "Search $tag"; place == LibraryPlace.FAVORITES -> "Search favorites"; else -> "Search notebooks, pages, tags" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(FolioIcons.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton({ clearQuery() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } },
-            singleLine = true, shape = FolioShapes.panel,
+            trailingIcon = { if (query.isNotEmpty()) IconButton({ clearQuery() }) { Icon(FolioIcons.Close, "Clear search") } },
+            singleLine = true, shape = FolioShapes.shape,
             colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent,
                 unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { debouncedQuery = query; focusManager.clearFocus() }))
@@ -377,9 +384,9 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                 if (showSidebar) LibraryNavPanel(destinations, footer, { setSidebar(false) },
                     create = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                            Button(onNew, shapes = ButtonDefaults.shapes(), modifier = Modifier.weight(1f)) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New notebook", maxLines = 1) }
+                            Button(onNew, modifier = Modifier.weight(1f)) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New notebook", maxLines = 1) }
                             Box {
-                                FilledTonalIconButton({ newButtonMenu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.ChevronDown, "More ways to create") }
+                                FilledTonalIconButton({ newButtonMenu = true }) { Icon(FolioIcons.ChevronDown, "More ways to create") }
                                 CreateMenu()
                             }
                         }
@@ -396,7 +403,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
                     header = {
                         Spacer(Modifier.height(LocalDestinationTopGap.current))
-                        IconButton({ setSidebar(true) }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Menu, "Expand sidebar") }
+                        IconButton({ setSidebar(true) }) { Icon(FolioIcons.Menu, "Expand sidebar") }
                         Spacer(Modifier.height(FolioSpacing.dp8))
                         Box {
                             FloatingActionButton(onClick = { newButtonMenu = true }) { Icon(FolioIcons.Plus, "Create or import") }
@@ -420,8 +427,8 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     val files = !pickingNotebook && section == LibrarySection.FILES
                     // The title says where the shelf is looking; a folder's arrow goes up one level.
                     val leading: (@Composable () -> Unit)? = when {
-                        files && !showSidebar -> { { IconButton({ section = LibrarySection.LIBRARY }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Back, "Back to notebooks") } } }
-                        !files && openFolder != null -> { { IconButton({ browse(openFolder.parentId) }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Back, "Up from ${openFolder.name}") } } }
+                        files && !showSidebar -> { { IconButton({ section = LibrarySection.LIBRARY }) { Icon(FolioIcons.Back, "Back to notebooks") } } }
+                        !files && openFolder != null -> { { IconButton({ browse(openFolder.parentId) }) { Icon(FolioIcons.Back, "Up from ${openFolder.name}") } } }
                         else -> null
                     }
                     FolioScreenHeading(when {
@@ -434,27 +441,27 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                         if (!files) {
                             if (roomy) SearchBox(Modifier.width(300.dp))
                             if (!wide) Box {
-                                FilledIconButton({ newButtonMenu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Plus, "Create or import") }
+                                FilledIconButton({ newButtonMenu = true }) { Icon(FolioIcons.Plus, "Create or import") }
                                 CreateMenu()
                             }
                             Box {
-                                if (roomy) TextButton({ sortMenu = true }, shapes = ButtonDefaults.shapes(), modifier = Modifier.semanticsLabel("Sort: ${sort.label}")) { Icon(FolioIcons.Sort, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(sort.label, maxLines = 1) }
-                                else IconButton({ sortMenu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Sort, "Sort: ${sort.label}") }
+                                if (roomy) TextButton({ sortMenu = true }, modifier = Modifier.semanticsLabel("Sort: ${sort.label}")) { Icon(FolioIcons.Sort, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(sort.label, maxLines = 1) }
+                                else IconButton({ sortMenu = true }) { Icon(FolioIcons.Sort, "Sort: ${sort.label}") }
                                 if (sortMenu) FolioActionPopover("Sort notebooks", { sortMenu = false }) {
                                     LibrarySort.entries.forEach { option ->
                                         PopoverRow(if (sort == option) FolioIcons.Check else null, option.label, selected = sort == option) { sort = option; sortMenu = false }
                                     }
                                 }
                             }
-                            if (wide) IconButton({ listView = !listView }, shapes = IconButtonDefaults.shapes()) {
+                            if (wide) IconButton({ listView = !listView }) {
                                 Icon(if (listView) FolioIcons.Pages else FolioIcons.List, if (listView) "Switch to covers" else "Switch to list")
                             }
-                            if (wide && !pickingNotebook) IconButton({ selecting = !selecting; selectedIds = emptyList() }, enabled = selecting || notes.isNotEmpty(), shapes = IconButtonDefaults.shapes()) {
+                            if (wide && !pickingNotebook) IconButton({ selecting = !selecting; selectedIds = emptyList() }, enabled = selecting || notes.isNotEmpty()) {
                                 Icon(if (selecting) FolioIcons.CheckCircle else FolioIcons.CheckCircleOutline, if (selecting) "Done selecting" else "Select notebooks")
                             }
                         }
                         if (!wide || (!pickingNotebook && !files)) Box {
-                            IconButton({ moreMenu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "More options") }
+                            IconButton({ moreMenu = true }) { Icon(FolioIcons.MoreVertical, "More options") }
                             if (moreMenu) FolioActionPopover(openFolder?.name?.takeIf { !files } ?: "Library", { moreMenu = false }) {
                                 val close = { moreMenu = false }
                                 if (!files && !wide) {
@@ -476,12 +483,12 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     }
                     if (selectionCaption != null) Surface(
                         modifier = Modifier.padding(horizontal = FolioDestinationInset).padding(bottom = FolioSpacing.dp12),
-                        shape = FolioShapes.large, color = MaterialTheme.colorScheme.secondaryContainer,
+                        shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer,
                     ) {
                         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Text(selectionCaption, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                                TextButton(onCancelSelection, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+                                TextButton(onCancelSelection) { Text("Cancel") }
                             }
                             selectionControls()
                         }
@@ -549,23 +556,23 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                         leadingIcon = { Icon(FolioIcons.Filter, null, Modifier.size(18.dp)) },
                                         trailingIcon = { Icon(FolioIcons.ChevronDown, null, Modifier.size(18.dp).folioDisclosure(filtersExpanded)) })
                                     state.daysToExam?.let { days ->
-                                        Surface(shape = FolioShapes.small, color = MaterialTheme.colorScheme.errorContainer) {
-                                            Row(Modifier.padding(horizontal = FolioSpacing.dp10, vertical = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                                        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.errorContainer) {
+                                            Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                                 Icon(FolioIcons.Calendar, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onErrorContainer)
                                                 Text(if (days == 0) "Exam today" else "Exam in $days day${if (days == 1) "" else "s"}",
                                                     style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onErrorContainer)
                                             }
                                         }
                                     }
-                                    if (filtersActive) TextButton({ kind = LibraryKind.ALL; model.setExamFilter(ExamFilter()) }, shapes = ButtonDefaults.shapes()) { Text("Reset filters") }
-                                    if (located || searchActive) TextButton({ clearScope() }, shapes = ButtonDefaults.shapes()) { Text("Show all notebooks") }
+                                    if (filtersActive) TextButton({ kind = LibraryKind.ALL; model.setExamFilter(ExamFilter()) }) { Text("Reset filters") }
+                                    if (located || searchActive) TextButton({ clearScope() }) { Text("Show all notebooks") }
                                 }
                                 Text(countOf(notes.size, "notebook"), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
                             }
                             FolioExpand(filtersExpanded) {
                                 Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                                Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                     FilterChip(examFilter.incomplete, {
                                         model.setExamFilter(if (examFilter.incomplete) examFilter.copy(incomplete = false) else examFilter.copy(incomplete = true))
                                     }, { Text("Incomplete") })
@@ -575,7 +582,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                 val examNotes = remember(state.notes) { state.notes.filter { it.exam.isTagged } }
                                 val subjects = remember(examNotes) { examNotes.mapNotNull { it.exam.subject }.toSet() }
                                 if (examNotes.isNotEmpty()) {
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                         VceSubject.entries.forEach { subject ->
                                             if (subject in subjects) {
                                                 SubjectChip(subject, examFilter.subject == subject, {
@@ -584,7 +591,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                             }
                                         }
                                     }
-                                    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                                    Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                         remember(examNotes) { examNotes.mapNotNull { it.exam.year }.distinct().sortedDescending() }.forEach { year ->
                                             FilterChip(examFilter.year == year, {
                                                 model.setExamFilter(if (examFilter.year == year) examFilter.copy(year = null) else examFilter.copy(year = year))
@@ -609,7 +616,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                             }
                             }
                             FolioExpand(state.saveFailed) {
-                                FilledTonalButton(model::retrySave, shapes = ButtonDefaults.shapes(),
+                                FilledTonalButton(model::retrySave,
                                     colors = ButtonDefaults.filledTonalButtonColors(containerColor = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer)) {
                                     Icon(FolioIcons.RotateRight, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Changes need saving · Retry save")
                                 }
@@ -635,7 +642,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     if (notes.isEmpty() && folderTiles.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
                             Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                                 // The grid cards' book proportions, tilted and lifted so it reads as an illustration rather than a card.
-                                Box(Modifier.padding(vertical = FolioSpacing.dp8).size(132.dp, 186.dp).rotate(-4f).shadow(12.dp, FolioShapes.small)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
+                                Box(Modifier.padding(vertical = FolioSpacing.dp8).size(132.dp, 186.dp).rotate(-4f).shadow(12.dp, FolioShapes.shape)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
                                 Text(when {
                                     searchActive -> "No notebooks match “${query.trim()}”"
                                     filtersActive -> "No notebooks found"
@@ -658,14 +665,14 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.CenterHorizontally)) {
                                     if (searchActive && (located || filtersActive)) FilledTonalButton({
                                         kind = LibraryKind.ALL; model.setExamFilter(ExamFilter()); goHome(); focusManager.clearFocus()
-                                    }, shapes = ButtonDefaults.shapes()) { Text("Search all notebooks") }
-                                    if (searchActive) TextButton({ clearQuery() }, shapes = ButtonDefaults.shapes()) { Text("Clear search") }
-                                    if (filtersActive) TextButton({ kind = LibraryKind.ALL; model.setExamFilter(ExamFilter()) }, shapes = ButtonDefaults.shapes()) { Text("Reset filters") }
-                                    if (located) TextButton({ clearScope() }, shapes = ButtonDefaults.shapes()) { Text("Show all notebooks") }
+                                    }) { Text("Search all notebooks") }
+                                    if (searchActive) TextButton({ clearQuery() }) { Text("Clear search") }
+                                    if (filtersActive) TextButton({ kind = LibraryKind.ALL; model.setExamFilter(ExamFilter()) }) { Text("Reset filters") }
+                                    if (located) TextButton({ clearScope() }) { Text("Show all notebooks") }
                                     if (!pickingNotebook && !searchActive && !filtersActive) {
-                                        Button(onNew, shapes = ButtonDefaults.shapes()) { Text(if (openFolder != null) "New notebook here" else "Create a notebook"); Spacer(Modifier.width(FolioSpacing.dp8)); Icon(FolioIcons.Forward, null, Modifier.size(18.dp)) }
-                                        if (openFolder != null) TextButton({ startNewFolder(openFolder.id) }, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.FolderAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New folder") }
-                                        if (home && place == LibraryPlace.ALL && state.notes.isEmpty()) OutlinedButton(onImport, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Pdf, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Import a PDF") }
+                                        Button(onNew) { Text(if (openFolder != null) "New notebook here" else "Create a notebook"); Spacer(Modifier.width(FolioSpacing.dp8)); Icon(FolioIcons.Forward, null, Modifier.size(18.dp)) }
+                                        if (openFolder != null) TextButton({ startNewFolder(openFolder.id) }) { Icon(FolioIcons.FolderAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New folder") }
+                                        if (home && place == LibraryPlace.ALL && state.notes.isEmpty()) OutlinedButton(onImport) { Icon(FolioIcons.Pdf, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Import a PDF") }
                                     }
                                 }
                             }
@@ -697,11 +704,11 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                         )
                         if (listView) FolioSwipeRow(
                             dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring())).semantics { if (selecting) this.selected = note.id in selection },
-                            shape = FolioShapes.large,
+                            shape = FolioShapes.shape,
                             startToEnd = if (selecting || pickingNotebook) null else swipe(note, swipeRight),
                             endToStart = if (selecting || pickingNotebook) null else swipe(note, swipeLeft),
                         ) { Surface(
-                            shape = FolioShapes.large,
+                            shape = FolioShapes.shape,
                             color = selectionColor,
                             modifier = Modifier.fillMaxWidth().combinedClickable(onClickLabel = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}", onClick = open, onLongClick = longPress)
                         ) {
@@ -741,29 +748,28 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                 }
                     // Selection actions float over the shelf they act on.
                     if (selectionBar) Surface(Modifier.align(Alignment.BottomCenter).padding(FolioSpacing.dp12).widthIn(max = 760.dp),
-                        shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
+                        shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp) {
                         Column(Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp4)) {
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                                IconButton({ selecting = false; selectedIds = emptyList() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Done selecting") }
+                                IconButton({ selecting = false; selectedIds = emptyList() }) { Icon(FolioIcons.Close, "Done selecting") }
                                 Text("${selection.size} selected", Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall)
-                                TextButton({ selectedIds = if (selection.size == notes.size) emptyList() else notes.map { it.id } }, enabled = notes.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Text(if (selection.size == notes.size && notes.isNotEmpty()) "Deselect all" else "Select all") }
+                                TextButton({ selectedIds = if (selection.size == notes.size) emptyList() else notes.map { it.id } }, enabled = notes.isNotEmpty()) { Text(if (selection.size == notes.size && notes.isNotEmpty()) "Deselect all" else "Select all") }
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                                TextButton({ bulkMove = true }, enabled = selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Move") }
-                                TextButton({ notebookTags = selection }, enabled = selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Tag, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Tags") }
+                                TextButton({ bulkMove = true }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Move") }
+                                TextButton({ notebookTags = selection }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.Tag, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Tags") }
                                 val allStarred = selection.isNotEmpty() && notes.all { it.id !in selection || it.starred }
-                                TextButton({ model.favoriteNotebooks(selection, !allStarred) }, enabled = selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Icon(if (allStarred) FolioIcons.Star else FolioIcons.StarFilled, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(if (allStarred) "Unfavorite" else "Favorite") }
-                                TextButton({ bulkTags = true }, enabled = selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.FactCheck, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Exam details") }
-                                TextButton({ bulkCover = true }, enabled = selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Palette, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Cover") }
+                                TextButton({ model.favoriteNotebooks(selection, !allStarred) }, enabled = selection.isNotEmpty()) { Icon(if (allStarred) FolioIcons.Star else FolioIcons.StarFilled, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(if (allStarred) "Unfavorite" else "Favorite") }
+                                TextButton({ bulkTags = true }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.FactCheck, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Exam details") }
+                                TextButton({ bulkCover = true }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.Palette, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Cover") }
                                 val allExcluded = selection.isNotEmpty() && selection.all { it in state.backupExcludedNotebookIds }
-                                TextButton({ model.setBackupExcluded(selection, !allExcluded) }, enabled = selection.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+                                TextButton({ model.setBackupExcluded(selection, !allExcluded) }, enabled = selection.isNotEmpty()) {
                                     Icon(if (allExcluded) FolioIcons.CloudUpload else FolioIcons.CloudOff, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(if (allExcluded) "Include in backups" else "Exclude from backups")
                                 }
                                 TextButton(
                                     { model.deleteNotebooks(selection); undoTrash = selection.filterTo(mutableSetOf()) { id -> model.state.value.trash.any { it.notebook.id == id } }; selecting = false; selectedIds = emptyList() },
                                     enabled = selection.isNotEmpty(),
-                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                                    shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Trash") }
+                                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Icon(FolioIcons.Delete, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Trash") }
                             }
                         }
                     }
@@ -852,7 +858,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     }
                 }
             },
-            confirmButton = { TextButton({ coverFor = null }, shapes = ButtonDefaults.shapes()) { Text("Done") } }
+            confirmButton = { TextButton({ coverFor = null }) { Text("Done") } }
         )
     }
     if (bulkCover) AlertDialog(
@@ -865,15 +871,13 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                 Text("Show the first page itself, or keep the decorative default cover.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 TextButton(
                     { model.setPageCoverBatch(selection, true); bulkCover = false; selecting = false; selectedIds = emptyList() },
-                    enabled = selection.isNotEmpty(),
-                    shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Image, null); Spacer(Modifier.width(FolioSpacing.dp12)); Text("First page as cover") }
+                    enabled = selection.isNotEmpty()) { Icon(FolioIcons.Image, null); Spacer(Modifier.width(FolioSpacing.dp12)); Text("First page as cover") }
                 TextButton(
                     { model.setPageCoverBatch(selection, false); bulkCover = false; selecting = false; selectedIds = emptyList() },
-                    enabled = selection.isNotEmpty(),
-                    shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Book, null); Spacer(Modifier.width(FolioSpacing.dp12)); Text("Default cover") }
+                    enabled = selection.isNotEmpty()) { Icon(FolioIcons.Book, null); Spacer(Modifier.width(FolioSpacing.dp12)); Text("Default cover") }
             }
         },
-        confirmButton = { TextButton({ bulkCover = false }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } }
+        confirmButton = { TextButton({ bulkCover = false }) { Text("Cancel") } }
     )
     if (newFolder) NameDialog("New folder", state.folders.find { it.id == newFolderParent }?.let { "Inside ${it.name}" }.orEmpty(), "", "Create folder", { newFolder = false },
         validate = { LibraryFolders.nameError(state.folders, it, newFolderParent) }) { name ->
@@ -889,7 +893,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
     colourFolder?.let { stale -> state.folders.find { it.id == stale.id }?.let { folder -> FolderColourDialog(folder, { model.recolorFolder(folder.id, it) }, { colourFolder = null }) } }
     renameFolder?.let { folder -> NameDialog("Rename folder", "", folder.name, "Save", { renameFolder = null },
         validate = { LibraryFolders.nameError(state.folders, it, folder.parentId, folder.id) }) { if (model.renameFolder(folder, it)) renameFolder = null } }
-    deleteFolder?.let { folder -> AlertDialog(properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false), modifier = Modifier.guardUiTouches(), onDismissRequest = { deleteFolder = null }, title = { Text("Remove “${folder.name}”?") }, text = { Text("Its notebooks and subfolders move to ${LibraryFolders.label(state.folders, folder.parentId).ifEmpty { "Library" }}. Your notebooks will be kept.") }, dismissButton = { TextButton({ deleteFolder = null }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } }, confirmButton = { TextButton({ model.deleteFolder(folder); deleteFolder = null }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error), shapes = ButtonDefaults.shapes()) { Text("Remove folder") } }) }
+    deleteFolder?.let { folder -> AlertDialog(properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false), modifier = Modifier.guardUiTouches(), onDismissRequest = { deleteFolder = null }, title = { Text("Remove “${folder.name}”?") }, text = { Text("Its notebooks and subfolders move to ${LibraryFolders.label(state.folders, folder.parentId).ifEmpty { "Library" }}. Your notebooks will be kept.") }, dismissButton = { TextButton({ deleteFolder = null }) { Text("Cancel") } }, confirmButton = { TextButton({ model.deleteFolder(folder); deleteFolder = null }, colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Remove folder") } }) }
     move?.let { note -> LibraryMovePanel("Move ${note.title}", state.folders, note.folderId, single = true,
         onMove = { moveWithUndo(setOf(note.id), it); move = null },
         onCreateAndMove = { name -> model.createFolderAndMove(setOf(note.id), name) },

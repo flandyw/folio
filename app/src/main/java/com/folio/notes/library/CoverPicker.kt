@@ -41,7 +41,7 @@ import com.folio.notes.ui.rememberCustomCoverColors
                 Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                     Surface(
                         onClick = { onChange(CoverStyle.withStyle(cover, option)) },
-                        shape = FolioShapes.small,
+                        shape = FolioShapes.shape,
                         color = MaterialTheme.colorScheme.surface,
                         border = BorderStroke(if (on) 2.dp else 1.dp, if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outlineVariant),
                         modifier = Modifier.semanticsLabel(if (on) "${option.label} design, selected" else "${option.label} design"),
@@ -57,7 +57,7 @@ import com.folio.notes.ui.rememberCustomCoverColors
             colors.forEachIndexed { index, color ->
                 val on = index == colorIndex.coerceAtMost(colors.lastIndex)
                 Surface(
-                    onClick = { onChange(CoverStyle.withColor(cover, index)) }, shape = FolioShapes.medium, color = color,
+                    onClick = { onChange(CoverStyle.withColor(cover, index)) }, shape = FolioShapes.shape, color = color,
                     border = if (on) BorderStroke(2.dp, MaterialTheme.colorScheme.onSurface) else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier.size(40.dp).semanticsLabel(if (on) "Cover colour ${index + 1}, selected" else "Cover colour ${index + 1}"),
                 ) {

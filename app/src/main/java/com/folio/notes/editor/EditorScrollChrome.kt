@@ -7,7 +7,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -79,8 +78,8 @@ internal fun fastScrollGeometry(pages: LazyListState, pageCount: Int, height: Fl
         val geometry = fastScrollGeometry(pages, pageCount, constraints.maxHeight.toFloat(), with(density) { FastScrollMinThumb.toPx() })
             ?: return@BoxWithConstraints
         Box(Modifier.align(Alignment.CenterEnd).width(FastScrollStripWidth).fillMaxHeight(), contentAlignment = Alignment.TopEnd) {
-            Box(Modifier.fillMaxHeight().width(3.dp).clip(CircleShape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .22f)))
-            Box(Modifier.offset { IntOffset(0, geometry.top.roundToInt()) }.width(thumbWidth).height(with(density) { geometry.height.toDp() }).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = thumbAlpha)))
+            Box(Modifier.fillMaxHeight().width(3.dp).clip(FolioShapes.shape).background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .22f)))
+            Box(Modifier.offset { IntOffset(0, geometry.top.roundToInt()) }.width(thumbWidth).height(with(density) { geometry.height.toDp() }).clip(FolioShapes.shape).background(MaterialTheme.colorScheme.primary.copy(alpha = thumbAlpha)))
         }
         if (chipAlpha < 0.01f) return@BoxWithConstraints
         val labelHeightPx = with(density) { 32.dp.toPx() }
@@ -93,12 +92,12 @@ internal fun fastScrollGeometry(pages: LazyListState, pageCount: Int, height: Fl
                 scaleX = .94f + .06f * chipAlpha
                 scaleY = scaleX
             },
-            shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = if (scrubbing) 6.dp else 2.dp, tonalElevation = 1.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))) {
             val current = visibleCurrentPage(pages, pageCount) ?: pages.firstVisibleItemIndex.coerceIn(0, pageCount - 1)
             Text("${current + 1} / $pageCount",
-                Modifier.padding(horizontal = FolioSpacing.dp10, vertical = FolioSpacing.dp8), style = MaterialTheme.typography.labelLarge,
+                Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface, maxLines = 1, softWrap = false)
         }
     }

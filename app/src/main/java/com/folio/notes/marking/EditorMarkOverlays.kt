@@ -4,7 +4,6 @@ package com.folio.notes.marking
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -19,7 +18,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.folio.notes.model.NotePage
+import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
 
@@ -49,7 +50,7 @@ import kotlin.math.roundToInt
                 val above = rect.top - size.height - gap
                 IntOffset(x.roundToInt(), (if (above >= 0f) above else rect.bottom + gap).roundToInt())
             },
-            shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp,
+            shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(Modifier.padding(horizontal = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
@@ -106,7 +107,7 @@ internal data class AreaEntry(val existing: MarkZone?, val x: Float, val y: Floa
                 val above = rect.top - size.height - gap
                 IntOffset(x.roundToInt(), (if (above >= 0f) above else rect.bottom + gap).roundToInt())
             },
-            shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp,
+            shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHighest, shadowElevation = 6.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
         ) {
             Row(Modifier.padding(horizontal = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
@@ -127,9 +128,9 @@ internal data class AreaEntry(val existing: MarkZone?, val x: Float, val y: Floa
 
 /** Says what the mark-area tool wants while it is selected; non-interactive, so it never steals a drag. */
 @Composable internal fun MarkAreaHint(modifier: Modifier = Modifier) {
-    Surface(modifier, shape = CircleShape, shadowElevation = 4.dp, color = MaterialTheme.colorScheme.inverseSurface,
+    Surface(modifier, shape = FolioShapes.shape, shadowElevation = 4.dp, color = MaterialTheme.colorScheme.inverseSurface,
         contentColor = MaterialTheme.colorScheme.inverseOnSurface) {
-        Text("Drag a box around a “[n marks]” label the scan missed", Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp10),
+        Text("Drag a box around a “[n marks]” label the scan missed", Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12),
             style = MaterialTheme.typography.labelLarge)
     }
 }

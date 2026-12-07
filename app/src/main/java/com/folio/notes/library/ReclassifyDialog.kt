@@ -28,7 +28,13 @@ import com.folio.notes.exam.ExamField
 import com.folio.notes.exam.ExamReclassify
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.model.hiddenFromLibrary
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
+import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 private fun ExamField.title() = when (this) {
     ExamField.SUBJECT -> "Subject"; ExamField.YEAR -> "Year"; ExamField.COMPANY -> "Source"
@@ -45,11 +51,11 @@ internal fun ReclassifyDialog(model: FolioViewModel, onManageAi: () -> Unit, onD
     val run by reclassifier.state.collectAsState()
     val state by model.state.collectAsState()
     Dialog(onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(12.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().padding(FolioSpacing.dp12), contentAlignment = Alignment.Center) {
             Surface(Modifier.semantics { paneTitle = "Reclassify notebooks" }.widthIn(max = 880.dp).fillMaxWidth().height(maxHeight.coerceAtMost(800.dp)).guardUiTouches(),
-                shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column {
-                    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp24, end = FolioSpacing.dp12, top = FolioSpacing.dp16, bottom = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text("Reclassify notebooks", Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall)
                             Text(when {
@@ -58,17 +64,17 @@ internal fun ReclassifyDialog(model: FolioViewModel, onManageAi: () -> Unit, onD
                                 else -> "Choose notebooks to check"
                             }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        IconButton(onDismiss, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Close") }
+                        IconButton(onDismiss) { Icon(FolioIcons.Close, "Close") }
                     }
                     HorizontalDivider()
                     when {
-                        run.running -> Column(Modifier.weight(1f).fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+                        run.running -> Column(Modifier.weight(1f).fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16, Alignment.CenterVertically),
                             horizontalAlignment = Alignment.CenterHorizontally) {
                             ContainedLoadingIndicator(Modifier.size(64.dp))
                             Text("Checked ${run.done} of ${run.total}…", style = MaterialTheme.typography.titleMedium)
                             Text("${run.proposals.size} with suggested changes so far", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             com.folio.notes.chatgpt.ChatGptStreamText(model.chatGpt, Modifier.widthIn(max = 480.dp))
-                            OutlinedButton(reclassifier::cancel, shapes = ButtonDefaults.shapes()) { Text("Stop and review what's found") }
+                            OutlinedButton(reclassifier::cancel) { Text("Stop and review what's found") }
                         }
                         run.ready -> Review(run, reclassifier, Modifier.weight(1f))
                         else -> Choose(model, onManageAi, state.notes.filter { !it.hiddenFromLibrary }, run.applied, Modifier.weight(1f))
@@ -90,27 +96,27 @@ private fun Choose(model: FolioViewModel, onManageAi: () -> Unit, notes: List<co
     var useAi by rememberSaveable { mutableStateOf(available) }
     val shown = notes.filter { query.isBlank() || it.title.contains(query.trim(), ignoreCase = true) }.sortedBy { it.title.lowercase() }
     Column(modifier) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             applied?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.primary) }
-            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = MaterialTheme.shapes.large,
+            OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
                 label = { Text("Search notebooks") }, leadingIcon = { Icon(FolioIcons.Search, null) },
-                trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear notebook search") } },
+                trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear notebook search") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 FilterChip(false, { selected = notes.map { it.id }.toSet() }, { Text("All") })
                 FilterChip(false, { selected = notes.filter { note -> ExamReclassify.fields.any { !ExamReclassify.has(note.exam, it) } }.map { it.id }.toSet() }, { Text("Missing details") })
                 FilterChip(false, { selected = notes.filter { note -> note.pages.any { it.pdfIndex != null } }.map { it.id }.toSet() }, { Text("PDFs") })
                 FilterChip(false, { selected = emptySet() }, { Text("None") })
             }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp)) {
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = FolioSpacing.dp12)) {
             if (notes.isEmpty()) item {
-                Text("Your library has no notebooks yet. Create or import one in Library first.", Modifier.padding(12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Your library has no notebooks yet. Create or import one in Library first.", Modifier.padding(FolioSpacing.dp12), color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else if (shown.isEmpty()) item {
-                Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(Modifier.padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                     Text("No notebooks match “${query.trim()}”.", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    TextButton({ query = "" }, shapes = ButtonDefaults.shapes()) { Text("Clear search") }
+                    TextButton({ query = "" }) { Text("Clear search") }
                 }
             }
             items(shown, key = { it.id }) { note ->
@@ -122,7 +128,7 @@ private fun Choose(model: FolioViewModel, onManageAi: () -> Unit, notes: List<co
             }
         }
         HorizontalDivider()
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             if (ai.accounts.isNotEmpty()) com.folio.notes.chatgpt.ChatGptProviderPicker(ai, model.chatGpt, onManageAi)
             if (available) Row(Modifier.fillMaxWidth().toggleable(useAi, role = Role.Switch) { useAi = it }, verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -132,9 +138,9 @@ private fun Choose(model: FolioViewModel, onManageAi: () -> Unit, notes: List<co
                 Switch(useAi, null)
             }
             if (available && useAi) com.folio.notes.chatgpt.ClassifierModelControls(model.chatGpt, Modifier.fillMaxWidth())
-            if (!available) TextButton(onManageAi, shapes = ButtonDefaults.shapes()) { Text("Set up AI to double-check uncertain notebooks") }
-            Button({ model.reclassifier.start(selected, useAi && available) }, modifier = Modifier.align(Alignment.End), enabled = selected.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
-                Icon(FolioIcons.Sparkle, null, Modifier.size(18.dp)); Spacer(Modifier.width(8.dp))
+            if (!available) TextButton(onManageAi) { Text("Set up AI to double-check uncertain notebooks") }
+            Button({ model.reclassifier.start(selected, useAi && available) }, modifier = Modifier.align(Alignment.End), enabled = selected.isNotEmpty()) {
+                Icon(FolioIcons.Sparkle, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
                 Text("Check ${selected.size} notebook${if (selected.size == 1) "" else "s"}")
             }
         }
@@ -145,24 +151,24 @@ private fun Choose(model: FolioViewModel, onManageAi: () -> Unit, notes: List<co
 private fun Review(run: ReclassifyState, reclassifier: LibraryReclassifier, modifier: Modifier) {
     val chosen = run.proposals.count { it.chosen.isNotEmpty() }
     Column(modifier) {
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text(buildString {
                 append("${run.proposals.size} of ${run.done} checked notebooks have suggestions.")
                 if (run.aiFailures > 0) append(" AI couldn't check ${run.aiFailures}; device results are shown for those.")
             }, style = MaterialTheme.typography.bodyMedium)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 FilterChip(false, reclassifier::chooseGaps, { Text("Only fill empty fields") })
                 FilterChip(false, { reclassifier.chooseAll(null, true) }, { Text("Replace existing too") })
                 FilterChip(false, { reclassifier.chooseAll(null, false) }, { Text("Clear") })
             }
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (run.proposals.isEmpty()) item { Text("All checked notebooks already match Folio's suggestions.", Modifier.padding(8.dp)) }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp4), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            if (run.proposals.isEmpty()) item { Text("All checked notebooks already match Folio's suggestions.", Modifier.padding(FolioSpacing.dp8)) }
             items(run.proposals, key = { it.noteId }) { proposal ->
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.padding(vertical = 4.dp)) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.padding(vertical = FolioSpacing.dp4)) {
                         val all = proposal.chosen.containsAll(proposal.changed)
-                        Row(Modifier.fillMaxWidth().toggleable(all, role = Role.Checkbox) { reclassifier.chooseAll(proposal.noteId, it) }.padding(horizontal = 12.dp, vertical = 4.dp),
+                        Row(Modifier.fillMaxWidth().toggleable(all, role = Role.Checkbox) { reclassifier.chooseAll(proposal.noteId, it) }.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp4),
                             verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(all, null)
                             Text(proposal.title, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -171,12 +177,12 @@ private fun Review(run: ReclassifyState, reclassifier: LibraryReclassifier, modi
                         ExamReclassify.fields.filter { it in proposal.changed }.forEach { field ->
                             val on = field in proposal.chosen
                             val before = ExamReclassify.label(proposal.current, field)
-                            Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { reclassifier.choose(proposal.noteId, field, it) }.padding(start = 36.dp, end = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Row(Modifier.fillMaxWidth().toggleable(on, role = Role.Checkbox) { reclassifier.choose(proposal.noteId, field, it) }.padding(start = 36.dp, end = FolioSpacing.dp12),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 Checkbox(on, null)
                                 Text(field.title(), Modifier.width(64.dp), style = MaterialTheme.typography.labelLarge)
                                 // Short values sit side by side; a long subject or source wraps under the old one instead of squeezing it out.
-                                FlowRow(Modifier.weight(1f).padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                FlowRow(Modifier.weight(1f).padding(vertical = FolioSpacing.dp4), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                     if (before.isNotBlank()) Text(before, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textDecoration = if (on) TextDecoration.LineThrough else null)
                                     Text(if (before.isBlank()) "add ${ExamReclassify.label(proposal.suggested, field)}" else "→ ${ExamReclassify.label(proposal.suggested, field)}",
@@ -189,9 +195,9 @@ private fun Review(run: ReclassifyState, reclassifier: LibraryReclassifier, modi
             }
         }
         HorizontalDivider()
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.End)) {
-            TextButton(reclassifier::discard, shapes = ButtonDefaults.shapes()) { Text("Discard") }
-            Button(reclassifier::apply, enabled = chosen > 0, shapes = ButtonDefaults.shapes()) {
+        FlowRow(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12, Alignment.End)) {
+            TextButton(reclassifier::discard) { Text("Discard") }
+            Button(reclassifier::apply, enabled = chosen > 0) {
                 Text("Apply to $chosen notebook${if (chosen == 1) "" else "s"}")
             }
         }

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -30,6 +29,7 @@ import androidx.compose.ui.unit.dp
 import com.folio.notes.ui.EmptyHint
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import java.util.Locale
 import kotlin.math.*
 
@@ -38,10 +38,10 @@ internal fun Double.display(digits: Int = 1) = String.format(Locale.getDefault()
 /** The one card for Progress: a quiet tonal surface, an optional leading icon and a trailing action. */
 @Composable internal fun ProgressCard(title: String, subtitle: String? = null, icon: ImageVector? = null,
     modifier: Modifier = Modifier, action: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) {
-    Surface(modifier, shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                if (icon != null) Surface(shape = FolioShapes.medium, color = MaterialTheme.colorScheme.secondaryContainer,
+                if (icon != null) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer,
                     contentColor = MaterialTheme.colorScheme.onSecondaryContainer) { Icon(icon, null, Modifier.padding(FolioSpacing.dp8).size(20.dp)) }
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                     Text(title, style = MaterialTheme.typography.titleMedium)
@@ -65,7 +65,7 @@ internal fun Double.display(digits: Int = 1) = String.format(Locale.getDefault()
             val tertiary = MaterialTheme.colorScheme.tertiary
             val surface = MaterialTheme.colorScheme.surfaceContainerLow
             val summary = points.joinToString { "${it.first}: ${it.second.display()}%" }
-            Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
                 Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Text("${points[selected].second.display()}%", style = MaterialTheme.typography.titleLarge)
@@ -125,8 +125,8 @@ internal fun Double.display(digits: Int = 1) = String.format(Locale.getDefault()
 }
 
 @Composable internal fun ChartKey(color: Color, label: String) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
-        Box(Modifier.size(width = 14.dp, height = 4.dp).background(color, FolioShapes.bar))
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        Box(Modifier.size(width = 14.dp, height = 4.dp).background(color, FolioShapes.shape))
         Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -134,7 +134,7 @@ internal fun Double.display(digits: Int = 1) = String.format(Locale.getDefault()
 /** A labelled horizontal bar, drawn as a rounded track so long lists stay scannable. */
 @Composable internal fun MeterRow(label: String, value: String, fraction: Float, color: Color = MaterialTheme.colorScheme.primary,
     supporting: String? = null) {
-    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Column(Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -142,8 +142,8 @@ internal fun Double.display(digits: Int = 1) = String.format(Locale.getDefault()
             }
             Text(value, style = MaterialTheme.typography.labelLarge)
         }
-        Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(CircleShape).background(color))
+        Box(Modifier.fillMaxWidth().height(8.dp).clip(FolioShapes.shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+            Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).fillMaxHeight().clip(FolioShapes.shape).background(color))
         }
     }
 }
@@ -167,7 +167,7 @@ internal fun Double.display(digits: Int = 1) = String.format(Locale.getDefault()
     val primary = MaterialTheme.colorScheme.primary
     val muted = MaterialTheme.colorScheme.secondaryContainer
     val scale = max(1.0, values.maxOfOrNull { it.second } ?: 1.0)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Canvas(Modifier.fillMaxWidth().height(120.dp).semantics { contentDescription = description }) {
             if (values.isEmpty()) return@Canvas
             val slot = size.width / values.size; val bar = slot * .62f; val radius = CornerRadius(bar / 2, bar / 2)

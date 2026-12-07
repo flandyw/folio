@@ -29,7 +29,9 @@ import com.folio.notes.ui.FolioDestinationInset
 import com.folio.notes.ui.FolioScreenHeading
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.LocalDestinationTopGap
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.ThemeMode
 import com.folio.notes.ui.ThemePalette
 import kotlinx.coroutines.Dispatchers
@@ -124,7 +126,7 @@ internal val LocalOpenWritingFollowSettings = staticCompositionLocalOf<(() -> Un
                             SettingsPage.entries.forEach { item ->
                                 NavigationDrawerItem(
                                     label = { Text(item.title) }, selected = !searching && item == shown, onClick = { open(item) },
-                                    icon = { Icon(item.icon, null) }, modifier = Modifier.fillMaxWidth(), shape = FolioShapes.large,
+                                    icon = { Icon(item.icon, null) }, modifier = Modifier.fillMaxWidth(), shape = FolioShapes.shape,
                                 )
                             }
                         }
@@ -152,7 +154,7 @@ internal val LocalOpenWritingFollowSettings = staticCompositionLocalOf<(() -> Un
         containerColor = MaterialTheme.colorScheme.surface,
         contentWindowInsets = WindowInsets(0),
         topBar = {
-            FolioScreenHeading(title, leading = { IconButton(onNavigate, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Back, navLabel) } })
+            FolioScreenHeading(title, leading = { IconButton(onNavigate) { Icon(FolioIcons.Back, navLabel) } })
         },
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding).imePadding(), contentAlignment = Alignment.TopCenter) {
@@ -172,17 +174,17 @@ internal val LocalOpenWritingFollowSettings = staticCompositionLocalOf<(() -> Un
 @Composable private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
     val keyboard = LocalSoftwareKeyboardController.current
     OutlinedTextField(
-        value = query, onValueChange = onQuery, modifier = modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.extraLarge,
+        value = query, onValueChange = onQuery, modifier = modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
         placeholder = { Text("Search settings") },
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
         leadingIcon = { Icon(FolioIcons.Search, null) },
-        trailingIcon = if (query.isNotEmpty()) ({ IconButton({ onQuery(""); keyboard?.hide() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } }) else null,
+        trailingIcon = if (query.isNotEmpty()) ({ IconButton({ onQuery(""); keyboard?.hide() }) { Icon(FolioIcons.Close, "Clear search") } }) else null,
     )
 }
 
 @Composable private fun PageIcon(icon: ImageVector) {
-    Surface(shape = FolioShapes.medium, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
         Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
     }
 }
@@ -193,7 +195,7 @@ internal val LocalOpenWritingFollowSettings = staticCompositionLocalOf<(() -> Un
         Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp32), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text("Nothing matches “${query.trim()}”", style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
             Text("Pen smoothing, eraser behaviour and shelf sorting are changed in the editor and Library.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
-            TextButton(onClear, shapes = ButtonDefaults.shapes()) { Text("Clear search") }
+            TextButton(onClear) { Text("Clear search") }
         }
         return
     }

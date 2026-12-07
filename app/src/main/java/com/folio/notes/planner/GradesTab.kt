@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.folio.notes.input.guardUiTouches
+import com.folio.notes.ui.FolioShapes
 import kotlinx.coroutines.launch
 import com.folio.notes.progress.ExamReference
 import com.folio.notes.progress.analyseScore
@@ -96,7 +97,7 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
                 com.folio.notes.progress.ScoreTrend("A+ cutoff", cut, "The official A+ boundary as a percentage of the paper")
             } }
             items(insights.reversed(), key = { it.reference.id }) { y ->
-                Surface({ uri.openUri(y.reference.sourceUrl) }, Modifier.fillMaxWidth(), shape = com.folio.notes.ui.FolioShapes.extraLarge,
+                Surface({ uri.openUri(y.reference.sourceUrl) }, Modifier.fillMaxWidth(), shape = com.folio.notes.ui.FolioShapes.shape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                         Text("${y.reference.year} · ${y.grade ?: "ungraded"}${y.percentile?.let { " · ${ordinal(it)} percentile" } ?: ""}", style = MaterialTheme.typography.titleMedium)
@@ -132,7 +133,7 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
                     match?.let { pickedSubject = it.subject; pickedPaper = comparisonName(it.paper) }
                     scoreText = "%.1f".format(exam.percentage)
                     scope.launch { listState.animateScrollToItem(0) }
-                }, Modifier.fillMaxWidth(), enabled = canCompare, shape = com.folio.notes.ui.FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                }, Modifier.fillMaxWidth(), enabled = canCompare, shape = com.folio.notes.ui.FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                         Text("${exam.subject} · ${paperLabel(exam.paper)} · ${"%.1f".format(exam.percentage)}%", style = MaterialTheme.typography.titleMedium)
                         Text("${listOf(exam.provider, "${exam.examYear}").filter { it.isNotBlank() }.joinToString(" ")} · ${mark(exam.rawScore)}/${mark(exam.rawMax)} · ${exam.date ?: exam.completedAt}", style = MaterialTheme.typography.bodySmall)

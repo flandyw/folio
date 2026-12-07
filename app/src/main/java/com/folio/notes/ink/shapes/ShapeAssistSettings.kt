@@ -28,6 +28,9 @@ import com.folio.notes.ink.InkView
 import com.folio.notes.ink.recognition.InkGestureRecognizer
 import com.folio.notes.ink.recognition.InkRecognitionModelStatus
 import com.folio.notes.input.LocalStylusActivity
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.InkPoint
 import com.folio.notes.model.NotePage
@@ -46,7 +49,7 @@ import kotlin.math.*
     val delay by rememberPref(prefs, AppPrefs.SHAPE_HOLD_MS) { AppPrefs.shapeHoldMs(it.getLong(AppPrefs.SHAPE_HOLD_MS, AppPrefs.DEFAULT_SHAPE_HOLD_MS)) }
     val options by rememberPref(prefs, AppPrefs.SHAPE_ASSIST_OPTIONS) { ShapeAssistOptions.decode(it.getString(AppPrefs.SHAPE_ASSIST_OPTIONS, null)) }
     var practice by rememberSaveable { mutableStateOf(showPracticeInitially) }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = enabled, role = Role.Switch, onValueChange = { prefs.edit().putBoolean("shapeRecognition", it).apply() }), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text("Tidy up shapes", style = MaterialTheme.typography.titleSmall)
@@ -60,7 +63,7 @@ import kotlin.math.*
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (enabled) {
             Text("Hold speed", style = MaterialTheme.typography.labelLarge)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 listOf("Quick" to 350L, "Balanced" to AppPrefs.DEFAULT_SHAPE_HOLD_MS, "Deliberate" to 1100L).forEach { (label, ms) ->
                     FilterChip(delay == ms, { prefs.edit().putLong(AppPrefs.SHAPE_HOLD_MS, ms).apply() }, label = { Text(label) })
                 }
@@ -73,14 +76,14 @@ import kotlin.math.*
         }
         Text("Already drew a diagram? Lasso it and choose Tidy up shapes to preview and clean it, even with hold-to-shape off.",
             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        TextButton({ practice = !practice }, shapes = ButtonDefaults.shapes()) { Text(if (practice) "Hide practice area" else "Try it here") }
+        TextButton({ practice = !practice }) { Text(if (practice) "Hide practice area" else "Try it here") }
         if (practice) ShapeAssistPractice(enabled, delay, options)
     }
 }
 
 @Composable internal fun ShapeAssistOptionControls(options: ShapeAssistOptions, onChange: (ShapeAssistOptions) -> Unit) {
     Text("Recognise", style = MaterialTheme.typography.labelLarge)
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         FilterChip(options.lines, { onChange(options.copy(lines = !options.lines)) }, label = { Text("Lines") })
         FilterChip(options.arrows, { onChange(options.copy(arrows = !options.arrows)) }, label = { Text("Arrows") })
         FilterChip(options.closed, { onChange(options.copy(closed = !options.closed)) }, label = { Text("Closed shapes") })
@@ -116,8 +119,8 @@ import kotlin.math.*
         })
     }
     val clean = remember(rough) { ShapeRecognition.tidy(rough).orEmpty() }
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = FolioShapes.medium) {
-        Row(Modifier.padding(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHighest, shape = FolioShapes.shape) {
+        Row(Modifier.padding(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
             ShapeInkPreview(listOf(rough), Modifier.weight(1f).height(68.dp))
             Text("→", style = MaterialTheme.typography.titleLarge)
             ShapeInkPreview(clean, Modifier.weight(1f).height(68.dp))
@@ -150,14 +153,14 @@ import kotlin.math.*
     var page by remember { mutableStateOf(NotePage(width = 420f, height = 240f, paper = Paper.GRID)) }
     val history = remember { mutableStateListOf<List<Stroke>>() }
     var feedback by remember { mutableStateOf("Draw a circle, box or arrow, then hold the tip still.") }
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Text("Practice · nothing here is saved", style = MaterialTheme.typography.labelLarge)
         if (!enabled) Text("Turn on Tidy up shapes above to try the hold gesture.", style = MaterialTheme.typography.bodySmall)
         AndroidView(factory = { context -> InkView(context).apply {
             tool = Tool.PEN; fingerDrawing = true; snapEnabled = false; multiTouchUndo = false
             scribbleToErase = false; pressureEnabled = false; inkWidth = 2.5f
             contentDescription = "Shape assist practice area"
-        } }, modifier = Modifier.fillMaxWidth().aspectRatio(1.75f).clip(FolioShapes.medium), update = { view ->
+        } }, modifier = Modifier.fillMaxWidth().aspectRatio(1.75f).clip(FolioShapes.shape), update = { view ->
             view.inputStylusActivity = input
             if (view.page !== page) view.bind(page, null)
             view.inkColor = inkColor
@@ -171,10 +174,10 @@ import kotlin.math.*
             }
         })
         Text(feedback, style = MaterialTheme.typography.bodySmall, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             OutlinedButton({ page = page.copy(strokes = history.removeAt(history.lastIndex), revision = page.revision + 1); feedback = "Previous drawing restored." },
-                enabled = history.isNotEmpty(), shapes = ButtonDefaults.shapes()) { Text("Undo") }
-            TextButton({ page = page.copy(strokes = emptyList(), revision = page.revision + 1); history.clear(); feedback = "Draw a shape, then hold the tip still." }, shapes = ButtonDefaults.shapes()) { Text("Clear") }
+                enabled = history.isNotEmpty()) { Text("Undo") }
+            TextButton({ page = page.copy(strokes = emptyList(), revision = page.revision + 1); history.clear(); feedback = "Draw a shape, then hold the tip still." }) { Text("Clear") }
         }
     }
 }

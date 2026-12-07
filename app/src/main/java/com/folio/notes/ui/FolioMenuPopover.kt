@@ -50,7 +50,7 @@ import com.folio.notes.input.guardUiTouches
             scaleY = scaleX
             transformOrigin = TransformOrigin(.5f, 0f)
         },
-        shape = FolioShapes.extraLarge,
+        shape = FolioShapes.shape,
         color = scheme.surfaceContainer,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = .5f)),
         shadowElevation = 12.dp,
@@ -90,7 +90,7 @@ import com.folio.notes.input.guardUiTouches
                 progress = scale,
             ) {
                 Column(Modifier.padding(FolioSpacing.dp8)) {
-                    Text(title, Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp10).semantics { heading() },
+                    Text(title, Modifier.padding(FolioSpacing.dp12).semantics { heading() },
                         style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     HorizontalDivider(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp4),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f))
@@ -132,7 +132,7 @@ import com.folio.notes.input.guardUiTouches
     val interaction = if (selected != null) Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
         else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     Row(
-        modifier.fillMaxWidth().clip(FolioShapes.large)
+        modifier.fillMaxWidth().clip(FolioShapes.shape)
             .background(if (active && enabled) scheme.secondaryContainer else Color.Transparent)
             .then(interaction).heightIn(min = 52.dp).padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
         verticalAlignment = Alignment.CenterVertically,
@@ -146,7 +146,7 @@ import com.folio.notes.input.guardUiTouches
                     active -> scheme.secondaryContainer
                     else -> scheme.surfaceContainerHighest
                 }
-                Box(Modifier.size(32.dp).background(tileColor, FolioShapes.medium), contentAlignment = Alignment.Center) {
+                Box(Modifier.size(32.dp).background(tileColor, FolioShapes.shape), contentAlignment = Alignment.Center) {
                     Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { leadingIcon() }
                 }
             }

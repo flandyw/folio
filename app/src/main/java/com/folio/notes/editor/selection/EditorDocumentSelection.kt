@@ -4,6 +4,7 @@ package com.folio.notes.editor.selection
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -85,14 +86,14 @@ import kotlinx.coroutines.launch
     if (restyling) RestyleSelectionPanel(ink, quickColors,
         onDismiss = { restyling = false }, onApply = { color, width, opacity, style, brush -> input.restyleSelection(color, width, opacity, style, brush); restyling = false })
     if (resizing) FolioPanel("Resize document selection", { resizing = false }) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text("${(resizeFactor * 100).toInt()}%")
             Slider(resizeFactor, { resizeFactor = it }, valueRange = .2f..3f, modifier = Modifier.semantics { contentDescription = "Selection size"; stateDescription = "${(resizeFactor * 100).toInt()}%" })
             FilledTonalButton({ if (input.transformSelection(resizeFactor, 0f)) resizing = false }, Modifier.fillMaxWidth()) { Text("Apply") }
         }
     }
     if (moving) FolioPanel("Move document selection", { moving = false }) {
-        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), contentPadding = PaddingValues(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             itemsIndexed(note.pages.filterNot { it.infinite }) { index, page ->
                 FilledTonalButton({ if (!page.loaded) model.loadPage(page.id) else if (input.moveToPage(page.id)) moving = false },
                     modifier = Modifier.fillMaxWidth()) {

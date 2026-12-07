@@ -32,6 +32,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.folio.notes.ui.FolioLogo
+import com.folio.notes.ui.FolioSpacing
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -99,7 +100,7 @@ import kotlinx.coroutines.withTimeoutOrNull
                 },
                 fan = { fan.value }, write = { write.value },
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(FolioSpacing.dp24))
             Text("Folio",
                 Modifier.graphicsLayer { alpha = word.value; translationY = (1f - word.value) * 10.dp.toPx() },
                 color = colors.onBackground, fontFamily = FontFamily.Serif,

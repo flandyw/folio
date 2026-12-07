@@ -48,7 +48,7 @@ import com.folio.notes.input.guardUiTouches
         FolioPopoverSurface(
             modifier = modifier.semantics { paneTitle = title }.guardUiTouches().widthIn(min = 260.dp, max = 340.dp).imePadding()
         ) {
-            Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+            Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Icon(icon, null, Modifier.size(20.dp))
                     Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)

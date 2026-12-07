@@ -34,6 +34,7 @@ import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
 import com.folio.notes.editor.sticky.StickyNotes
 import com.folio.notes.input.guardUiTouches
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.NotePage
 import com.folio.notes.settings.largeEditorControls
@@ -112,7 +113,7 @@ private fun Rect.menuRect() = SelectionMenuRect(left, top, right, bottom)
     val slots = if (availableWidth.isSpecified) ((availableWidth - 8.dp) / BarButton).toInt() else actions.size + 1
     val shown = contextBarButtons(actions, slots, more.isNotEmpty()) { it.destructive }
     val list = (actions - shown.toSet()) + more
-    Surface(modifier.guardUiTouches().semanticsLabel(name), shape = FolioShapes.extraLarge,
+    Surface(modifier.guardUiTouches().semanticsLabel(name), shape = FolioShapes.shape,
         color = MaterialTheme.colorScheme.surfaceContainerHigh, shadowElevation = 6.dp,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -136,7 +137,7 @@ private fun Rect.menuRect() = SelectionMenuRect(left, top, right, bottom)
     val scheme = MaterialTheme.colorScheme
     TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
         tooltip = { PlainTooltip { Text(action.label) } }, state = rememberTooltipState()) {
-        IconButton(action.onClick, enabled = action.enabled, modifier = Modifier.size(BarButton), shapes = IconButtonDefaults.shapes(),
+        IconButton(action.onClick, enabled = action.enabled, modifier = Modifier.size(BarButton),
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = if (action.active) scheme.secondaryContainer else Color.Transparent,
                 contentColor = when { action.destructive -> scheme.error; action.active -> scheme.onSecondaryContainer; else -> scheme.onSurface })) {
@@ -148,9 +149,9 @@ private fun Rect.menuRect() = SelectionMenuRect(left, top, right, bottom)
 @Composable private fun MenuRow(action: MenuAction, onClick: () -> Unit = action.onClick) {
     val scheme = MaterialTheme.colorScheme
     val tint = when { !action.enabled -> scheme.onSurface.copy(alpha = .38f); action.destructive -> scheme.error; else -> scheme.onSurface }
-    Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp4).clip(FolioShapes.medium)
+    Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp4).clip(FolioShapes.shape)
         .clickable(enabled = action.enabled, role = Role.Button, onClick = onClick)
-        .heightIn(min = 40.dp).padding(horizontal = FolioSpacing.dp10),
+        .heightIn(min = 40.dp).padding(horizontal = FolioSpacing.dp12),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         Icon(action.icon, null, Modifier.size(20.dp), tint = tint)
         Text(action.label, style = MaterialTheme.typography.bodyMedium, color = tint, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -160,7 +161,7 @@ private fun Rect.menuRect() = SelectionMenuRect(left, top, right, bottom)
 /** An icon over a word, for the handful of everyday commands at the top of a [PressMenu]. */
 @Composable private fun MenuTile(action: MenuAction, modifier: Modifier, onClick: () -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Surface(onClick, modifier.semanticsLabel(action.label), enabled = action.enabled, shape = FolioShapes.large,
+    Surface(onClick, modifier.semanticsLabel(action.label), enabled = action.enabled, shape = FolioShapes.shape,
         color = if (action.active) scheme.secondaryContainer else scheme.surfaceContainerHighest,
         contentColor = (if (action.active) scheme.onSecondaryContainer else scheme.onSurface).let { if (action.enabled) it else it.copy(alpha = .38f) }) {
         Column(Modifier.padding(vertical = FolioSpacing.dp8, horizontal = FolioSpacing.dp2).fillMaxWidth(),

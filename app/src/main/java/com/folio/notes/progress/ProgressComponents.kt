@@ -43,7 +43,7 @@ internal fun ProgressState.syncStatus(): Pair<ImageVector, String> = when {
 /** The gradient surface behind the Overview headline; the halo is decoration only. */
 @Composable internal fun ProgressHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier, shape = FolioShapes.panel, color = Color.Transparent, contentColor = scheme.onPrimaryContainer) {
+    Surface(modifier, shape = FolioShapes.shape, color = Color.Transparent, contentColor = scheme.onPrimaryContainer) {
         Box(Modifier.background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))) {
             Box(Modifier.align(Alignment.TopEnd).offset(x = 56.dp, y = (-64).dp).size(220.dp).background(scheme.primary.copy(alpha = .10f), CircleShape))
             Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), content = content)
@@ -76,8 +76,8 @@ internal data class StatTileData(val icon: ImageVector, val value: String, val l
             Text(tile.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
     }
-    if (tile.onClick != null) Surface(tile.onClick, modifier, shape = FolioShapes.extraLarge, color = color) { body() }
-    else Surface(modifier, shape = FolioShapes.extraLarge, color = color) { body() }
+    if (tile.onClick != null) Surface(tile.onClick, modifier, shape = FolioShapes.shape, color = color) { body() }
+    else Surface(modifier, shape = FolioShapes.shape, color = color) { body() }
 }
 
 /** A percentage as a ring, so a list of results reads at a glance before the numbers. */
@@ -93,7 +93,7 @@ internal data class StatTileData(val icon: ImageVector, val value: String, val l
 /** A small rounded label; `strong` uses the primary container for states worth noticing. */
 @Composable internal fun StatusPill(text: String, icon: ImageVector? = null, strong: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = CircleShape, color = if (strong) scheme.primaryContainer else scheme.surfaceContainerHighest,
+    Surface(shape = FolioShapes.shape, color = if (strong) scheme.primaryContainer else scheme.surfaceContainerHighest,
         contentColor = if (strong) scheme.onPrimaryContainer else scheme.onSurfaceVariant) {
         Row(Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
@@ -107,7 +107,7 @@ internal data class StatTileData(val icon: ImageVector, val value: String, val l
 @Composable internal fun ExamRow(exam: LoggedExam, references: List<ExamReference>, onClick: () -> Unit,
     note: String? = null, trailing: (@Composable () -> Unit)? = null) {
     val analysis = remember(exam, references) { referenceFor(exam, references)?.let { analyseExam(exam, it) } }
-    Surface(onClick, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(onClick, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer) {
         Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp12, top = FolioSpacing.dp12, bottom = FolioSpacing.dp12, end = FolioSpacing.dp4),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             ScoreRing(exam.percentage)
@@ -167,7 +167,7 @@ internal fun friendlyDate(value: String): String = examDate(value)?.let { date -
 @Composable internal fun ProgressBanner(icon: ImageVector, message: String, error: Boolean = false,
     actions: (@Composable RowScope.() -> Unit)? = null) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = FolioShapes.large, color = if (error) scheme.errorContainer else scheme.secondaryContainer,
+    Surface(shape = FolioShapes.shape, color = if (error) scheme.errorContainer else scheme.secondaryContainer,
         contentColor = if (error) scheme.onErrorContainer else scheme.onSecondaryContainer) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -182,7 +182,7 @@ internal fun friendlyDate(value: String): String = examDate(value)?.let { date -
 @Composable internal fun EmptyState(icon: ImageVector, title: String, body: String, action: (@Composable () -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp32, horizontal = FolioSpacing.dp24),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
+        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
             Icon(icon, null, Modifier.padding(FolioSpacing.dp16).size(32.dp))
         }
         Text(title, style = MaterialTheme.typography.titleMedium)
@@ -211,7 +211,7 @@ internal fun friendlyDate(value: String): String = examDate(value)?.let { date -
 /** The outlook as a 0–100 track: the likely range shaded, the forecast dotted, recent form ticked. */
 @Composable internal fun OutlookRange(outlook: SubjectOutlook) {
     val scheme = MaterialTheme.colorScheme
-    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(outlook.subject, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text("${outlook.next.display()}%", style = MaterialTheme.typography.titleMedium, color = scheme.primary)

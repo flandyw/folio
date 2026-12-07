@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.editor.toolbar
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -22,6 +23,8 @@ import com.folio.notes.storage.content
 import com.folio.notes.ui.FolioPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 
 /**
  * The page's layers, topmost first. Tapping a row makes it the layer new ink, text and pictures go
@@ -49,8 +52,8 @@ import com.folio.notes.ui.FolioSpacing
             Text(if (layers.size == PageLayers.MAX_LAYERS) "Layer limit reached"
                     else "${layers.size} of ${PageLayers.MAX_LAYERS} layers", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-            FilledTonalButton({ model.addLayer() }, enabled = layers.size < PageLayers.MAX_LAYERS, shapes = ButtonDefaults.shapes()) {
-                Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp6)); Text("New layer")
+            FilledTonalButton({ model.addLayer() }, enabled = layers.size < PageLayers.MAX_LAYERS) {
+                Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New layer")
             }
         }
         Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
@@ -58,9 +61,9 @@ import com.folio.notes.ui.FolioSpacing
                 val index = layers.indexOfFirst { it.id == layer.id }
                 val isActive = layer.id == active
                 Surface(
-                    shape = FolioShapes.medium,
+                    shape = FolioShapes.shape,
                     color = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth().clip(FolioShapes.medium).selectable(isActive, role = Role.RadioButton) { model.setActiveLayer(page.id, layer.id) }
+                    modifier = Modifier.fillMaxWidth().clip(FolioShapes.shape).selectable(isActive, role = Role.RadioButton) { model.setActiveLayer(page.id, layer.id) }
                 ) {
                     Column(Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp4)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -72,7 +75,7 @@ import com.folio.notes.ui.FolioSpacing
                                 Icon(if (layer.locked) FolioIcons.Lock else FolioIcons.Unlock,
                                     if (layer.locked) "Unlock ${layer.name}" else "Lock ${layer.name}", Modifier.size(20.dp))
                             }
-                            Column(Modifier.weight(1f).padding(horizontal = FolioSpacing.dp6)) {
+                            Column(Modifier.weight(1f).padding(horizontal = FolioSpacing.dp8)) {
                                 Text(layer.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                 val count = PageLayers.count(content, layer.id)
                                 Text(buildString {
@@ -97,7 +100,7 @@ import com.folio.notes.ui.FolioSpacing
                             }
                         }
                         if (selectionCount > 0) {
-                            TextButton({ onMoveSelection(layer.id) }, enabled = layer.id != active, shapes = ButtonDefaults.shapes()) {
+                            TextButton({ onMoveSelection(layer.id) }, enabled = layer.id != active) {
                                 Text("Move $selectionCount selected here")
                             }
                         }

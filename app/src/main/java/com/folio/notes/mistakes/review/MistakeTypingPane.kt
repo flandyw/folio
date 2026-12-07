@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes.review
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -42,6 +43,8 @@ import com.folio.notes.model.NotePage
 import com.folio.notes.model.PageLayers
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 /**
  * A sheet of paper to type on. The field owns selection/composition; the document remains
@@ -105,7 +108,7 @@ import com.folio.notes.ui.FolioSpacing
             else -> colors.outlineVariant
         }, label = "answerBorder")
         val borderWidth by animateDpAsState(if (focused) 2.dp else 1.dp, label = "answerBorderWidth")
-        Surface(Modifier.weight(1f).fillMaxWidth(), shape = FolioShapes.large,
+        Surface(Modifier.weight(1f).fillMaxWidth(), shape = FolioShapes.shape,
             color = colors.surfaceContainerLowest, border = BorderStroke(borderWidth, borderColor)) {
             if (showPreview) SelectionContainer {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(FolioSpacing.dp24)) {
@@ -163,13 +166,13 @@ import com.folio.notes.ui.FolioSpacing
     onRetry: () -> Unit, onPreview: (Boolean) -> Unit) {
     val colors = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth().heightIn(min = 40.dp), verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         val words = MistakeTypedResponse.words(text)
         when {
             state.saveFailed -> {
                 Icon(FolioIcons.Alert, null, Modifier.size(16.dp), tint = colors.error)
                 Text("Not saved", style = MaterialTheme.typography.labelMedium, color = colors.error)
-                TextButton(onRetry, enabled = !state.retryingSave && !busy, shapes = ButtonDefaults.shapes()) {
+                TextButton(onRetry, enabled = !state.retryingSave && !busy) {
                     Text(if (state.retryingSave) "Retrying…" else "Retry save")
                 }
             }
@@ -185,10 +188,10 @@ import com.folio.notes.ui.FolioSpacing
         Spacer(Modifier.weight(1f))
         SingleChoiceSegmentedButtonRow {
             SegmentedButton(selected = !preview, onClick = { onPreview(false) }, enabled = !busy,
-                shape = SegmentedButtonDefaults.itemShape(0, 2),
+                shape = SegmentedButtonDefaults.itemShape(0, 2, FolioShapes.shape),
                 icon = { Icon(FolioIcons.Pen, null, Modifier.size(16.dp)) }) { Text("Edit") }
             SegmentedButton(selected = preview, onClick = { onPreview(true) }, enabled = !busy && text.isNotBlank(),
-                shape = SegmentedButtonDefaults.itemShape(1, 2),
+                shape = SegmentedButtonDefaults.itemShape(1, 2, FolioShapes.shape),
                 icon = { Icon(FolioIcons.Visible, null, Modifier.size(16.dp)) }) { Text("Preview") }
         }
     }
@@ -198,23 +201,22 @@ import com.folio.notes.ui.FolioSpacing
 @Composable private fun TypingKeys(edit: TypedEdit, onInsert: (TypingSnippet) -> Unit, onList: () -> Unit) {
     val inMaths = TypingBar.insideMath(edit.text, edit.start)
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6), verticalAlignment = Alignment.CenterVertically) {
+        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
         val keyModifier = Modifier.focusProperties { canFocus = false }
         FilledTonalButton({ onInsert(TypingBar.MATHS) }, modifier = keyModifier.heightIn(min = 40.dp),
-            contentPadding = PaddingValues(horizontal = FolioSpacing.dp12), shapes = ButtonDefaults.shapes()) {
+            contentPadding = PaddingValues(horizontal = FolioSpacing.dp12)) {
             Icon(if (inMaths) FolioIcons.Tab else FolioIcons.Sigma, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(FolioSpacing.dp6))
+            Spacer(Modifier.width(FolioSpacing.dp8))
             Text(if (inMaths) "Leave maths" else "Maths")
         }
-        OutlinedButton(onList, modifier = keyModifier.heightIn(min = 40.dp), contentPadding = PaddingValues(horizontal = FolioSpacing.dp12),
-            shapes = ButtonDefaults.shapes()) {
+        OutlinedButton(onList, modifier = keyModifier.heightIn(min = 40.dp), contentPadding = PaddingValues(horizontal = FolioSpacing.dp12)) {
             Icon(FolioIcons.Bullets, "Bulleted list", Modifier.size(18.dp))
         }
         VerticalDivider(Modifier.height(24.dp))
         TypingBar.snippets.forEach { snippet ->
             OutlinedButton({ onInsert(snippet) }, modifier = keyModifier.heightIn(min = 40.dp).widthIn(min = 44.dp)
                 .semantics { contentDescription = snippet.description },
-                contentPadding = PaddingValues(horizontal = FolioSpacing.dp10), shapes = ButtonDefaults.shapes()) {
+                contentPadding = PaddingValues(horizontal = FolioSpacing.dp12)) {
                 Text(snippet.label, style = MaterialTheme.typography.titleSmall)
             }
         }

@@ -17,6 +17,7 @@ import com.folio.notes.app.FolioState
 import com.folio.notes.app.FolioViewModel
 import com.folio.notes.model.hiddenFromLibrary
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 
 /** Controls that accompany notebook selection in the Library, without a second browser. */
 @Composable internal fun WorkspaceLibraryControls(
@@ -38,7 +39,7 @@ import com.folio.notes.ui.FolioSpacing
                         onClick = { onOpenNotebook(note.id) },
                         label = { Text(note.title.ifBlank { "Untitled" }, Modifier.widthIn(max = 180.dp), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         trailingIcon = {
-                            IconButton({ model.closeTab(note.id) }, shapes = IconButtonDefaults.shapes()) {
+                            IconButton({ model.closeTab(note.id) }) {
                                 Icon(FolioIcons.Close, "Close ${note.title.ifBlank { "Untitled" }}")
                             }
                         },
