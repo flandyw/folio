@@ -18,11 +18,16 @@ class BackupExclusionFilterTest {
         assertEquals(listOf("a", "z"), visibleIds(BackupExclusionFilter.EXCLUDED))
     }
 
-    @Test fun eachScopeIntersectsWithCaseInsensitiveTitleSearch() {
-        assertEquals(listOf("b", "z"), visibleIds(BackupExclusionFilter.ALL, query = "  LAB "))
+    @Test fun eachScopeIntersectsWithTheExistingNotebookQuery() {
+        assertEquals(listOf("a", "b", "z"), visibleIds(BackupExclusionFilter.ALL, query = "  LAB "))
         assertEquals(listOf("b"), visibleIds(BackupExclusionFilter.INCLUDED, query = "lab"))
-        assertEquals(listOf("z"), visibleIds(BackupExclusionFilter.EXCLUDED, query = "lab"))
+        assertEquals(listOf("a", "z"), visibleIds(BackupExclusionFilter.EXCLUDED, query = "lab"))
         assertEquals(emptyList<String>(), visibleIds(BackupExclusionFilter.EXCLUDED, query = "biology"))
+    }
+
+    @Test fun quotedPhrasesAndNegativeTermsStillNarrowTheScope() {
+        assertEquals(listOf("z"), visibleIds(BackupExclusionFilter.EXCLUDED, query = "\"physics lab\""))
+        assertEquals(listOf("b", "z"), visibleIds(BackupExclusionFilter.ALL, query = "lab -algebra"))
     }
 
     @Test fun staleExclusionIdsCannotIntroduceRowsOrHidePresentNotebooks() {
