@@ -101,6 +101,36 @@ fun parsePageRange(input: String, pageCount: Int): List<Int> {
     return found.sorted()
 }
 
+internal sealed interface TypedPageRange {
+    data class Valid(val indices: List<Int>) : TypedPageRange
+    data class Invalid(val token: String, val reason: Reason) : TypedPageRange
+
+    enum class Reason { MALFORMED, OUT_OF_BOUNDS }
+}
+
+internal fun parseTypedPageRange(input: String, pageCount: Int): TypedPageRange {
+    val found = mutableSetOf<Int>()
+    for (token in input.split(',', ' ', ';', '\n', '\t')) {
+        val part = token.trim()
+        if (part.isEmpty()) continue
+        val bounds = part.split('-', '–', '—')
+        if (bounds.size > 2 || bounds.any { bound ->
+                val digits = bound.removePrefix("+")
+                digits.isEmpty() || digits.any { it.digitToIntOrNull() == null }
+            }
+        ) {
+            return TypedPageRange.Invalid(part, TypedPageRange.Reason.MALFORMED)
+        }
+        val first = bounds.first().toIntOrNull()
+        val last = bounds.last().toIntOrNull()
+        if (first == null || last == null || first !in 1..pageCount || last !in 1..pageCount) {
+            return TypedPageRange.Invalid(part, TypedPageRange.Reason.OUT_OF_BOUNDS)
+        }
+        for (index in minOf(first, last) - 1 until maxOf(first, last)) found += index
+    }
+    return TypedPageRange.Valid(found.sorted())
+}
+
 /** Every notebook page not in [selected], in reading order, so "all but these" is one tap. */
 fun invertExportSelection(selected: Collection<Int>, pageCount: Int): Set<Int> {
     if (pageCount <= 0) return emptySet()

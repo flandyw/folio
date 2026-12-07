@@ -27,4 +27,47 @@ class ExportPageRangeTest {
         assertTrue(parsePageRange("99", 3).isEmpty())
         assertTrue(parsePageRange("1-3", 0).isEmpty())
     }
+
+    @Test fun typedRangeRejectsTheWholeDraftAtTheFirstBadToken() {
+        assertEquals(
+            TypedPageRange.Invalid("nope", TypedPageRange.Reason.MALFORMED),
+            parseTypedPageRange("1-3, nope, 99", 6)
+        )
+        assertEquals(
+            TypedPageRange.Invalid("7", TypedPageRange.Reason.OUT_OF_BOUNDS),
+            parseTypedPageRange("2;7;nope", 6)
+        )
+        for (token in listOf("3-", "1-2-3", "1—x")) {
+            assertEquals(
+                TypedPageRange.Invalid(token, TypedPageRange.Reason.MALFORMED),
+                parseTypedPageRange("1, $token, 5", 6)
+            )
+        }
+    }
+
+    @Test fun typedRangeBoundsAreCheckedBeforeExpandingRanges() {
+        for (token in listOf("0", "0-2", "1-99", "99–1", "2147483648", "1-2147483648")) {
+            assertEquals(
+                TypedPageRange.Invalid(token, TypedPageRange.Reason.OUT_OF_BOUNDS),
+                parseTypedPageRange(token, 6)
+            )
+        }
+        assertEquals(
+            TypedPageRange.Invalid("1", TypedPageRange.Reason.OUT_OF_BOUNDS),
+            parseTypedPageRange("1", 0)
+        )
+    }
+
+    @Test fun typedRangesAcceptExistingDashesAndSeparatorsAndStayInReadingOrder() {
+        assertEquals(
+            TypedPageRange.Valid(listOf(0, 1, 2, 3, 4, 5)),
+            parseTypedPageRange("6—5; 3–1,2\t5\n4-3", 6)
+        )
+    }
+
+    @Test fun blankTypedDraftsAreValidWithoutSelectingPages() {
+        for (draft in listOf("", " \t\n", ", ; \t\n")) {
+            assertEquals(TypedPageRange.Valid(emptyList()), parseTypedPageRange(draft, 6))
+        }
+    }
 }
