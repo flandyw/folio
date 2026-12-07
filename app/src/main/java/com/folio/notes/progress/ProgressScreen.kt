@@ -74,6 +74,7 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
     var provider by rememberSaveable { mutableStateOf("All providers") }
     var paperFilter by rememberSaveable { mutableStateOf("All papers") }
     var yearFilter by rememberSaveable { mutableStateOf("All years") }
+    var completionFilter by rememberSaveable { mutableStateOf(ExamCompletionFilter.ANY_TIME) }
     var sort by rememberSaveable { mutableStateOf("Newest first") }
     var listSection by rememberSaveable { mutableStateOf("Progression") }
     // Older saved screens may still point at the removed catalogue tab.
@@ -106,10 +107,12 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
     val subjects = remember(exams, notes, state.catalog, state.cache.rows) { (exams.map { it.subject } + state.catalog.exams.map { it.subject } +
         state.catalog.references.map { it.subject } + notes.filter { it.exam.isTagged }.map(::focalNotebookSubject) +
         (state.cache.value("subjects") as? JSONArray)?.strings().orEmpty()).distinct().sorted() }
-    val filtered = remember(exams, subject, query, provider, paperFilter, yearFilter, sort) {
+    val today = LocalDate.now()
+    val filtered = remember(exams, subject, query, provider, paperFilter, yearFilter, completionFilter, today, sort) {
         val matching = exams.filter { (subject == ALL_SUBJECTS || it.subject == subject) &&
             (provider == "All providers" || it.provider == provider) && (paperFilter == "All papers" || it.paper == paperFilter) &&
             (yearFilter == "All years" || it.examYear.toString() == yearFilter) &&
+            (completionFilter == ExamCompletionFilter.ANY_TIME || completionFilter.matches(it.date, today)) &&
             "${it.title} ${it.subject} ${it.provider} ${it.paper} ${it.examYear} ${it.json.optString("comment")}".contains(query.trim(), true) }
         when (sort) { "Oldest first" -> matching.sortedBy { it.completedAt }; "Highest mark" -> matching.sortedByDescending { it.percentage }
             "Lowest mark" -> matching.sortedBy { it.percentage }; else -> matching }
@@ -202,9 +205,15 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                                     MenuChip("Provider", provider, listOf("All providers") + exams.map { it.provider }.distinct().sorted(), { provider = it })
                                     MenuChip("Paper", paperFilter, listOf("All papers") + exams.map { it.paper }.distinct().sorted(), { paperFilter = it })
                                     MenuChip("Year", yearFilter, listOf("All years") + exams.map { it.examYear.toString() }.distinct().sortedDescending(), { yearFilter = it })
+                                    MenuChip("Completed", completionFilter.label, ExamCompletionFilter.entries.map { it.label },
+                                        { label -> completionFilter = ExamCompletionFilter.entries.first { it.label == label } })
                                     MenuChip("Sort", sort, listOf("Newest first", "Oldest first", "Highest mark", "Lowest mark"), { sort = it }, FolioIcons.Sort)
-                                    if (subject != ALL_SUBJECTS || provider != "All providers" || paperFilter != "All papers" || yearFilter != "All years" || query.isNotEmpty())
-                                        AssistChip({ subject = ALL_SUBJECTS; provider = "All providers"; paperFilter = "All papers"; yearFilter = "All years"; query = "" },
+                                    if (subject != ALL_SUBJECTS || provider != "All providers" || paperFilter != "All papers" ||
+                                        yearFilter != "All years" || completionFilter != ExamCompletionFilter.ANY_TIME || query.isNotEmpty())
+                                        AssistChip({
+                                            subject = ALL_SUBJECTS; provider = "All providers"; paperFilter = "All papers"
+                                            yearFilter = "All years"; completionFilter = ExamCompletionFilter.ANY_TIME; query = ""
+                                        },
                                             { Text("Clear") }, leadingIcon = { Icon(FolioIcons.Close, null, Modifier.size(AssistChipDefaults.IconSize)) })
                                 }
                                 Text(if (filtered.isEmpty()) "No results" else "${filtered.size} ${if (filtered.size == 1) "result" else "results"} · " +
