@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.study
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
@@ -67,6 +68,8 @@ internal enum class HeroMode { IDLE, RUNNING, PAUSED }
 internal fun FocalStudyContent(
     note: Notebook?, examTimer: ExamTimerState? = null, dedicated: Boolean = false,
     notebooks: List<Notebook> = emptyList(), onAccount: () -> Unit = {},
+    /** Shown above the timer in the single-column layout, where it scrolls away with the page instead of staying pinned. */
+    narrowHeader: (@Composable () -> Unit)? = null,
 ) {
     val manager = (LocalContext.current.applicationContext as FolioApplication).focalStudy
     val state by manager.state.collectAsStateWithLifecycle()
@@ -520,7 +523,7 @@ internal fun FocalStudyContent(
             TextButton({ plannedLimit += 10 }) { Text("Show ${minOf(10, visiblePlans.size - plannedLimit)} more of ${visiblePlans.size - plannedLimit}") }
         }
         item(key = "history-heading") {
-            Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+            Column(Modifier.padding(top = FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                 Text(if (dedicated) "Session history" else "Recent sessions", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 if (dedicated && history.isNotEmpty()) Text("Tap a session to see it on the timeline.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -537,13 +540,16 @@ internal fun FocalStudyContent(
             Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                 OutlinedTextField(historySearch, { historySearch = it }, label = { Text("Search history") },
                     placeholder = { Text("Title or subject") }, singleLine = true, modifier = Modifier.fillMaxWidth(),
+                    shape = FolioShapes.shape, leadingIcon = { Icon(FolioIcons.Search, null) },
                     trailingIcon = if (historySearch.isNotEmpty()) { { IconButton({ historySearch = "" }) { Icon(FolioIcons.Close, "Clear history search") } } } else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }))
                 Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     OutlinedButton({ pickDate(historyFrom) { historyFrom = it } }, modifier = Modifier.weight(1f)) {
+                        Icon(FolioIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("From: " + (historyFrom?.let { LocalDate.ofEpochDay(it).toString() } ?: "Any"))
                     }
                     OutlinedButton({ pickDate(historyTo) { historyTo = it } }, modifier = Modifier.weight(1f)) {
+                        Icon(FolioIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("To: " + (historyTo?.let { LocalDate.ofEpochDay(it).toString() } ?: "Any"))
                     }
                 }
@@ -619,11 +625,12 @@ internal fun FocalStudyContent(
                 }
             }
         } else {
-            SideEffect { timelineIndex = if (dedicated) 2 else -1 }
+            SideEffect { timelineIndex = if (dedicated) (if (narrowHeader != null) 3 else 2) else -1 }
             LazyColumn((if (dedicated) Modifier.fillMaxWidth() else Modifier.widthIn(max = 680.dp).fillMaxWidth().align(Alignment.TopCenter)).imePadding(),
                 state = listState,
                 contentPadding = PaddingValues(start = FolioDestinationInset, end = FolioDestinationInset, top = top, bottom = FolioSpacing.dp16),
                 verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
+                if (narrowHeader != null) item(key = "summary") { narrowHeader() }
                 item(key = "timer") {
                     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), content = timerBlock)
                 }

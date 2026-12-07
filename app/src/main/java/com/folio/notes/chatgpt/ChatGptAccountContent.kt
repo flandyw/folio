@@ -1,5 +1,6 @@
 package com.folio.notes.chatgpt
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import android.content.Intent

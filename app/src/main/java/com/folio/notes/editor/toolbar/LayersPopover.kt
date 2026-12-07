@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.editor.toolbar
 
+import androidx.compose.foundation.BorderStroke
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
@@ -62,7 +63,9 @@ import com.folio.notes.ui.TextButton
                 val isActive = layer.id == active
                 Surface(
                     shape = FolioShapes.shape,
-                    color = if (isActive) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    // Same selected treatment as the page browser's open page: sage fill, accent outline.
+                    color = if (isActive) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (isActive) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
                     modifier = Modifier.fillMaxWidth().clip(FolioShapes.shape).selectable(isActive, role = Role.RadioButton) { model.setActiveLayer(page.id, layer.id) }
                 ) {
                     Column(Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp4)) {

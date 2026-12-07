@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.app
 
+import com.folio.notes.ui.FilterChip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.folio.notes.ui.Button
@@ -139,7 +140,7 @@ import com.folio.notes.ui.TextButton
                 }
             }
             Text("Paper style", style = MaterialTheme.typography.labelLarge)
-            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 // Maths papers first so an exam student sees them without scrolling.
                 listOf(Paper.MATH_GRID, Paper.GRAPH, Paper.GRID, Paper.DOTS, Paper.PLAIN, Paper.RULED, Paper.SPLIT_RULED, Paper.MC_SHEET, Paper.TIAN_GRID, Paper.MI_GRID).filter { !infinite || it != Paper.MC_SHEET }.forEach { item ->
                     FilterChip(item == paper, { paper = item }, label = { Text(when (item) {
@@ -149,7 +150,7 @@ import com.folio.notes.ui.TextButton
                     }) })
                 }
             }
-            if (paper == Paper.MATH_GRID) Text("Fine 20 px grid, suited to working and fractions.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (paper == Paper.MATH_GRID) Text("Fine squares, suited to working and fractions.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (paper == Paper.GRAPH) Text("Fine grid with centred X and Y axes.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (paper == Paper.MC_SHEET) Text("Exam 2 Section A answer sheet. Shade A–E with the pen.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (paper == Paper.TIAN_GRID) Text("田字格: one character per square with a dashed cross.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

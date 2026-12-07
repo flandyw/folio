@@ -230,26 +230,47 @@ private class RowActions(val onTask: (String, String) -> Unit, val onEditTask: (
 /** The month is the title: where you are, how to move and what you can add, so the grid starts above the fold. */
 @Composable private fun CalendarHeader(month: YearMonth, summary: String, enabled: Boolean, onShift: (Int) -> Unit, onToday: () -> Unit,
     onGoToDate: () -> Unit, onAddEvent: () -> Unit, onAddTask: () -> Unit, onTimetable: () -> Unit) {
+    val title: @Composable ColumnScope.(compact: Boolean) -> Unit = { compact ->
+        Text("CALENDAR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
+                Modifier.weight(1f, fill = compact), style = if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+            IconButton({ onShift(-1) }) { Icon(FolioIcons.ChevronLeft, "Previous month") }
+            IconButton({ onShift(1) }) { Icon(FolioIcons.ChevronRight, "Next month") }
+        }
+        Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    }
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+    val compact = maxWidth < 600.dp
     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
-            itemVerticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f).widthIn(min = 240.dp)) {
-                Text("CALENDAR", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${month.month.getDisplayName(TextStyle.FULL, Locale.getDefault())} ${month.year}",
-                        Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineMedium)
-                    IconButton({ onShift(-1) }) { Icon(FolioIcons.ChevronLeft, "Previous month") }
-                    IconButton({ onShift(1) }) { Icon(FolioIcons.ChevronRight, "Next month") }
-                }
-                Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (compact) {
+            // A phone gets the month on its own line and one tidy action row, instead of buttons wrapping wherever they fall.
+            Column(Modifier.fillMaxWidth()) { title(true) }
+            val tight = PaddingValues(horizontal = FolioSpacing.dp12)
+            // Two groups, so large text wraps the add actions onto their own line rather than squeezing Event out.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+              Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onToday, contentPadding = tight) { Text("Today") }
+                IconButton(onGoToDate) { Icon(FolioIcons.CalendarCheck, "Go to date") }
+                IconButton(onTimetable, enabled = enabled) { Icon(FolioIcons.Clock, "Timetable") }
+              }
+              Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onAddTask, enabled = enabled, contentPadding = tight) { Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Task") }
+                Button(onAddEvent, enabled = enabled, contentPadding = tight) { Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Event") }
+              }
             }
-            OutlinedButton(onToday) { Icon(FolioIcons.RotateLeft, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Today") }
-            OutlinedButton(onGoToDate) { Text("Go to date") }
+        } else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+            itemVerticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f).widthIn(min = 280.dp)) { title(false) }
+            OutlinedButton(onToday) { Text("Today") }
+            IconButton(onGoToDate) { Icon(FolioIcons.CalendarCheck, "Go to date") }
             OutlinedButton(onTimetable, enabled = enabled) { Icon(FolioIcons.Clock, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Timetable") }
             OutlinedButton(onAddTask, enabled = enabled) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Task") }
             Button(onAddEvent, enabled = enabled) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add event") }
         }
         HorizontalDivider()
+    }
     }
 }
 
@@ -332,7 +353,7 @@ private const val CELL_LINES = 3
     val scheme = MaterialTheme.colorScheme
     val open = day.plan.items.filterNot(::itemDone).sortedBy { if (it.fixed) 0 else if (it.kind == Calendar.Kind.EVENT) 1 else 2 }
     val done = day.plan.items.size - open.size
-    val background = when { active -> scheme.primary.copy(alpha = .08f); !day.inMonth -> scheme.surfaceContainer; weekend -> scheme.surfaceContainerLowest; else -> Color.Transparent }
+    val background = when { active -> scheme.primary.copy(alpha = .08f); !day.inMonth -> scheme.surfaceContainer; weekend -> scheme.onSurface.copy(alpha = .035f); else -> Color.Transparent }
     Column(modifier.background(background).then(if (active) Modifier.border(BorderStroke(2.dp, scheme.primary)) else Modifier)
         .clickable(onClick = onClick).heightIn(min = if (wide) 112.dp else 64.dp).padding(FolioSpacing.dp4)
         .semantics { selected = active; contentDescription = "${if (isToday) "Today, " else ""}${day.date}, ${open.size} open, $done done, ${formatMinutes(day.minutes)} of study" },
@@ -376,9 +397,11 @@ private const val CELL_LINES = 3
                 IconButton({ onShift(-1) }) { Icon(FolioIcons.ChevronLeft, "Previous day") }
                 IconButton({ onShift(1) }) { Icon(FolioIcons.ChevronRight, "Next day") }
             }
-            Text(listOfNotNull(if (plan.totalCount > 0) "${plan.completedCount} of ${plan.totalCount} done" else "Nothing planned",
+            // An empty day says so once, in the card below, not again under the date.
+            val summary = listOfNotNull(if (plan.totalCount > 0) "${plan.completedCount} of ${plan.totalCount} done" else null,
                 plan.plannedMinutes.takeIf { it > 0 }?.let { "${formatMinutes(it)} to go" }, plan.completedMinutes.takeIf { it > 0 }?.let { "${formatMinutes(it)} banked" },
-                school?.let { "Day ${it.first}" }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                school?.let { "Day ${it.first}" }).joinToString(" · ")
+            if (summary.isNotEmpty()) Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (onWeek != null) OutlinedButton(onWeek) { Text("Week of classes") }
             if (plan.totalCount > 0) LinearProgressIndicator({ plan.completedCount.toFloat() / plan.totalCount }, Modifier.fillMaxWidth())
             if (plan.dueMistakes > 0) TextButton(actions.onMistakes, contentPadding = PaddingValues(0.dp)) {
@@ -389,7 +412,9 @@ private const val CELL_LINES = 3
                     ItemLine(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = .6f), p.subject.ifEmpty { p.name },
                         "${p.name} · ${p.start}–${p.end}" + (if (p.location.isNotEmpty()) " · ${p.location}" else ""))
                 }
-            } else if (!hasTimetable) TextButton(onTimetable, contentPadding = PaddingValues(0.dp)) { Text("Set up your class timetable to see classes here") }
+            } else if (!hasTimetable) TextButton(onTimetable, contentPadding = PaddingValues(0.dp)) {
+                Icon(FolioIcons.Clock, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add your class timetable", maxLines = 1)
+            }
             if (open.isNotEmpty()) DaySection("To do", open.size) { open.forEach { DayItemRow(it, actions) } }
             else Column(Modifier.fillMaxWidth().clip(FolioShapes.shape).background(MaterialTheme.colorScheme.surfaceContainer).padding(FolioSpacing.dp24),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {

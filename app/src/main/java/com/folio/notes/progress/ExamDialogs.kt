@@ -17,6 +17,10 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.style.TextOverflow
+import com.folio.notes.ui.FolioShapes
 import com.folio.notes.mistakes.isoTime
 import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
@@ -40,9 +44,26 @@ internal val paperTypeLabels = listOf(INFER_PAPER_TYPE) + PaperType.entries.map 
     Column {
         if (editable) OutlinedTextField(value, onChange, label = { Text(label) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
             trailingIcon = { if (options.isNotEmpty()) TextButton({ expanded = true }) { Text("Choose") } })
-        else OutlinedButton({ expanded = true }, enabled = options.isNotEmpty(), modifier = Modifier.fillMaxWidth()) { Text("$label: ${value.ifBlank { "Choose…" }}") }
+        else ChoiceRow(label, value, options.isNotEmpty()) { expanded = true }
         FolioMenuPopover(expanded, { expanded = false }, modifier = Modifier.heightIn(max = 320.dp), title = label) {
             options.forEach { option -> FolioMenuItem(text = { Text(option) }, onClick = { onChange(option); expanded = false }, selected = option == value) }
+        }
+    }
+}
+
+/** A closed dropdown: the label above its value, with a chevron so it never reads as a disabled text field. */
+@Composable private fun ChoiceRow(label: String, value: String, enabled: Boolean, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    Surface(onClick, Modifier.fillMaxWidth().semantics { role = Role.DropdownList }, enabled = enabled, shape = FolioShapes.shape,
+        color = scheme.surfaceContainerHigh, contentColor = scheme.onSurface) {
+        Row(Modifier.heightIn(min = 56.dp).padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp8),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+            Column(Modifier.weight(1f)) {
+                Text(label, style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant, maxLines = 1)
+                Text(value.ifBlank { "Choose…" }, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    color = if (enabled) scheme.onSurface else scheme.onSurfaceVariant)
+            }
+            Icon(FolioIcons.ChevronDown, null, Modifier.size(20.dp), tint = scheme.onSurfaceVariant)
         }
     }
 }

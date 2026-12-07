@@ -1,6 +1,9 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.progress
 
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -45,7 +48,10 @@ internal fun ProgressState.syncStatus(): Pair<ImageVector, String> = when {
     val scheme = MaterialTheme.colorScheme
     Surface(modifier, shape = FolioShapes.shape, color = Color.Transparent, contentColor = scheme.onPrimaryContainer) {
         Box(Modifier.background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))) {
-            Box(Modifier.align(Alignment.TopEnd).offset(x = 56.dp, y = (-64).dp).size(220.dp).background(scheme.primary.copy(alpha = .10f), CircleShape))
+            // Drawn, not laid out, so the decoration never sets the hero's height.
+            Box(Modifier.matchParentSize().clipToBounds().drawBehind {
+                drawCircle(scheme.primary.copy(alpha = .10f), 110.dp.toPx(), Offset(size.width - 54.dp.toPx(), 46.dp.toPx()))
+            })
             Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), content = content)
         }
     }
@@ -136,7 +142,7 @@ internal fun friendlyDate(value: String): String = examDate(value)?.let { date -
 
 /** A full-width heading between groups of cards. */
 @Composable internal fun SectionHeader(title: String, subtitle: String? = null, action: (@Composable () -> Unit)? = null) {
-    Row(Modifier.fillMaxWidth().padding(top = FolioSpacing.dp12, start = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().padding(top = FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge)
             if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -186,7 +192,7 @@ internal fun friendlyDate(value: String): String = examDate(value)?.let { date -
             Icon(icon, null, Modifier.padding(FolioSpacing.dp16).size(32.dp))
         }
         Text(title, style = MaterialTheme.typography.titleMedium)
-        Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Text(body, Modifier.widthIn(max = 520.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)
         action?.invoke()
     }

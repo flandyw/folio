@@ -375,9 +375,10 @@ private fun LazyGridScope.overviewItems(exams: List<LoggedExam>, mistakes: List<
             exams.take(5).forEach { exam -> ExamRow(exam, state.catalog.references, { onDetail(exam.id) }) }
         }
     }
-    item("activity") { ActivityCard(exams) }
     val today = LocalDate.now()
     val upcoming = notes.filter { it.countsAsExam && (it.exam.examDate ?: 0) >= System.currentTimeMillis() }.sortedBy { it.exam.examDate }
+    // With nothing beside it the chart would leave half the row empty, so it takes the row.
+    if (upcoming.isEmpty()) wide("activity") { ActivityCard(exams) } else item("activity") { ActivityCard(exams) }
     if (upcoming.isNotEmpty()) item("upcoming") {
         ProgressCard("Upcoming exams", icon = FolioIcons.Calendar) {
             upcoming.take(6).forEach { note ->

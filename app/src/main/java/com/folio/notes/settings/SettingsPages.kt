@@ -405,7 +405,7 @@ private fun percent(value: Float) = "${(value * 100).roundToInt()}%"
     }
     SettingsGroup {
         // Also the way back for anyone who tuned a control that no longer has a row here.
-        SettingsLinkRow("Reset writing follow", "Restore every writing-follow default. Saved answer areas and pinned peek views are kept.", onClick = {
+        SettingsLinkRow("Reset writing follow", "Restore every writing-follow default. Saved answer areas and pinned peek views are kept.", immediate = true, onClick = {
             FollowPreferenceStore.write(p, FollowPreferences())
             p.write {
                 putBoolean("writingFollow", false)
@@ -542,9 +542,9 @@ private fun paperLabel(paper: Paper): String = when (paper) {
         SettingsLinkRow(if (auto) "Change backup folder" else "Choose backup folder", onClick = b.onChooseFolder, enabled = !b.busy)
         if (auto) {
             SettingsDivider()
-            SettingsLinkRow("Back up now", onClick = b.onBackupNow, enabled = !b.busy)
+            SettingsLinkRow("Back up now", immediate = true, onClick = b.onBackupNow, enabled = !b.busy)
             SettingsDivider()
-            SettingsLinkRow("Turn off automatic backup", onClick = b.onDisable, enabled = !b.busy)
+            SettingsLinkRow("Turn off automatic backup", immediate = true, onClick = b.onDisable, enabled = !b.busy)
         }
         SettingsDivider()
         SettingsLinkRow("Restore from backup folder", "Choose the same folder on any device to restore its latest backup.", onClick = b.onRestoreFromFolder, enabled = !b.busy)
@@ -631,7 +631,7 @@ private fun paperLabel(paper: Paper): String = when (paper) {
     SettingsGroup("Updates") {
         SettingsLinkRow("Version", "Folio ${SupportVersionText.displayName(version)}")
         SettingsDivider()
-        SettingsLinkRow("Copy version info", onClick = {
+        SettingsLinkRow("Copy version info", immediate = true, onClick = {
             val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return@SettingsLinkRow
             val text = SupportVersionText.format(version, packageInfo?.let(PackageInfoCompat::getLongVersionCode), Build.VERSION.SDK_INT)
             clipboard.setPrimaryClip(ClipData.newPlainText("Folio version info", text))
@@ -646,10 +646,10 @@ private fun paperLabel(paper: Paper): String = when (paper) {
             experimental, { prefs.write { putBoolean(AppPrefs.EXPERIMENTAL_UPDATES, it) } }, enabled = !a.updateBusy)
         SettingsDivider()
         SettingsLinkRow(
-            if (a.updateChecking) "Checking for updates…" else if (experimental) "Check experimental builds" else "Check for updates", onClick = a.onCheckForUpdates, enabled = !a.updateBusy,
+            if (a.updateChecking) "Checking for updates…" else if (experimental) "Check experimental builds" else "Check for updates", immediate = true, onClick = a.onCheckForUpdates, enabled = !a.updateBusy,
             trailing = if (a.updateChecking) ({ LoadingIndicator(Modifier.size(24.dp)) }) else null,
         )
-        if (experimental) SettingsLinkRow("Check GitHub Releases", onClick = a.onCheckGitHub, enabled = !a.updateBusy)
+        if (experimental) SettingsLinkRow("Check GitHub Releases", immediate = true, onClick = a.onCheckGitHub, enabled = !a.updateBusy)
         a.updateContent()
     }
 }

@@ -2,6 +2,7 @@
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
@@ -35,6 +36,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.folio.notes.app.FolioState
 import com.folio.notes.app.FolioViewModel
@@ -704,7 +706,18 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
                             )
                         } else if (state.userId == null) {
                             fullWidthItem {
-                                OutlinedButton(onAccount) { Text("Connect Focal") }
+                                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                                        Icon(FolioIcons.School, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.primary)
+                                        Text("Review the questions you got wrong", style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.Center)
+                                        Text("Connect Focal to bring in your logged mistakes, then review and rate them here, even offline.",
+                                            Modifier.widthIn(max = 480.dp), style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center)
+                                        Spacer(Modifier.height(FolioSpacing.dp8))
+                                        Button(onAccount) { Text("Connect Focal") }
+                                    }
+                                }
                             }
                             fullWidthItem { OfflineNoteCard() }
                         } else {

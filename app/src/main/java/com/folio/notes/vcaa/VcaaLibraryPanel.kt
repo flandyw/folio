@@ -1,5 +1,6 @@
 package com.folio.notes.vcaa
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
@@ -203,7 +204,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Column(Modifier.padding(horizontal = FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
-                            placeholder = { Text(if (study != null) "Search $study" else "Search every subject, year and paper") },
+                            placeholder = { Text(if (study != null) "Search $study" else "Search every subject, year and paper", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { Icon(FolioIcons.Search, null) },
                             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear search") } },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -404,8 +405,8 @@ private fun SubjectList(studies: List<String>, counts: Map<String, Int>, total: 
     val visible = remember(studies, query) { VcaaIndex.matchingStudies(studies, query) }
     Column(modifier) {
         OutlinedTextField(query, { query = it },
-            Modifier.fillMaxWidth().padding(start = FolioDestinationInset, end = FolioSpacing.dp8, bottom = FolioSpacing.dp8),
-            singleLine = true, shape = FolioShapes.shape, label = { Text("Find a subject") },
+            Modifier.fillMaxWidth().padding(start = FolioDestinationInset, end = FolioSpacing.dp8, bottom = FolioSpacing.dp8).semanticsLabel("Find a subject"),
+            singleLine = true, shape = FolioShapes.shape, placeholder = { Text("Find a subject", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(FolioIcons.Search, null) },
             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear subject search") } },
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),

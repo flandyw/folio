@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.study
 
+import com.folio.notes.ui.FilterChip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
 import com.folio.notes.ui.Button
@@ -16,6 +17,8 @@ import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -480,7 +483,9 @@ internal fun StudyTimeline(
         }
     }
     val zoom: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        // On a narrow card the row scrolls rather than squeezing a label into a column of letters.
+        val snug = PaddingValues(horizontal = FolioSpacing.dp8)
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
             FilledTonalIconToggleButton(picking, { pick(it) }) { Icon(FolioIcons.SelectAll, "Select blocks to merge") }
             FilledTonalIconToggleButton(razor, {
                 razor = it; draft = null; selected = null; cut = null; picking = false; picks = emptySet()
@@ -489,16 +494,16 @@ internal fun StudyTimeline(
             Spacer(Modifier.width(FolioSpacing.dp8))
             FilledTonalIconButton({ zoomBy(2f) }, enabled = span < DAY) { Icon(FolioIcons.Minus, "Zoom out") }
             FilledTonalIconButton({ zoomBy(.5f) }, enabled = span > MIN_SPAN) { Icon(FolioIcons.Plus, "Zoom in") }
-            TextButton({ view = null }, enabled = view != null) { Text("Fit") }
-            TextButton({ view = Span(0f, DAY) }, enabled = span < DAY) { Text("24h") }
-            if (isToday) TextButton({ view = clampWindow(Span(nowMin - span / 2f, nowMin + span / 2f)) }) { Text("Now") }
+            TextButton({ view = null }, enabled = view != null, contentPadding = snug) { Text("Fit", maxLines = 1, softWrap = false) }
+            TextButton({ view = Span(0f, DAY) }, enabled = span < DAY, contentPadding = snug) { Text("24h", maxLines = 1, softWrap = false) }
+            if (isToday) TextButton({ view = clampWindow(Span(nowMin - span / 2f, nowMin + span / 2f)) }, contentPadding = snug) { Text("Now", maxLines = 1, softWrap = false) }
         }
     }
     val quickLog: @Composable () -> Unit = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text(if (compact) "Just did:" else "Just studied?", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
-            if (lastEnd > 0f && nowMin - lastEnd in 5f..360f) AssistChip({ open(Span(lastEnd, kotlin.math.floor(nowMin))) }, { Text("Since ${clock(lastEnd)}") })
-            QUICK_LOGS.forEach { minutes -> AssistChip({ quick(minutes) }, { Text(duration(minutes.toFloat())) }) }
+            if (lastEnd > 0f && nowMin - lastEnd in 5f..360f) AssistChip({ open(Span(lastEnd, kotlin.math.floor(nowMin))) }, { Text("Since ${clock(lastEnd)}", maxLines = 1, softWrap = false) })
+            QUICK_LOGS.forEach { minutes -> AssistChip({ quick(minutes) }, { Text(duration(minutes.toFloat()), maxLines = 1, softWrap = false) }) }
         }
     }
 
