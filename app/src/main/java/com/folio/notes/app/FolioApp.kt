@@ -655,13 +655,16 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
                                 val onSettings = { settings = true }
                                 Column(Modifier.fillMaxSize()) {
                                     if (focalSection != FocalSection.MISTAKES || !reviewing) {
-                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Row(Modifier.padding(top = LocalDestinationTopGap.current), verticalAlignment = Alignment.CenterVertically) {
                                             FolioSectionTabs(FocalSection.entries.map { it.label to it.icon }, focalSection.label,
                                                 { label -> openFocal(FocalSection.entries.first { it.label == label }) }, Modifier.weight(1f))
                                             FocalAccountButton(onAccount)
                                         }
                                     }
+                                    // The tab strip above already clears the top edge, so the section's heading adds no second gap.
+                                    val headingGap = if (focalSection != FocalSection.MISTAKES || !reviewing) 0.dp else LocalDestinationTopGap.current
                                     Box(Modifier.weight(1f).fillMaxWidth()) {
+                                        CompositionLocalProvider(LocalDestinationTopGap provides headingGap) {
                                         sectionState.SaveableStateProvider(focalSection.name) {
                                             when (focalSection) {
                                                 FocalSection.STUDY -> StudyTimerScreen(state.notes.filterNot { it.hiddenFromLibrary }, state.timer, onAccount)
@@ -685,6 +688,7 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
                                                     onMistakes = onMistakes, onOpenNotebook = { id -> focalRoute = null; model.open(id) })
                                                 FocalSection.PLANNER -> PlannerScreen(state.notes, onSettings = onSettings, onMistakes = onMistakes, onStudy = onStudy)
                                             }
+                                        }
                                         }
                                     }
                                 }

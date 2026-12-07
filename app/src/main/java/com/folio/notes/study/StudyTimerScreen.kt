@@ -43,14 +43,22 @@ fun StudyTimerScreen(notebooks: List<Notebook>, initialExamTimer: ExamTimerState
         FocalScreenHeading("Study timer", studySyncIcon(state), state.syncStatus, state.syncing,
             canSync = state.userId != null && state.configured && !state.needsSignIn, onSync = manager::retry,
             trouble = state.error != null && !state.syncing)
-        Box(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp8)) {
+        val tiles: @Composable () -> Unit = {
             StatTiles(listOf(
                 StatTileData(FolioIcons.Flame, if (longest == 1) "1 day" else "$longest days", "Longest streak"),
                 StatTileData(FolioIcons.Calendar, "${formatStudyMinutes(average)}/day", "Weekly average · last 7 days"),
             ))
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            FocalStudyContent(null, examTimer, dedicated = true, notebooks = notebooks, onAccount = onAccount)
+        // Pinned tiles cost a phone a fifth of its screen, so there they scroll with the page.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            val wide = maxWidth >= 840.dp
+            Column(Modifier.fillMaxSize()) {
+                if (wide) Box(Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp8)) { tiles() }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    FocalStudyContent(null, examTimer, dedicated = true, notebooks = notebooks, onAccount = onAccount,
+                        narrowHeader = if (wide) null else tiles)
+                }
+            }
         }
     }
 }

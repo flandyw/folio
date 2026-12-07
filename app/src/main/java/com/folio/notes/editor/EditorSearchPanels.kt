@@ -119,13 +119,15 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
         val keyboard = LocalSoftwareKeyboardController.current
         val clipboard = LocalClipboard.current
         val scope = rememberCoroutineScope()
-        Column(Modifier.fillMaxWidth().weight(1f, false).padding(horizontal = FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            OutlinedTextField(noteQuery, { noteQuery = it }, Modifier.fillMaxWidth().focusRequester(searchFocus), label = { Text("PDF, typed notes and indexed handwriting") }, singleLine = true,
+        Column(Modifier.fillMaxWidth().weight(1f, false).padding(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            OutlinedTextField(noteQuery, { noteQuery = it }, Modifier.fillMaxWidth().focusRequester(searchFocus), placeholder = { Text("Search PDF text, typed notes and handwriting", maxLines = 1) }, singleLine = true, shape = FolioShapes.shape,
+                leadingIcon = { Icon(FolioIcons.Search, null) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 trailingIcon = { if (noteQuery.isNotEmpty()) TextButton({ noteQuery = "" }) { Text("Clear") } })
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(handwriting, role = Role.Checkbox,
-                onValueChange = { prefs.write { putBoolean(AppPrefs.UX_SEARCH_HANDWRITING, it) } }), verticalAlignment = Alignment.CenterVertically) {
+                onValueChange = { prefs.write { putBoolean(AppPrefs.UX_SEARCH_HANDWRITING, it) } }), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Checkbox(handwriting, null)
                 Text("Search handwriting on this device", style = MaterialTheme.typography.bodyMedium)
             }

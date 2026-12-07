@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.music
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledIconButton
 import com.folio.notes.ui.FolioIcons
@@ -402,7 +403,7 @@ import com.folio.notes.ui.FolioSpacing
                                     filter.active -> "Clear the filters to see your whole shelf."
                                     selectedSet != null -> "Add scores in the order you'll play them."
                                     selectedFolder != null -> "Use a score's menu and choose Move to folder."
-                                    else -> "Bring in sheet music PDFs. Folio keeps its own copy,\nso every score is ready offline."
+                                    else -> "Bring in sheet music PDFs. Folio keeps its own copy, so every score is ready offline."
                                 }, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 when {
                                     selectedSet != null && trimmed.isEmpty() -> TextButton({ addScoresTo = selectedSet.id }, enabled = library.scores.isNotEmpty()) {

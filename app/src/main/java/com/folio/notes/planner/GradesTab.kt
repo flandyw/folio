@@ -79,9 +79,11 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
     LazyColumn(Modifier.fillMaxSize().guardUiTouches(), listState, contentPadding = PaddingValues(FolioDestinationInset, FolioSpacing.dp12, FolioDestinationInset, 120.dp),
         verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         if (references.isEmpty()) item { EmptyHint("VCAA grade data is unavailable.") } else {
-            item { ChoiceField("Subject", subject, subjects, { pickedSubject = it; pickedPaper = "" }) }
-            item { ChoiceField("Exam", papers[paper].orEmpty(), papers.values.toList(), { label -> pickedPaper = papers.entries.first { it.value == label }.key }) }
-            item { OutlinedTextField(scoreText, { scoreText = it }, Modifier.fillMaxWidth(), label = { Text("Score to compare (%)") }, singleLine = true,
+            item { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+                Box(Modifier.weight(1f).widthIn(min = 280.dp)) { ChoiceField("Subject", subject, subjects, { pickedSubject = it; pickedPaper = "" }) }
+                Box(Modifier.weight(1f).widthIn(min = 280.dp)) { ChoiceField("Exam", papers[paper].orEmpty(), papers.values.toList(), { label -> pickedPaper = papers.entries.first { it.value == label }.key }) }
+            } }
+            item { OutlinedTextField(scoreText, { scoreText = it }, Modifier.widthIn(max = 320.dp).fillMaxWidth(), label = { Text("Score to compare (%)") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = score == null,
                 supportingText = if (score == null) { { Text("Enter a number from 0 to 100.") } } else null) }
             item { Text("A+ cutoffs are official. Mean, median and percentile are estimated from grouped grade bands.", style = MaterialTheme.typography.bodySmall,

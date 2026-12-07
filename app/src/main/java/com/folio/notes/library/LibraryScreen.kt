@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.library
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledIconButton
 import com.folio.notes.ui.FilledTonalButton
@@ -346,7 +347,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
     }
     @Composable fun SearchBox(modifier: Modifier) {
         OutlinedTextField(query, { query = it }, modifier,
-            placeholder = { Text(when { openFolder != null -> "Search ${openFolder.name}"; tag != null -> "Search $tag"; place == LibraryPlace.FAVORITES -> "Search favorites"; else -> "Search notebooks, pages, tags" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+            placeholder = { Text(when { openFolder != null -> "Search ${openFolder.name}"; tag != null -> "Search $tag"; place == LibraryPlace.FAVORITES -> "Search favourites"; else -> "Search notebooks, pages, tags" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(FolioIcons.Search, null) },
             trailingIcon = { if (query.isNotEmpty()) IconButton({ clearQuery() }) { Icon(FolioIcons.Close, "Clear search") } },
             singleLine = true, shape = FolioShapes.shape,
@@ -759,7 +760,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                 TextButton({ bulkMove = true }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Move") }
                                 TextButton({ notebookTags = selection }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.Tag, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Tags") }
                                 val allStarred = selection.isNotEmpty() && notes.all { it.id !in selection || it.starred }
-                                TextButton({ model.favoriteNotebooks(selection, !allStarred) }, enabled = selection.isNotEmpty()) { Icon(if (allStarred) FolioIcons.Star else FolioIcons.StarFilled, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(if (allStarred) "Unfavorite" else "Favorite") }
+                                TextButton({ model.favoriteNotebooks(selection, !allStarred) }, enabled = selection.isNotEmpty()) { Icon(if (allStarred) FolioIcons.Star else FolioIcons.StarFilled, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text(if (allStarred) "Unfavourite" else "Favorite") }
                                 TextButton({ bulkTags = true }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.FactCheck, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Exam details") }
                                 TextButton({ bulkCover = true }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.Palette, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Cover") }
                                 val allExcluded = selection.isNotEmpty() && selection.all { it in state.backupExcludedNotebookIds }

@@ -2,6 +2,7 @@
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes.review
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing

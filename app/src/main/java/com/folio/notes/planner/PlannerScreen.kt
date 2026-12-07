@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.planner
 
+import com.folio.notes.ui.FilterChip
 import androidx.compose.ui.text.input.ImeAction
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
@@ -366,7 +367,7 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
     val bySubject = remember(items) { items.groupBy { it.optString("subject") } }
     LazyColumn(Modifier.fillMaxSize().guardUiTouches(), contentPadding = PaddingValues(FolioDestinationInset, FolioSpacing.dp12, FolioDestinationInset, 120.dp),
         verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        item {
+        if (subject.isNotEmpty()) item {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Button({ importing = true }, enabled = enabled) { Icon(FolioIcons.Braces, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Import checklist") }
                 if (subject.isNotEmpty()) OutlinedButton({
@@ -379,7 +380,9 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
             }
         }
         notice?.let { item { ProgressBanner(FolioIcons.Check, it) { TextButton({ notice = null }) { Text("Dismiss") } } } }
-        if (subject.isEmpty()) item { EmptyState(FolioIcons.Stoplight, "No checklist yet", "Import a checklist from your study design with any chatbot. Each key knowledge and skill becomes an item you can rate red, amber or green.") }
+        if (subject.isEmpty()) item { EmptyState(FolioIcons.Stoplight, "No checklist yet", "Import a checklist from your study design with any chatbot. Each key knowledge and skill becomes an item you can rate red, amber or green.") {
+            Button({ importing = true }, enabled = enabled) { Icon(FolioIcons.Braces, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Import checklist") }
+        } }
         else {
             item {
                 ProgressCard("Checklist health", "Tap a subject to open its checklist", FolioIcons.Stoplight) {
@@ -645,7 +648,7 @@ private fun LazyListScope.atarItems(data: StudyScore.VtacData, exams: List<com.f
     var savedOk by remember(estimate) { mutableStateOf<Boolean?>(null) }
     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         SectionHeader("ATAR estimate", "Add at least four Unit 3/4 studies including an English-group study. Choose a Focal prediction or enter a raw score from 20 to 50.")
-        ChoiceField("Scaling year", year.toString(), years.map { it.toString() }, { year = it.toInt() })
+        Box(Modifier.widthIn(max = 320.dp)) { ChoiceField("Scaling year", year.toString(), years.map { it.toString() }, { year = it.toInt() }) }
         rows.forEachIndexed { index, row ->
             val ref = studies.find { it.code == row.optString("code") }
             val predicted = ref?.let { predictions[StudyScore.studyKey(it.studyName)] }

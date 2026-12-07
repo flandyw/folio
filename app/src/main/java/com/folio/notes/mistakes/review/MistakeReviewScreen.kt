@@ -3,6 +3,7 @@
     androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.mistakes.review
 
+import com.folio.notes.ui.FilterChip
 import androidx.compose.ui.semantics.stateDescription
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledTonalButton

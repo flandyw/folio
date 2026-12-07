@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.settings
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.FolioIcons
 import android.content.SharedPreferences
 import androidx.compose.foundation.clickable
@@ -124,6 +125,8 @@ private val RowPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical 
     leading: ImageVector? = null,
     leadingContent: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** True when tapping acts at once instead of opening something, so the row shows no "goes somewhere" chevron. */
+    immediate: Boolean = false,
 ) {
     val base = Modifier.fillMaxWidth()
     val clickable = if (onClick != null) base.clickableRow(enabled, onClick) else base
@@ -133,7 +136,7 @@ private val RowPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical 
         RowText(title, subtitle, enabled, Modifier.weight(1f))
         when {
             trailing != null -> trailing()
-            onClick != null -> Icon(FolioIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            onClick != null && !immediate -> Icon(FolioIcons.ChevronRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

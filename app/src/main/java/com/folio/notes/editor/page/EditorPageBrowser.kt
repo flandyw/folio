@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
 package com.folio.notes.editor.page
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
@@ -115,13 +116,13 @@ import kotlin.math.roundToInt
                 enabled = resolvePageLabel(note.pages, pdfLabels, pageNumber) != null) { Text("Go") }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (canDrag) "Long-press a page and drag to reorder it." else "${countOf(visiblePages.size, "page")} · tap to open", Modifier.weight(1f).padding(start = FolioSpacing.dp8), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(if (canDrag) "Long-press a page and drag to reorder it." else "${countOf(visiblePages.size, "page")} · tap to open", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            TextButton({ pageBrowser = false; batching = true }) { Text("Select pages") }
             IconButton({ pageBrowserGrid = !pageBrowserGrid }) {
                 Icon(if (pageBrowserGrid) FolioIcons.List else FolioIcons.Pages,
                     if (pageBrowserGrid) "Show page list" else "Show page thumbnails")
             }
         }
-        TextButton({ pageBrowser = false; batching = true }) { Text("Select pages") }
         val reorderColor = MaterialTheme.colorScheme.primary
         val rowHeight = 112.dp
         // Rows sit 8 dp apart, so one row of travel is the row plus its gap.

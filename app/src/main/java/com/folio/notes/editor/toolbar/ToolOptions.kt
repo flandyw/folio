@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.editor.toolbar
 
+import com.folio.notes.ui.FilterChip
 import androidx.compose.foundation.selection.toggleable
 import com.folio.notes.ui.FolioIcons
 import android.content.SharedPreferences
@@ -204,6 +205,7 @@ object EditorQuickPrefs {
         val widths = remember(context) { WidthPresetState(context.getSharedPreferences("ink-tools", 0)) }
         Text("Brush", style = MaterialTheme.typography.labelLarge)
         BrushPicker(tool, options) { onChange(options.withBrush(tool, it, widths)) }
+        Spacer(Modifier.height(FolioSpacing.dp4))
     }
     PopoverSlider(if (tool == Tool.ERASER) "Eraser diameter" else "Width", String.format(Locale.ROOT, "%.1f pt", options.width), options.width, range,
         { onChange(options.copy(width = WidthPresets.clamp(group, it))) })
@@ -318,7 +320,7 @@ object EditorQuickPrefs {
         Text("Drag to size the diagram. Everything below is drawn as ordinary ink, so it can still be edited and erased by hand.",
             style = MaterialTheme.typography.bodySmall)
         Canvas(Modifier.fillMaxWidth().height(160.dp).clip(FolioShapes.shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
+            .background(InkPreviewPaper)
             .semanticsLabel("Graph preview")) {
             val pad = 14.dp.toPx()
             val draft = Stroke(Tool.GRAPH, options.color, options.width,

@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.editor.toolbar
 
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.contentDescription
@@ -199,6 +200,9 @@ internal class PopoverPositionProvider(private val margin: Int, private val gap:
     }
 }
 
+/** Ink previews sit on page white in every theme: pages never darken, so dark ink must stay readable here too. */
+internal val InkPreviewPaper = Color.White
+
 /**
  * A sample written by the real renderer in the tool's colour, width, opacity and brush, so the
  * preview is exactly what the pen lays down: pressure swell, taper, texture and nib angle included.
@@ -208,7 +212,7 @@ internal class PopoverPositionProvider(private val margin: Int, private val gap:
     tool: Tool, color: Int, width: Float, opacity: Float, style: StrokeStyle,
     modifier: Modifier = Modifier, height: Dp = 56.dp,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().height(height).background(MaterialTheme.colorScheme.surfaceContainerLowest, FolioShapes.shape)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(height).background(InkPreviewPaper, FolioShapes.shape)) {
         val w = maxWidth.value; val h = maxHeight.value
         val stroke = remember(tool, color, width, opacity, style, w, h) {
             val drawn = width.coerceIn(.5f, h * .6f)
@@ -251,13 +255,17 @@ internal fun ToolOptions.withBrush(tool: Tool, brush: StrokeStyle, widths: Width
 
 /** One card per brush the tool offers, each showing that brush's own ink in the current colour. */
 @Composable internal fun BrushPicker(tool: Tool, options: ToolOptions, onPick: (StrokeStyle) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        StrokeStyle.brushes(tool).forEach { brush ->
+    // Every brush stays in view: up to three share one row, more wrap into even rows instead of scrolling off the edge.
+    val brushes = StrokeStyle.brushes(tool)
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+      brushes.chunked(if (brushes.size <= 3) brushes.size.coerceAtLeast(1) else (brushes.size + 1) / 2).forEach { row ->
+      Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        row.forEach { brush ->
             val selected = options.style == brush
             Surface(onClick = { onPick(brush) }, shape = FolioShapes.shape,
                 color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                 border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
-                modifier = Modifier.width(if (tool == Tool.HIGHLIGHTER) 120.dp else 76.dp)
+                modifier = Modifier.weight(1f)
                     .semanticsLabel("${brush.brushLabel(tool)} brush" + if (selected) ", selected" else "")) {
                 Column(Modifier.padding(FolioSpacing.dp4), horizontalAlignment = Alignment.CenterHorizontally) {
                     val group = WidthPresets.group(tool, brush)
@@ -265,17 +273,19 @@ internal fun ToolOptions.withBrush(tool: Tool, brush: StrokeStyle, widths: Width
                         options.opacity, brush, height = 36.dp)
                     Row(Modifier.padding(top = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
                         Icon(brushIcon(tool, brush), null, Modifier.size(14.dp))
-                        Text(brush.brushLabel(tool), Modifier.padding(start = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall, maxLines = 1)
+                        Text(brush.brushLabel(tool), Modifier.padding(start = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
         }
+      }
+      }
     }
 }
 
 /** A thick/thin sample stroke in the tool's own colour and opacity, so a slider change is visible at once. */
 @Composable internal fun StrokeSample(width: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(56.dp).background(MaterialTheme.colorScheme.surfaceContainerLowest, FolioShapes.shape), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().height(56.dp).background(InkPreviewPaper, FolioShapes.shape), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth(0.8f).height(width.coerceIn(1f, 48f).dp).background(color, FolioShapes.shape))
     }
 }

@@ -2,6 +2,7 @@
     androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.library.files
 
+import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
