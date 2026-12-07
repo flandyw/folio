@@ -8,8 +8,11 @@ import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -51,6 +54,11 @@ import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
 
@@ -131,6 +139,17 @@ internal fun MistakesTodayView(
     modifier: Modifier = Modifier,
 ) {
     val gap = FolioSpacing.dp12
+    var forecastDate by remember { mutableStateOf<LocalDate?>(null) }
+    val openForecast: (LocalDate) -> Unit = { forecastDate = it }
+    val selectedDay = forecastDate?.let { date ->
+        content.stats.laterToday.takeIf { it.date == date } ?: content.stats.week.find { it.date == date }
+    }
+    if (selectedDay != null) {
+        ForecastDayDialog(selectedDay, content.mistakes, content.schedules, onDismiss = { forecastDate = null }) { mistake ->
+            forecastDate = null
+            actions.onOpen(mistake)
+        }
+    }
     if (wide) BoxWithConstraints(modifier.fillMaxSize()) {
         val pane = (maxWidth * .4f).coerceIn(360.dp, 480.dp)
         Row(Modifier.fillMaxSize()) {
@@ -141,7 +160,7 @@ internal fun MistakesTodayView(
             ) {
                 TodaySessionCard(content, actions)
                 TodayStatsRow(content.stats, content.totalCards)
-                TodayForecast(content.stats)
+                TodayForecast(content.stats, openForecast)
             }
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(320.dp),
@@ -166,7 +185,7 @@ internal fun MistakesTodayView(
                 TodaySessionCard(content, actions, Modifier.weight(1.15f))
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(gap)) {
                     TodayStatsRow(content.stats, content.totalCards)
-                    TodayForecast(content.stats)
+                    TodayForecast(content.stats, openForecast)
                 }
             }
         } else {
@@ -174,7 +193,7 @@ internal fun MistakesTodayView(
             span { TodayStatsRow(content.stats, content.totalCards) }
         }
         todayQueue(content, actions, showEmpty = false)
-        if (columns == 1) span { TodayForecast(content.stats, Modifier.padding(top = FolioSpacing.dp8)) }
+        if (columns == 1) span { TodayForecast(content.stats, openForecast, Modifier.padding(top = FolioSpacing.dp8)) }
     }
 }
 
@@ -547,15 +566,13 @@ private fun StatTile(icon: ImageVector, value: String, label: String, modifier: 
 
 /** The week ahead as bars: later today, then the next six days. */
 @Composable
-private fun TodayForecast(stats: TodayStats, modifier: Modifier = Modifier) {
+private fun TodayForecast(stats: TodayStats, onOpen: (LocalDate) -> Unit, modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     val locale = Locale.getDefault()
-    val days = listOf(Triple("Today", "later today", stats.laterToday)) + stats.week.map {
-        Triple(it.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale),
-            it.date.dayOfWeek.getDisplayName(TextStyle.FULL, locale), it.count)
-    }
-    val total = days.sumOf { it.third }
-    val peak = days.maxOf { it.third }.coerceAtLeast(1)
+    val days = listOf(stats.laterToday) + stats.week
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
+    val total = days.sumOf { it.count }
+    val peak = days.maxOf { it.count }.coerceAtLeast(1)
     Surface(modifier.fillMaxWidth(), shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -564,13 +581,21 @@ private fun TodayForecast(stats: TodayStats, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
-                days.forEachIndexed { index, (short, full, count) ->
+                days.forEachIndexed { index, day ->
+                    val short = if (index == 0) "Today" else day.date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale)
+                    val date = day.date.format(dateFormat)
+                    val full = if (index == 0) "Later today, $date" else date
+                    val count = day.count
+                    val label = "$full: ${countLabel(count, "question")}"
+                    val bar = Modifier.weight(1f)
+                    val interaction = if (count == 0) bar else bar.clip(RoundedCornerShape(8.dp)).clickable(
+                        role = Role.Button,
+                        onClickLabel = "View ${countLabel(count, "question")} due ${if (index == 0) "later today" else "on $date"}",
+                    ) { onOpen(day.date) }
                     val height by animateDpAsState(if (count == 0) 6.dp else 6.dp + 66.dp * (count.toFloat() / peak),
                         MaterialTheme.motionScheme.defaultSpatialSpec(), label = "bar")
                     Column(
-                        Modifier.weight(1f).clearAndSetSemantics {
-                            contentDescription = "$full: $count ${if (count == 1) "question" else "questions"}"
-                        },
+                        interaction.clearAndSetSemantics { contentDescription = label },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4),
                     ) {
@@ -591,6 +616,50 @@ private fun TodayForecast(stats: TodayStats, modifier: Modifier = Modifier) {
             }
         }
     }
+}
+
+@Composable
+private fun ForecastDayDialog(
+    day: TodayForecastDay,
+    mistakes: List<ExamTrackMistake>,
+    schedules: Map<String, MistakeSchedule>,
+    onDismiss: () -> Unit,
+    onOpen: (ExamTrackMistake) -> Unit,
+) {
+    val cards = remember(day.cardIds, mistakes, schedules) {
+        val byId = mistakes.associateBy { it.id }
+        day.cardIds.mapNotNull { id ->
+            val mistake = byId[id] ?: return@mapNotNull null
+            val schedule = schedules[id] ?: return@mapNotNull null
+            mistake to schedule.dueAt
+        }
+    }
+    val locale = Locale.getDefault()
+    val dateFormat = DateTimeFormatter.ofLocalizedDate(FormatStyle.FULL).withLocale(locale)
+    val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).withZone(ZoneId.systemDefault())
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(day.date.format(dateFormat)) },
+        text = {
+            if (cards.isEmpty()) {
+                Text("No upcoming questions for this date.")
+            } else {
+                LazyColumn(Modifier.fillMaxWidth().heightIn(max = 320.dp)) {
+                    items(cards, key = { (mistake, _) -> mistake.id }) { (mistake, dueAt) ->
+                        Column(
+                            Modifier.fillMaxWidth().clickable(onClickLabel = "Open question") { onOpen(mistake) }
+                                .padding(vertical = FolioSpacing.dp8),
+                            verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2),
+                        ) {
+                            Text(mistake.question, style = MaterialTheme.typography.titleMedium)
+                            Text("Due ${timeFormat.format(Instant.parse(dueAt))}", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text("Close") } },
+    )
 }
 
 @Composable
