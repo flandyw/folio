@@ -248,13 +248,17 @@ private class RowActions(val onTask: (String, String) -> Unit, val onEditTask: (
             // A phone gets the month on its own line and one tidy action row, instead of buttons wrapping wherever they fall.
             Column(Modifier.fillMaxWidth()) { title(true) }
             val tight = PaddingValues(horizontal = FolioSpacing.dp12)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
+            // Two groups, so large text wraps the add actions onto their own line rather than squeezing Event out.
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+              Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onToday, contentPadding = tight) { Text("Today") }
                 IconButton(onGoToDate) { Icon(FolioIcons.CalendarCheck, "Go to date") }
                 IconButton(onTimetable, enabled = enabled) { Icon(FolioIcons.Clock, "Timetable") }
-                Spacer(Modifier.weight(1f))
+              }
+              Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
                 OutlinedButton(onAddTask, enabled = enabled, contentPadding = tight) { Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Task") }
                 Button(onAddEvent, enabled = enabled, contentPadding = tight) { Icon(FolioIcons.Plus, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Event") }
+              }
             }
         } else FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
             itemVerticalAlignment = Alignment.CenterVertically) {
