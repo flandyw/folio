@@ -320,7 +320,7 @@ object EditorQuickPrefs {
         Text("Drag to size the diagram. Everything below is drawn as ordinary ink, so it can still be edited and erased by hand.",
             style = MaterialTheme.typography.bodySmall)
         Canvas(Modifier.fillMaxWidth().height(160.dp).clip(FolioShapes.shape)
-            .background(InkPreviewPaper)
+            .background(inkPreviewPaper(Color(options.color)))
             .semanticsLabel("Graph preview")) {
             val pad = 14.dp.toPx()
             val draft = Stroke(Tool.GRAPH, options.color, options.width,

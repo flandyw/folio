@@ -4,6 +4,7 @@ package com.folio.notes.editor.toolbar
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.contentDescription
 import com.folio.notes.ui.FolioIcons
 import android.content.SharedPreferences
@@ -200,8 +201,8 @@ internal class PopoverPositionProvider(private val margin: Int, private val gap:
     }
 }
 
-/** Ink previews sit on page white in every theme: pages never darken, so dark ink must stay readable here too. */
-internal val InkPreviewPaper = Color.White
+/** Ink previews sit on page white in every theme, as pages never darken; near-white ink gets dark paper so it still shows. */
+internal fun inkPreviewPaper(ink: Color): Color = if (ink.luminance() > 0.8f) Color(0xFF2B2B2B) else Color.White
 
 /**
  * A sample written by the real renderer in the tool's colour, width, opacity and brush, so the
@@ -212,7 +213,7 @@ internal val InkPreviewPaper = Color.White
     tool: Tool, color: Int, width: Float, opacity: Float, style: StrokeStyle,
     modifier: Modifier = Modifier, height: Dp = 56.dp,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().height(height).background(InkPreviewPaper, FolioShapes.shape)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(height).background(inkPreviewPaper(Color(color)), FolioShapes.shape)) {
         val w = maxWidth.value; val h = maxHeight.value
         val stroke = remember(tool, color, width, opacity, style, w, h) {
             val drawn = width.coerceIn(.5f, h * .6f)
@@ -285,7 +286,7 @@ internal fun ToolOptions.withBrush(tool: Tool, brush: StrokeStyle, widths: Width
 
 /** A thick/thin sample stroke in the tool's own colour and opacity, so a slider change is visible at once. */
 @Composable internal fun StrokeSample(width: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(56.dp).background(InkPreviewPaper, FolioShapes.shape), contentAlignment = Alignment.Center) {
+    Box(modifier.fillMaxWidth().height(56.dp).background(inkPreviewPaper(color), FolioShapes.shape), contentAlignment = Alignment.Center) {
         Box(Modifier.fillMaxWidth(0.8f).height(width.coerceIn(1f, 48f).dp).background(color, FolioShapes.shape))
     }
 }
