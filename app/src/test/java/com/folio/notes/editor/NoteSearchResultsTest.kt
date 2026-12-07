@@ -27,6 +27,13 @@ class NoteSearchResultsTest {
         assertNull(null.validFor("note", "cell", pages))
     }
 
+    @Test fun sameQueryAfterPageReorderHasNoCopyableExcerpts() {
+        val indexed = NoteSearchResults("note", "cell", pages, results.hits + ("Handwriting" to PdfSearchHit(1, 1, "cell membrane")))
+        assertEquals(listOf("cell wall", "cell division", "cell membrane"),
+            indexed.validFor("note", "cell", pages).orEmpty().map { it.second.snippet })
+        assertTrue(indexed.validFor("note", "cell", listOf("c", "b", "a")).orEmpty().isEmpty())
+    }
+
     @Test fun outOfRangeHitsNeverReachTheList() {
         val odd = NoteSearchResults("note", "x", pages, listOf("PDF" to PdfSearchHit(-1, 1, "x"), "PDF" to PdfSearchHit(3, 1, "x"), "PDF" to PdfSearchHit(1, 1, "x")))
         assertEquals(listOf(1), odd.validFor("note", "x", pages)!!.map { it.second.pageIndex })
