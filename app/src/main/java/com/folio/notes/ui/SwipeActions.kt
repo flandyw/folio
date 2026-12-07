@@ -55,7 +55,7 @@ class SwipeAction(val icon: ImageVector, val label: String, val destructive: Boo
  */
 @Composable fun FolioSwipeRow(
     modifier: Modifier = Modifier, startToEnd: SwipeAction? = null, endToStart: SwipeAction? = null,
-    shape: Shape = RoundedCornerShape(20.dp), content: @Composable () -> Unit,
+    shape: Shape = FolioShapes.shape, content: @Composable () -> Unit,
 ) {
     if (startToEnd == null && endToStart == null) { Box(modifier) { content() }; return }
     val haptics = LocalHapticFeedback.current
@@ -120,7 +120,7 @@ val RevealActionWidth = 76.dp
  */
 @Composable fun FolioRevealRow(
     revealed: Boolean, onRevealedChange: (Boolean) -> Unit, actionCount: Int, modifier: Modifier = Modifier,
-    enabled: Boolean = true, shape: Shape = RoundedCornerShape(20.dp),
+    enabled: Boolean = true, shape: Shape = FolioShapes.shape,
     actions: @Composable RowScope.() -> Unit, content: @Composable () -> Unit,
 ) {
     if (!enabled || actionCount == 0) { Box(modifier) { content() }; return }

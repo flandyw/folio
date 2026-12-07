@@ -16,7 +16,11 @@ import com.folio.notes.app.AppPrefs
 import com.folio.notes.editor.EditorKeyBindings
 import com.folio.notes.editor.toolbar.toolLabel
 import com.folio.notes.model.Tool
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 
 internal val LocalSettingsTarget = compositionLocalOf<MutableState<String>?> { null }
 internal fun Modifier.settingsTarget(title: String): Modifier = composed {
@@ -33,7 +37,7 @@ internal fun Modifier.settingsTarget(title: String): Modifier = composed {
             if (target?.value.equals(title, true)) target?.value = ""
         }
     }
-    bringIntoViewRequester(requester).then(if (highlighted) Modifier.background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.small) else Modifier)
+    bringIntoViewRequester(requester).then(if (highlighted) Modifier.background(MaterialTheme.colorScheme.secondaryContainer, FolioShapes.shape) else Modifier)
 }
 
 @Composable internal fun largeEditorControls(): Boolean {
@@ -52,7 +56,7 @@ internal fun Modifier.settingsTarget(title: String): Modifier = composed {
         val fields = remember { mutableStateMapOf<Tool, String>().apply { bindings.forEach { (key, tool) -> put(tool, key.toString()) } } }
         val valid = fields.size == 6 && fields.values.all { it.length == 1 && it[0] in 'A'..'Z' } && fields.values.distinct().size == fields.size
         FolioPanel("Tool letter shortcuts", { editing = false }) {
-            Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 fields.keys.toList().forEach { tool -> OutlinedTextField(fields[tool].orEmpty(), { fields[tool] = it.uppercase().filter { c -> c in 'A'..'Z' }.takeLast(1) }, Modifier.fillMaxWidth(), label = { Text(toolLabel(tool)) }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(autoCorrectEnabled = false), singleLine = true) }
                 if (!valid) Text("Choose a unique letter A–Z for each tool.", color = MaterialTheme.colorScheme.error)
                 Row {

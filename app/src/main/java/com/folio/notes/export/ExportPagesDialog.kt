@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.export
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -20,11 +22,8 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -32,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +58,7 @@ import com.folio.notes.ui.FolioButtonGroup
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.folioSelected
 
 @Composable internal fun ExportPagesDialog(
@@ -158,7 +157,7 @@ import com.folio.notes.ui.folioSelected
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { keyboard?.hide() }),
                 isError = rangeError != null,
-                shape = FolioShapes.large,
+                shape = FolioShapes.shape,
                 supportingText = {
                     Text(when {
                         rangeError?.reason == TypedPageRange.Reason.MALFORMED ->
@@ -197,17 +196,14 @@ import com.folio.notes.ui.folioSelected
                 TextButton(
                     onClick = { pick(note.pages.indices.toSet()) },
                     enabled = selected.size < note.pages.size,
-                    shapes = ButtonDefaults.shapes()
                 ) { Text("Select all") }
                 TextButton(
                     onClick = { pick(emptySet()) },
                     enabled = selected.isNotEmpty(),
-                    shapes = ButtonDefaults.shapes()
                 ) { Text("Clear selection") }
                 TextButton(
                     onClick = { pick(invertExportSelection(selected, note.pages.size)) },
                     enabled = note.pages.isNotEmpty(),
-                    shapes = ButtonDefaults.shapes()
                 ) { Text("Invert selection") }
                 Spacer(Modifier.weight(1f))
                 Text(
@@ -246,7 +242,6 @@ import com.folio.notes.ui.folioSelected
                 onClick = { if (indices.isNotEmpty()) onExport(PageExportRequest(note, indices, format, pdfMode)) },
                 enabled = indices.isNotEmpty(),
                 modifier = Modifier.weight(1f),
-                shapes = ButtonDefaults.shapes()
             ) {
                 Icon(FolioIcons.Save, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(FolioSpacing.dp8))
@@ -263,7 +258,6 @@ import com.folio.notes.ui.folioSelected
                 onClick = { if (indices.isNotEmpty()) onShare(PageExportRequest(note, indices, format, pdfMode)) },
                 enabled = indices.isNotEmpty(),
                 modifier = Modifier.weight(1f),
-                shapes = ButtonDefaults.shapes()
             ) {
                 Icon(FolioIcons.Share, null, Modifier.size(18.dp))
                 Spacer(Modifier.width(FolioSpacing.dp8))
@@ -297,7 +291,7 @@ import com.folio.notes.ui.folioSelected
     val page = note.pages[index]
     val hold = rememberLongPressGuard()
     Surface(
-        shape = FolioShapes.large,
+        shape = FolioShapes.shape,
         color = if (checked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(
             if (checked) 2.dp else 1.dp,
@@ -310,20 +304,20 @@ import com.folio.notes.ui.folioSelected
                 customActions = listOf(CustomAccessibilityAction("Select only this page") { onOnly(); true })
             }
     ) {
-        Column(Modifier.padding(FolioSpacing.dp6), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+        Column(Modifier.padding(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Box(Modifier.fillMaxWidth()) {
                 PageThumbnail(note.id, page, thumbnails, Modifier.fillMaxWidth().height(104.dp), previewWidth = 96.dp)
                 if (current) Surface(
                     Modifier.align(Alignment.TopStart).padding(FolioSpacing.dp4),
-                    shape = FolioShapes.small,
+                    shape = FolioShapes.shape,
                     color = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary
                 ) {
-                    Text("Current", Modifier.padding(horizontal = FolioSpacing.dp6, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall)
+                    Text("Current", Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall)
                 }
                 Surface(
                     Modifier.align(Alignment.TopEnd).padding(FolioSpacing.dp4).size(22.dp),
-                    shape = CircleShape,
+                    shape = FolioShapes.shape,
                     color = if (checked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
                     border = if (checked) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outline)
                 ) {

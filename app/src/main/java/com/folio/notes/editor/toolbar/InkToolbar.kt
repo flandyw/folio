@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.editor.toolbar
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -29,6 +30,8 @@ import androidx.compose.ui.zIndex
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.input.longPressAction
 import com.folio.notes.input.rememberLongPressGuard
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.DrawingTools
 import com.folio.notes.model.ShapePickerTools
@@ -110,7 +113,7 @@ private enum class ToolSub { PRESETS }
 /** A plain strip button with its tooltip; tools use [FolioToolToggle] instead. */
 @Composable private fun StripButton(icon: ImageVector, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below), tooltip = { PlainTooltip { Text(label) } }, state = rememberTooltipState()) {
-        IconButton(onClick, enabled = enabled, modifier = Modifier.size(ToolbarButton), shapes = IconButtonDefaults.shapes()) { Icon(icon, label, Modifier.size(20.dp)) }
+        IconButton(onClick, enabled = enabled, modifier = Modifier.size(ToolbarButton)) { Icon(icon, label, Modifier.size(20.dp)) }
     }
 }
 
@@ -352,7 +355,7 @@ private enum class ToolSub { PRESETS }
             // Tapping the width in use, or holding any dot, edits that slot in a popover.
             Box {
                 Box(
-                    Modifier.size(ToolbarButton - 4.dp).clip(CircleShape)
+                    Modifier.size(ToolbarButton - 4.dp).clip(FolioShapes.shape)
                         .background(if (selected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent)
                         .combinedClickable(
                             role = Role.RadioButton,
@@ -483,7 +486,7 @@ private enum class ToolSub { PRESETS }
     var dragFrom by remember(layout.order) { mutableStateOf<Int?>(null) }
     var dragDelta by remember { mutableFloatStateOf(0f) }
     @Composable fun Move(up: Boolean, name: String, enabled: Boolean, onClick: () -> Unit) {
-        IconButton(onClick, enabled = enabled, modifier = Modifier.size(40.dp), shapes = IconButtonDefaults.shapes()) {
+        IconButton(onClick, enabled = enabled, modifier = Modifier.size(40.dp)) {
             Icon(if (up) FolioIcons.Up else FolioIcons.Down, "Move $name ${if (up) "up" else "down"}", Modifier.size(18.dp))
         }
     }
@@ -502,7 +505,7 @@ private enum class ToolSub { PRESETS }
                 val inMenu = slot in layout.hidden
                 val spec = spec(slot)
                 Surface(
-                    shape = FolioShapes.large,
+                    shape = FolioShapes.shape,
                     color = if (dragging) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                     modifier = Modifier.fillMaxWidth().height(rowHeight).zIndex(if (dragging) 1f else 0f)
                         .graphicsLayer { translationY = if (dragging) dragDelta else 0f }
@@ -515,8 +518,8 @@ private enum class ToolSub { PRESETS }
                         }
                         Move(true, spec.label, index > 0) { layoutState.moveSlot(index, index - 1) }
                         Move(false, spec.label, index < layout.order.lastIndex) { layoutState.moveSlot(index, index + 1) }
-                        if (inMenu) TextButton({ layoutState.show(slot) }, shapes = ButtonDefaults.shapes()) { Text("To toolbar") }
-                        else TextButton({ layoutState.hide(slot) }, enabled = layout.visible.size > 1, shapes = ButtonDefaults.shapes()) { Text("To … menu") }
+                        if (inMenu) TextButton({ layoutState.show(slot) }) { Text("To toolbar") }
+                        else TextButton({ layoutState.hide(slot) }, enabled = layout.visible.size > 1) { Text("To … menu") }
                         // A full 40dp grip: the glyph alone was too small to catch with a finger.
                         Box(Modifier.size(40.dp).pointerInput(slot, index, layout.order.size) {
                                 detectDragGesturesAfterLongPress(
@@ -541,7 +544,7 @@ private enum class ToolSub { PRESETS }
             } else presets.forEach { preset ->
                 val pinnedIndex = layout.pinnedPresetIds.indexOf(preset.id)
                 val pinned = pinnedIndex >= 0
-                Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                     Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(12.dp).background(Color(preset.color), CircleShape))
                         Column(Modifier.weight(1f).padding(horizontal = FolioSpacing.dp8)) {
@@ -552,13 +555,13 @@ private enum class ToolSub { PRESETS }
                             Move(true, preset.name, pinnedIndex > 0) { layoutState.movePinned(pinnedIndex, pinnedIndex - 1) }
                             Move(false, preset.name, pinnedIndex < layout.pinnedPresetIds.lastIndex) { layoutState.movePinned(pinnedIndex, pinnedIndex + 1) }
                         }
-                        TextButton({ layoutState.togglePin(preset.id) }, shapes = ButtonDefaults.shapes()) { Text(if (pinned) "Unpin" else "Pin") }
+                        TextButton({ layoutState.togglePin(preset.id) }) { Text(if (pinned) "Unpin" else "Pin") }
                     }
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End)) {
-                TextButton({ layoutState.reset() }, shapes = ButtonDefaults.shapes()) { Text("Reset toolbar") }
-                Button(onDismiss, shapes = ButtonDefaults.shapes()) { Text("Done") }
+                TextButton({ layoutState.reset() }) { Text("Reset toolbar") }
+                Button(onDismiss) { Text("Done") }
             }
         }
     }

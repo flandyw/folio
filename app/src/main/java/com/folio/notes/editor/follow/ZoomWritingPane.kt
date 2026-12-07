@@ -19,6 +19,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.folio.notes.input.guardUiTouches
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 
 /** A dock around the real page editor. Controls do not overlay the writing surface. */
 @Composable
@@ -44,7 +46,7 @@ internal fun ZoomWritingPane(
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).guardUiTouches(),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = if (hand == WritingHand.RIGHT) Arrangement.Start else Arrangement.End) {
-                Text("Zoom pane", Modifier.padding(horizontal = 12.dp), style = MaterialTheme.typography.titleSmall)
+                Text("Zoom pane", Modifier.padding(horizontal = FolioSpacing.dp12), style = MaterialTheme.typography.titleSmall)
                 PaneButton(FolioIcons.Undo, "Back view", status.canGoBack, onBack)
                 PaneButton(FolioIcons.Forward, "Reveal ahead on this line", true, onAhead)
                 PaneButton(FolioIcons.Return, "Next line", true, onNext)
@@ -53,7 +55,7 @@ internal fun ZoomWritingPane(
                 PaneButton(FolioIcons.Tune, "Writing follow options", true, onOptions)
                 PaneButton(FolioIcons.Close, "Close zoom pane", true, onClose)
             }
-            Text(status.message, Modifier.padding(horizontal = 16.dp, vertical = 2.dp),
+            Text(status.message, Modifier.padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp2),
                 style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Box(Modifier.fillMaxWidth().weight(1f)) { content() }
         }

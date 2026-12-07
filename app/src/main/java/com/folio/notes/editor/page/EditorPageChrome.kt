@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.folio.notes.editor.dialogs.editorPaperLabel
 import com.folio.notes.editor.follow.WritingFollowControl
 import com.folio.notes.editor.toolbar.FolioPopover
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.NotePage
 import com.folio.notes.model.displayTitle
@@ -62,7 +63,7 @@ import com.folio.notes.ui.SwipeAction
         TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Above),
             tooltip = { PlainTooltip { Text("Browse pages") } }, state = rememberTooltipState()) {
             // Clipped like its neighbours, so the press ripple is a pill instead of a hard rectangle.
-            Box(Modifier.height(40.dp).widthIn(min = 44.dp).clip(FolioShapes.extraLarge)
+            Box(Modifier.height(40.dp).widthIn(min = 44.dp).clip(FolioShapes.shape)
                 .clickable(onClickLabel = "Browse notebook pages", onClick = onBrowse).padding(horizontal = FolioSpacing.dp4),
                 contentAlignment = Alignment.Center) {
                 Text("$count / $count", style = counter, color = Color.Transparent)
@@ -140,22 +141,22 @@ import com.folio.notes.ui.SwipeAction
     noteId: String, thumbnails: PageThumbnailCache
 ) {
     var menu by remember { mutableStateOf(false) }
-    FolioSwipeRow(modifier.fillMaxWidth(), shape = FolioShapes.extraLarge,
+    FolioSwipeRow(modifier.fillMaxWidth(), shape = FolioShapes.shape,
         startToEnd = SwipeAction(if (page.bookmarked) FolioIcons.BookmarkFilled else FolioIcons.Bookmark, if (page.bookmarked) "Remove bookmark" else "Bookmark page", perform = onBookmark),
         endToStart = if (canDelete) SwipeAction(FolioIcons.Delete, "Delete page", destructive = true, perform = onDelete) else null) {
-    Surface(onClick = onOpen, shape = FolioShapes.extraLarge, modifier = Modifier.fillMaxSize(),
+    Surface(onClick = onOpen, shape = FolioShapes.shape, modifier = Modifier.fillMaxSize(),
         color = if (current) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         shadowElevation = if (dragging) 6.dp else 1.dp, tonalElevation = if (current) 1.dp else 0.dp,
         border = BorderStroke(
             if (current) 1.5.dp else 1.dp,
             if (current) MaterialTheme.colorScheme.primary.copy(alpha = 0.5f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         )) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp10, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            PageThumbnail(noteId, page, thumbnails, Modifier.width(64.dp).aspectRatio(page.width / page.height).clip(FolioShapes.small))
+        Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+            PageThumbnail(noteId, page, thumbnails, Modifier.width(64.dp).aspectRatio(page.width / page.height).clip(FolioShapes.shape))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Text(page.displayTitle(index), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (current) Surface(shape = FolioShapes.small, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+                    if (current) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
                         Text("Open", Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall)
                     }
                 }
@@ -172,16 +173,16 @@ import com.folio.notes.ui.SwipeAction
                     content,
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton(onRedoFlag, modifier = Modifier.size(40.dp), shapes = IconButtonDefaults.shapes()) {
+            IconButton(onRedoFlag, modifier = Modifier.size(40.dp)) {
                 Icon(if (page.redoFlag) FolioIcons.RotateRight else FolioIcons.FlagOutline,
                     if (page.redoFlag) "Remove practice flag" else "Flag page for practice",
                     tint = if (page.redoFlag) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            IconButton(onBookmark, modifier = Modifier.size(40.dp), shapes = IconButtonDefaults.shapes()) { Icon(if (page.bookmarked) FolioIcons.BookmarkFilled else FolioIcons.Bookmark,
+            IconButton(onBookmark, modifier = Modifier.size(40.dp)) { Icon(if (page.bookmarked) FolioIcons.BookmarkFilled else FolioIcons.Bookmark,
                 if (page.bookmarked) "Remove bookmark" else "Bookmark page",
                 tint = if (page.bookmarked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
             Box {
-                IconButton({ menu = true }, modifier = Modifier.size(40.dp), shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Page ${index + 1} options") }
+                IconButton({ menu = true }, modifier = Modifier.size(40.dp)) { Icon(FolioIcons.MoreVertical, "Page ${index + 1} options") }
                 PageRowMenu(page, menu, { menu = false },
                     canMoveUp = canMoveUp, canMoveDown = canMoveDown, canDelete = canDelete,
                     onName = onName, onBookmark = onBookmark,
@@ -204,7 +205,7 @@ import com.folio.notes.ui.SwipeAction
     LaunchedEffect(noteId, page.id, page.revision, page.loaded, widthPx) {
         preview = thumbnails.thumbnail(noteId, page, widthPx)
     }
-    Surface(modifier, shape = FolioShapes.small, color = Color.White, shadowElevation = 1.dp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
+    Surface(modifier, shape = FolioShapes.shape, color = Color.White, shadowElevation = 1.dp, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             val bitmap = preview
             if (bitmap != null) Image(bitmap.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Fit)

@@ -9,7 +9,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -31,6 +30,7 @@ import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.FolioSwipeRow
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.SwipeAction
 import com.folio.notes.ui.folioSelected
 import kotlinx.coroutines.Dispatchers
@@ -42,11 +42,11 @@ import kotlinx.coroutines.withContext
         Box {
             ScoreFace(score, model, Modifier.fillMaxWidth().clickable(onClickLabel = "Open ${score.title}", onClick = open))
             // Only scores that have been read carry a track, so a fresh library stays unmarked.
-            if (score.readingProgress() > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().clip(FolioShapes.medium)) {
+            if (score.readingProgress() > 0f) Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().clip(FolioShapes.shape)) {
                 LinearProgressIndicator(progress = { score.readingProgress() }, modifier = Modifier.fillMaxWidth().height(4.dp))
             }
             // A soft scrim keeps the star legible over busy engraving on the white cover.
-            IconButton(star, modifier = Modifier.align(Alignment.TopEnd).padding(FolioSpacing.dp2), shapes = IconButtonDefaults.shapes(),
+            IconButton(star, modifier = Modifier.align(Alignment.TopEnd).padding(FolioSpacing.dp2),
                 colors = IconButtonDefaults.iconButtonColors(containerColor = Color.White.copy(alpha = .68f))) {
                 Icon(if (score.starred) FolioIcons.StarFilled else FolioIcons.Star, if (score.starred) "Remove from favourites" else "Add to favourites",
                     Modifier.size(21.dp).folioSelected(score.starred),
@@ -65,10 +65,10 @@ import kotlinx.coroutines.withContext
 }
 
 @Composable internal fun ScoreRow(score: MusicScore, model: MusicViewModel, modifier: Modifier, open: () -> Unit, star: () -> Unit, delete: () -> Unit, menu: @Composable () -> Unit) {
-    FolioSwipeRow(modifier, shape = FolioShapes.large,
+    FolioSwipeRow(modifier, shape = FolioShapes.shape,
         startToEnd = SwipeAction(if (score.starred) FolioIcons.StarFilled else FolioIcons.Star, if (score.starred) "Remove from favourites" else "Add to favourites", perform = star),
         endToStart = SwipeAction(FolioIcons.Delete, "Delete score", destructive = true, perform = delete)) {
-    Surface(onClick = open, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+    Surface(onClick = open, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
         Box {
             Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -77,7 +77,7 @@ import kotlinx.coroutines.withContext
                     Text(score.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(scoreMeta(score), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
-                IconButton(star, shapes = IconButtonDefaults.shapes()) {
+                IconButton(star) {
                     Icon(if (score.starred) FolioIcons.StarFilled else FolioIcons.Star, if (score.starred) "Remove from favourites" else "Add to favourites",
                         Modifier.folioSelected(score.starred))
                 }
@@ -93,10 +93,10 @@ import kotlinx.coroutines.withContext
 /** A set list entry: its place in the running order, with the order controls beside it. */
 @Composable internal fun SetScoreRow(position: Int, score: MusicScore, model: MusicViewModel, modifier: Modifier,
     onOpen: () -> Unit, onUp: (() -> Unit)?, onDown: (() -> Unit)?, menu: @Composable () -> Unit) {
-    Surface(onClick = onOpen, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier) {
+    Surface(onClick = onOpen, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier) {
         Row(Modifier.padding(start = FolioSpacing.dp12, end = FolioSpacing.dp4, top = FolioSpacing.dp8, bottom = FolioSpacing.dp8),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(30.dp)) {
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.size(30.dp)) {
                 Box(contentAlignment = Alignment.Center) { Text("$position", style = MaterialTheme.typography.labelLarge) }
             }
             ScoreFace(score, model, Modifier.width(38.dp).height(50.dp), small = true)
@@ -104,8 +104,8 @@ import kotlinx.coroutines.withContext
                 Text(score.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(scoreMeta(score), style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            IconButton({ onUp?.invoke() }, enabled = onUp != null, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Up, "Play ${score.title} earlier") }
-            IconButton({ onDown?.invoke() }, enabled = onDown != null, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Down, "Play ${score.title} later") }
+            IconButton({ onUp?.invoke() }, enabled = onUp != null) { Icon(FolioIcons.Up, "Play ${score.title} earlier") }
+            IconButton({ onDown?.invoke() }, enabled = onDown != null) { Icon(FolioIcons.Down, "Play ${score.title} later") }
             menu()
         }
     }
@@ -115,7 +115,7 @@ import kotlinx.coroutines.withContext
     onExport: () -> Unit, onDelete: () -> Unit, onDuplicate: () -> Unit, onMove: () -> Unit, onRemoveFromSet: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     Box {
-        IconButton({ menu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Options for ${score.title}") }
+        IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "Options for ${score.title}") }
         FolioMenuPopover(menu, { menu = false }, modifier = Modifier.guardUiTouches(), title = "Score actions") {
             FolioMenuItem({ Text("Details & rehearsal notes") }, { menu = false; onDetails() }, leadingIcon = { Icon(FolioIcons.EditNote, null) })
             FolioMenuItem({ Text("Add to set list") }, { menu = false; onSets() }, leadingIcon = { Icon(FolioIcons.ListAdd, null) })
@@ -151,7 +151,7 @@ internal fun scoreMeta(score: MusicScore): String {
         value = withContext(Dispatchers.IO) { runCatching { model.pageCache.cover(model.store.pdf(score.id), width) }.getOrNull() }
     }
     val image = remember(cover) { cover?.asImageBitmap() }
-    val shape = if (small) FolioShapes.small else FolioShapes.medium
+    val shape = if (small) FolioShapes.shape else FolioShapes.shape
     Box(modifier.then(if (small) Modifier else Modifier.aspectRatio(.71f)).clip(shape).background(Color.White)
         .border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape), contentAlignment = Alignment.Center) {
         if (image != null) Image(image, "First page of ${score.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
@@ -179,13 +179,13 @@ internal fun scoreMeta(score: MusicScore): String {
 /** Two sheets of manuscript, the front one stamped with a note: the empty shelf's cover. */
 @Composable internal fun ScoreStack(modifier: Modifier) {
     Box(modifier) {
-        Box(Modifier.fillMaxSize(.86f).align(Alignment.TopStart).rotate(-6f).clip(FolioShapes.medium)
+        Box(Modifier.fillMaxSize(.86f).align(Alignment.TopStart).rotate(-6f).clip(FolioShapes.shape)
             .background(MaterialTheme.colorScheme.secondaryContainer))
-        Box(Modifier.fillMaxSize(.86f).align(Alignment.BottomEnd).rotate(3f).clip(FolioShapes.medium).background(Color.White)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.medium)) {
+        Box(Modifier.fillMaxSize(.86f).align(Alignment.BottomEnd).rotate(3f).clip(FolioShapes.shape).background(Color.White)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.shape)) {
             ManuscriptPage(Modifier.fillMaxSize())
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.BottomEnd).padding(FolioSpacing.dp8)) {
-                Icon(FolioIcons.Music, null, Modifier.padding(FolioSpacing.dp6).size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primary, modifier = Modifier.align(Alignment.BottomEnd).padding(FolioSpacing.dp8)) {
+                Icon(FolioIcons.Music, null, Modifier.padding(FolioSpacing.dp8).size(20.dp), tint = MaterialTheme.colorScheme.onPrimary)
             }
         }
     }

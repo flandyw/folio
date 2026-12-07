@@ -18,6 +18,8 @@ import com.folio.notes.app.FolioViewModel
 import com.folio.notes.settings.rememberPref
 import com.folio.notes.settings.rememberPrefs
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -61,7 +63,7 @@ import java.io.File
     }
     DisposableEffect(Unit) { onDispose { bitmap?.recycle() } }
     FolioPanel("Export preview · page ${request.indices.first() + 1}", { open = false }) {
-        Column(Modifier.fillMaxWidth().weight(1f, false).padding(16.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f, false).padding(FolioSpacing.dp16)) {
             Text("${request.format} · ${if (request.format == PageExportFormat.PDF) request.pdfMode else "$scale×"} · sample file ${bytes / 1024} KB", style = MaterialTheme.typography.labelMedium)
             if (error != null) Text(error!!, color = MaterialTheme.colorScheme.error)
             else bitmap?.let { Image(it.asImageBitmap(), "Exported sample with paper, PDF background and annotations", Modifier.fillMaxWidth().heightIn(max = 560.dp)) } ?: Text("Rendering the exported sample…")

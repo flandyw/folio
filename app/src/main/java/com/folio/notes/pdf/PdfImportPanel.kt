@@ -2,6 +2,8 @@
 package com.folio.notes.pdf
 
 import androidx.compose.foundation.selection.toggleable
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FolioButtonShapes
 import com.folio.notes.ui.FolioIcons
 import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
@@ -43,6 +45,11 @@ import com.folio.notes.model.Folder
 import com.folio.notes.storage.LibraryFolders
 import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
+import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 /** One review surface; edits belong to the view model while the remaining files are inspected. */
 @Composable
@@ -83,14 +90,14 @@ internal fun PdfImportDialog(
         (it.exam.year == null || it.exam.year in 1900..2099) &&
         (it.exam.marksTotal == null || it.exam.marksTotal in 1..300) }
     Dialog(onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, dismissOnClickOutside = false)) {
-        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(12.dp), contentAlignment = Alignment.Center) {
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(FolioSpacing.dp12), contentAlignment = Alignment.Center) {
             val wide = maxWidth >= 700.dp
             Surface(Modifier.widthIn(max = 880.dp).fillMaxWidth().height(maxHeight.coerceAtMost(760.dp)).guardUiTouches(),
-                shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column {
-                    Row(Modifier.fillMaxWidth().padding(start = 24.dp, end = 12.dp, top = 16.dp, bottom = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Surface(Modifier.size(48.dp), shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp24, end = FolioSpacing.dp12, top = FolioSpacing.dp16, bottom = FolioSpacing.dp8),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+                        Surface(Modifier.size(48.dp), shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer) {
                             Box(contentAlignment = Alignment.Center) { Icon(FolioIcons.Download, null, tint = MaterialTheme.colorScheme.onPrimaryContainer) }
                         }
                         Column(Modifier.weight(1f)) {
@@ -98,13 +105,13 @@ internal fun PdfImportDialog(
                             Text(if (files.size == 1) "Review your document" else "${files.size} documents · review and import together",
                                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        IconButton(onDismiss, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Cancel import") }
+                        IconButton(onDismiss) { Icon(FolioIcons.Close, "Cancel import") }
                     }
-                    ImportDestination(folder, state.folders, { destination = it }, Modifier.padding(horizontal = 24.dp, vertical = 8.dp))
+                    ImportDestination(folder, state.folders, { destination = it }, Modifier.padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp8))
                     if (model.aiImportCheckAvailable) {
                         var aiCheck by remember { mutableStateOf(model.aiImportCheck) }
-                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(aiCheck, role = Role.Switch) { aiCheck = it; model.setAiImportCheck(it) }.padding(horizontal = 24.dp),
-                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(aiCheck, role = Role.Switch) { aiCheck = it; model.setAiImportCheck(it) }.padding(horizontal = FolioSpacing.dp24),
+                            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                             Column(Modifier.weight(1f)) {
                                 Text("Double-check with ${model.chatGpt.name}", style = MaterialTheme.typography.titleSmall)
                                 Text("Sends the cover text of uncertain files. You'll get a notification if Folio is closed.",
@@ -112,28 +119,28 @@ internal fun PdfImportDialog(
                             }
                             Switch(aiCheck, null)
                         }
-                        if (aiCheck) com.folio.notes.chatgpt.ClassifierModelControls(model.chatGpt, Modifier.padding(horizontal = 24.dp, vertical = 4.dp))
+                        if (aiCheck) com.folio.notes.chatgpt.ClassifierModelControls(model.chatGpt, Modifier.padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp4))
                     }
-                    if (checkingDuplicates) Text("Checking for existing copies…", Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodySmall)
-                    if (duplicateCheckError) Text("Some PDFs couldn't be checked for duplicates. You can still review and import them.", Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.bodySmall)
+                    if (checkingDuplicates) Text("Checking for existing copies…", Modifier.padding(horizontal = FolioSpacing.dp24), style = MaterialTheme.typography.bodySmall)
+                    if (duplicateCheckError) Text("Some PDFs couldn't be checked for duplicates. You can still review and import them.", Modifier.padding(horizontal = FolioSpacing.dp24), style = MaterialTheme.typography.bodySmall)
                     if (files.size > 1) TextButton({
                         files.filter { it.detected && !it.plainPdf }.forEach { file ->
                             onUpdate(file.withExam(file.exam.copy(subject = selected.exam.subject, subjectText = selected.exam.subjectText, year = selected.exam.year, company = selected.exam.company, tags = selected.exam.tags)))
                         }
                     }, enabled = selected.detected && !selected.plainPdf) { Text("Apply this subject, year, company, and exam tags to all") }
                     duplicates[selected.uri.toString()]?.let { existingId ->
-                        Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24), verticalAlignment = Alignment.CenterVertically) {
                             Text("This PDF already exists in ${state.notes.firstOrNull { it.id == existingId }?.title ?: "your library"}.", Modifier.weight(1f))
                             TextButton({ onDismiss(); model.open(existingId) }) { Text("Open existing") }
                             if (files.size > 1) TextButton({ onRemove(selected.uri) }) { Text("Skip") }
                             TextButton({ acknowledged = acknowledged + selected.uri.toString() }) { Text(if (selected.uri.toString() in acknowledged) "Another copy allowed" else "Import another copy") }
                         }
                     }
-                    HorizontalDivider(Modifier.padding(horizontal = 24.dp))
+                    HorizontalDivider(Modifier.padding(horizontal = FolioSpacing.dp24))
                     if (wide && files.size > 1) {
                         Row(Modifier.weight(1f).fillMaxWidth()) {
-                            LazyColumn(Modifier.width(264.dp).fillMaxHeight(), contentPadding = PaddingValues(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            LazyColumn(Modifier.width(264.dp).fillMaxHeight(), contentPadding = PaddingValues(FolioSpacing.dp12),
+                                verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 items(files, key = { it.uri.toString() }) { file ->
                                     ImportFileTile(file, file.uri == selected.uri, { selectedUri = file.uri.toString() })
                                 }
@@ -143,8 +150,8 @@ internal fun PdfImportDialog(
                         }
                     } else {
                         Column(Modifier.weight(1f)) {
-                            if (files.size > 1) LazyRow(contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            if (files.size > 1) LazyRow(contentPadding = PaddingValues(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12),
+                                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 items(files, key = { it.uri.toString() }) { file ->
                                     ImportFileTile(file, file.uri == selected.uri, { selectedUri = file.uri.toString() }, Modifier.width(220.dp))
                                 }
@@ -153,8 +160,8 @@ internal fun PdfImportDialog(
                         }
                     }
                     HorizontalDivider()
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12),
+                        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }) {
                             Text(when {
                                 remaining > 0 -> "Reading ${files.size - remaining + 1} of ${files.size}…"
@@ -167,10 +174,10 @@ internal fun PdfImportDialog(
                                 else "Original files stay where they are", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
-                        Button({ onImport(folder, files) }, enabled = valid && !checkingDuplicates && duplicates.keys.all { it in acknowledged }, shapes = ButtonDefaults.shapes(),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 16.dp)) {
+                        Button({ onImport(folder, files) }, enabled = valid && !checkingDuplicates && duplicates.keys.all { it in acknowledged },
+                            contentPadding = PaddingValues(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp16)) {
                             Icon(FolioIcons.Download, null, Modifier.size(20.dp))
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(FolioSpacing.dp8))
                             Text(if (files.size == 1) "Import" else "Import ${files.size}")
                         }
                     }
@@ -184,9 +191,9 @@ internal fun PdfImportDialog(
 private fun ImportDestination(folder: String?, folders: List<Folder>, onSelect: (String?) -> Unit, modifier: Modifier) {
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
-        Surface({ expanded = true }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            Row(Modifier.fillMaxWidth().padding(12.dp), verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Surface({ expanded = true }, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Icon(FolioIcons.Folder, null, tint = MaterialTheme.colorScheme.primary)
                 Column(Modifier.weight(1f)) {
                     Text("Save to", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -208,7 +215,7 @@ private fun ImportDestination(folder: String?, folders: List<Folder>, onSelect: 
 @Composable
 private fun ImportFileTile(item: PendingPdfImport, selected: Boolean, onSelect: () -> Unit, modifier: Modifier = Modifier) {
     Surface(modifier = modifier.selectable(selected, role = Role.RadioButton, onClick = onSelect),
-        shape = MaterialTheme.shapes.large,
+        shape = FolioShapes.shape,
         color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
         ListItem(headlineContent = { Text(if (item.detected) item.title else "Reading PDF…", maxLines = 2, overflow = TextOverflow.Ellipsis) },
             supportingContent = { Text(when {
@@ -231,7 +238,7 @@ private fun ImportFileTile(item: PendingPdfImport, selected: Boolean, onSelect: 
 private fun ImportDetails(item: PendingPdfImport, onUpdate: (PendingPdfImport) -> Unit, onRemove: () -> Unit, modifier: Modifier) {
     var editDetails by rememberSaveable(item.uri.toString()) { mutableStateOf(false) }
     var showEvidence by rememberSaveable(item.uri.toString()) { mutableStateOf(false) }
-    LazyColumn(modifier.fillMaxHeight(), contentPadding = PaddingValues(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(modifier.fillMaxHeight(), contentPadding = PaddingValues(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
         item {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) {
@@ -240,12 +247,12 @@ private fun ImportDetails(item: PendingPdfImport, onUpdate: (PendingPdfImport) -
                     item.pageCount?.let { Text("$it page${if (it == 1) "" else "s"}", style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }
-                IconButton(onRemove, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MinusCircle, "Remove this PDF from import") }
+                IconButton(onRemove) { Icon(FolioIcons.MinusCircle, "Remove this PDF from import") }
             }
         }
         if (!item.detected) {
             item {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                     ContainedLoadingIndicator(Modifier.size(56.dp))
                     Column {
                         Text("Finding the details", style = MaterialTheme.typography.titleMedium)
@@ -256,11 +263,11 @@ private fun ImportDetails(item: PendingPdfImport, onUpdate: (PendingPdfImport) -
             }
         } else if (item.inspectionError != null) {
             item {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.errorContainer) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.errorContainer) {
+                    Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         Text("Couldn't read this PDF", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.onErrorContainer)
                         Text(item.inspectionError, color = MaterialTheme.colorScheme.onErrorContainer)
-                        TextButton(onRemove, shapes = ButtonDefaults.shapes()) { Text("Remove from import") }
+                        TextButton(onRemove) { Text("Remove from import") }
                     }
                 }
             }
@@ -269,24 +276,24 @@ private fun ImportDetails(item: PendingPdfImport, onUpdate: (PendingPdfImport) -
                 OutlinedTextField(item.title, { onUpdate(item.copy(title = it.take(120), useSmartTitle = false)) },
                     Modifier.fillMaxWidth(), label = { Text("Notebook name") }, singleLine = true,
                     isError = item.title.isBlank(), keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    shape = MaterialTheme.shapes.large)
-                if (!item.useSmartTitle) TextButton({ onUpdate(item.copy(useSmartTitle = true).withExam(item.exam)) }, shapes = ButtonDefaults.shapes()) {
-                    Icon(FolioIcons.Sparkle, null, Modifier.size(16.dp)); Spacer(Modifier.width(6.dp)); Text("Use suggested name")
+                    shape = FolioShapes.shape)
+                if (!item.useSmartTitle) TextButton({ onUpdate(item.copy(useSmartTitle = true).withExam(item.exam)) }) {
+                    Icon(FolioIcons.Sparkle, null, Modifier.size(16.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Use suggested name")
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                     listOf(false to "Exam details", true to "Plain PDF").forEachIndexed { index, (plain, label) ->
                         ToggleButton(item.plainPdf == plain, { onUpdate(item.asPlainPdf(plain)) }, Modifier.weight(1f).semantics { role = Role.RadioButton },
-                            shapes = if (index == 0) ButtonGroupDefaults.connectedLeadingButtonShapes() else ButtonGroupDefaults.connectedTrailingButtonShapes(),
-                            contentPadding = PaddingValues(horizontal = 12.dp)) { Text(label) }
+                            shapes = FolioButtonShapes.toggle,
+                            contentPadding = PaddingValues(horizontal = FolioSpacing.dp12)) { Text(label) }
                     }
                 }
             }
             if (!item.plainPdf) item {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             Icon(FolioIcons.Sparkle, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
                             Text(when {
                                 item.detection.reviewFields.isNotEmpty() -> "Check the suggestions"
@@ -302,7 +309,7 @@ private fun ImportDetails(item: PendingPdfImport, onUpdate: (PendingPdfImport) -
                             style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val muted = MaterialTheme.colorScheme.onSurfaceVariant
                         when (item.aiCheck) {
-                            AiCheck.RUNNING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            AiCheck.RUNNING -> Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 LoadingIndicator(Modifier.size(24.dp))
                                 Text("AI is double-checking these details. You can import now; they'll update when it's done.", style = MaterialTheme.typography.bodySmall, color = muted)
                             }
@@ -311,25 +318,25 @@ private fun ImportDetails(item: PendingPdfImport, onUpdate: (PendingPdfImport) -
                             AiCheck.SUGGESTED -> item.aiTags?.let { tags ->
                                 Column {
                                     Text("AI suggests: ${tags.summaryLine().ifBlank { "no details" }}", style = MaterialTheme.typography.bodySmall, color = muted)
-                                    TextButton({ onUpdate(item.withExam(tags).copy(aiCheck = AiCheck.APPLIED)) }, shapes = ButtonDefaults.shapes()) { Text("Use these details") }
+                                    TextButton({ onUpdate(item.withExam(tags).copy(aiCheck = AiCheck.APPLIED)) }) { Text("Use these details") }
                                 }
                             }
                             AiCheck.FAILED -> Text("The AI check couldn't be completed for this document.", style = MaterialTheme.typography.bodySmall, color = muted)
                             null -> {}
                         }
-                        TextButton({ editDetails = !editDetails }, shapes = ButtonDefaults.shapes()) {
+                        TextButton({ editDetails = !editDetails }) {
                             Icon(if (editDetails) FolioIcons.ChevronUp else FolioIcons.Pen, null, Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp)); Text(if (editDetails) "Hide details" else "Edit details")
+                            Spacer(Modifier.width(FolioSpacing.dp8)); Text(if (editDetails) "Hide details" else "Edit details")
                         }
                         AnimatedVisibility(editDetails) {
                             ImportExamFields(item, onUpdate)
                         }
                         if (item.detection.evidence.isNotEmpty()) {
-                            TextButton({ showEvidence = !showEvidence }, shapes = ButtonDefaults.shapes()) {
+                            TextButton({ showEvidence = !showEvidence }) {
                                 Text(if (showEvidence) "Hide detection sources" else "Why these suggestions?")
                             }
                             AnimatedVisibility(showEvidence) {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                     item.detection.evidence.filter { it.strength >= ExamClassifier.PREFILL_THRESHOLD }
                                         .distinctBy { Triple(it.field, it.value, it.source) }.take(12).forEach {
                                             Text(it.reason, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -353,34 +360,34 @@ private fun ImportExamFields(item: PendingPdfImport, onUpdate: (PendingPdfImport
     val companyFocus = remember { androidx.compose.ui.focus.FocusRequester() }
     val importKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
     fun update(transform: (ExamTags) -> ExamTags) { onUpdate(item.withExam(transform(tags))) }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         OutlinedTextField(ImportSubjectDraft.shown(subjectInput, tags), { value ->
             subjectInput = value.take(ImportSubjectDraft.MAX_LENGTH)
             update { ImportSubjectDraft.tags(subjectInput, it) }
-        }, Modifier.fillMaxWidth(), label = { Text("Subject") }, singleLine = true, shape = MaterialTheme.shapes.large,
+        }, Modifier.fillMaxWidth(), label = { Text("Subject") }, singleLine = true, shape = FolioShapes.shape,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
             keyboardActions = KeyboardActions(onNext = { yearFocus.requestFocus() }))
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             OutlinedTextField(tags.year?.toString().orEmpty(), { value -> update { it.copy(year = value.filter(Char::isDigit).take(4).toIntOrNull()) } },
-                Modifier.weight(1f).focusRequester(yearFocus), label = { Text("Year") }, singleLine = true, shape = MaterialTheme.shapes.large,
+                Modifier.weight(1f).focusRequester(yearFocus), label = { Text("Year") }, singleLine = true, shape = FolioShapes.shape,
                 isError = tags.year != null && tags.year !in 1900..2099,
                 supportingText = if (tags.year != null && tags.year !in 1900..2099) {{ Text("Use a four-digit year") }} else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { marksFocus.requestFocus() }))
             OutlinedTextField(tags.marksTotal?.toString().orEmpty(), { value -> update { it.copy(marksTotal = value.filter(Char::isDigit).take(3).toIntOrNull()) } },
-                Modifier.weight(1f).focusRequester(marksFocus), label = { Text("Total marks") }, singleLine = true, shape = MaterialTheme.shapes.large,
+                Modifier.weight(1f).focusRequester(marksFocus), label = { Text("Total marks") }, singleLine = true, shape = FolioShapes.shape,
                 isError = tags.marksTotal != null && tags.marksTotal !in 1..300,
                 supportingText = if (tags.marksTotal != null && tags.marksTotal !in 1..300) {{ Text("Use 1–300 marks") }} else null,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Next),
                 keyboardActions = KeyboardActions(onNext = { companyFocus.requestFocus() }))
         }
         OutlinedTextField(tags.company, { value -> update { it.copy(company = value.take(40)) } }, Modifier.fillMaxWidth().focusRequester(companyFocus),
-            label = { Text("Company / source") }, placeholder = { Text("e.g. VCAA, NEAP") }, singleLine = true, shape = MaterialTheme.shapes.large,
+            label = { Text("Company / source") }, placeholder = { Text("e.g. VCAA, NEAP") }, singleLine = true, shape = FolioShapes.shape,
             keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
             keyboardActions = KeyboardActions(onDone = { importKeyboard?.hide() }))
         var expanded by remember { mutableStateOf(false) }
         Box {
-            OutlinedButton({ expanded = true }, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+            OutlinedButton({ expanded = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(tags.type?.label ?: "Assessment type · optional", Modifier.weight(1f))
                 Icon(FolioIcons.ChevronDown, null)
             }

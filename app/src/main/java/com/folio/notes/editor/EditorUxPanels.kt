@@ -29,7 +29,10 @@ import com.folio.notes.settings.write
 import com.folio.notes.storage.InkCodec
 import com.folio.notes.storage.PageJournal
 import com.folio.notes.storage.content
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -43,12 +46,12 @@ import org.json.JSONObject
     val quickShare by rememberPref(prefs, AppPrefs.SHARE_LONG_PRESS) { AppPrefs.shareShortcut(it.getString(AppPrefs.SHARE_LONG_PRESS, null)) }
     Column {
         if (state.saveFailed) Surface(color = MaterialTheme.colorScheme.errorContainer) {
-            Row(Modifier.fillMaxWidth().padding(8.dp).semantics { liveRegion = LiveRegionMode.Assertive }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp8).semantics { liveRegion = LiveRegionMode.Assertive }, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
                 Text(state.saveFailureReason ?: "Changes haven't saved. Keep Folio open and retry.", Modifier.weight(1f))
                 TextButton(model::retrySave, enabled = !state.retryingSave) { Text(if (state.retryingSave) "Retrying…" else "Retry save") }
             }
         }
-        if (hints) Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+        if (hints) Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp12), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
             Text(if (quickShare == ShareShortcut.OFF) "Tip: Ctrl+K finds any action." else "Tip: Ctrl+K finds any action. Hold Share to ${quickShare.label.replaceFirstChar(Char::lowercase)}.", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             TextButton(onGuide) { Text("Guide") }
             TextButton({ prefs.write { putBoolean(AppPrefs.UX_EDITOR_HINT_DISMISSED, true) } }) { Text("Dismiss") }
@@ -65,7 +68,7 @@ import org.json.JSONObject
     val openBackup = LocalOpenBackupSettings.current
     val progress by LibraryAutoBackup.progress.collectAsState()
     FolioPanel("Saving and backups", onDismiss) {
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text("On this device", style = MaterialTheme.typography.titleSmall)
             Text(if (state.saveFailed) state.saveFailureReason ?: "Save failed. Your latest changes remain open." else if (state.saving) "Saving latest changes…" else "All current edits are saved on this device.")
             if (state.saveFailed) Button(model::retrySave, enabled = !state.retryingSave) { Text("Retry save") }
@@ -86,11 +89,11 @@ import org.json.JSONObject
     val state by model.state.collectAsState()
     val entries = model.undoDescriptions()
     FolioPanel("Undo history", onDismiss) {
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text("Most recent action is first. Page ink history applies to this page; document and page-organisation edits follow their recorded order.")
             if (entries.isEmpty()) Text("Nothing to undo on this page.", color = MaterialTheme.colorScheme.onSurfaceVariant)
             entries.forEachIndexed { index, label -> Text("${index + 1}. $label") }
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Button(model::undo, enabled = state.canUndo && !state.documentHistoryBusy) { Text("Undo next") }
                 TextButton(model::redo, enabled = state.canRedo && !state.documentHistoryBusy) { Text("Redo") }
             }
@@ -103,7 +106,7 @@ import org.json.JSONObject
     val snapshots = remember { selection.mapNotNull { (id, picked) -> note.pages.firstOrNull { it.id == id }?.let { id to (it to picked) } }.toMap() }
     var busy by remember { mutableStateOf(false) }
     FolioPanel("Align and distribute", onDismiss, canDismiss = { !busy }) {
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text("Each selected stroke, text box, or picture counts as one item. Spanning selections align within each page and commit in a single undo step.")
             if (snapshots.values.none { it.second.size >= 2 }) Text("Select two or more items on a page to align them; select three to distribute them.")
             listOf("Left", "Centre horizontally", "Right", "Top", "Centre vertically", "Bottom", "Distribute horizontally", "Distribute vertically").forEach { action ->
@@ -133,7 +136,7 @@ import org.json.JSONObject
     suspend fun refresh() { entries = withContext(Dispatchers.IO) { root.listFiles()?.filter { it.extension == "json" }?.sortedBy { it.name }.orEmpty() } }
     LaunchedEffect(Unit) { refresh() }
     FolioPanel("Reusable snippets", onDismiss, canDismiss = { !busy }) {
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Name this selection") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences), singleLine = true)
             Button({ busy = true; scope.launch {
                 try {

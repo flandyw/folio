@@ -57,7 +57,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.folio.notes.input.guardUiTouches
+import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.folioSpring
 import com.folio.notes.workspace.LocalEditorBarHeight
 import com.folio.notes.workspace.LocalSplitView
@@ -98,7 +100,7 @@ private val TabStripHeight = 40.dp
 private val TabHeight = 34.dp
 // Fixed like Chrome's, so switching tabs never resizes one and shoves its neighbours about.
 private val TabWidth = 184.dp
-private val TabCorner = 10.dp
+private val TabCorner = FolioShapes.radius
 /** The split glyph and its gap before the title, leading the pair's first tab. */
 private val SplitLead = 26.dp
 
@@ -534,7 +536,7 @@ private enum class TabClose { NONE, TAB, SPLIT }
                     TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
                         tooltip = { PlainTooltip { Text(if (split) "Close split view (both stay open)" else "Close") } }, state = rememberTooltipState()) {
                         IconButton({ if (split) onCloseSplit() else onClose(tab.id) }, enabled = enabled,
-                            modifier = Modifier.fillMaxSize(), shapes = IconButtonDefaults.shapes()) {
+                            modifier = Modifier.fillMaxSize()) {
                             Icon(FolioIcons.Close, label, Modifier.size(15.dp),
                                 tint = if (split) accent else LocalContentColor.current)
                         }
@@ -548,6 +550,6 @@ private enum class TabClose { NONE, TAB, SPLIT }
 @Composable private fun TabAction(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, onClick: () -> Unit) {
     TooltipBox(positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
         tooltip = { PlainTooltip { Text(label) } }, state = rememberTooltipState()) {
-        IconButton(onClick, modifier = Modifier.width(36.dp).height(TabHeight), shapes = IconButtonDefaults.shapes()) { Icon(icon, label, Modifier.size(18.dp)) }
+        IconButton(onClick, modifier = Modifier.width(36.dp).height(TabHeight)) { Icon(icon, label, Modifier.size(18.dp)) }
     }
 }

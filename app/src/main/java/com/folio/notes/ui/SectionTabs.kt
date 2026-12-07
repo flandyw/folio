@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -42,8 +41,8 @@ fun FolioSectionTabs(tabs: List<Pair<String, ImageVector>>, selected: String, on
             val active = label == selected
             val container by animateColorAsState(if (active) scheme.secondaryContainer else scheme.surfaceContainerLow, label = "sectionTab")
             Surface(
-                Modifier.clip(CircleShape).selectable(active, onClick = { onSelect(label) }, role = Role.Tab),
-                shape = CircleShape, color = container,
+                Modifier.clip(FolioShapes.shape).selectable(active, onClick = { onSelect(label) }, role = Role.Tab),
+                shape = FolioShapes.shape, color = container,
                 contentColor = if (active) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
             ) {
                 Row(

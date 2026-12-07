@@ -1,46 +1,29 @@
 package com.folio.notes.ui
 
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconToggleButtonShapes
+import androidx.compose.material3.ToggleButtonShapes
 import androidx.compose.ui.unit.dp
 
 /**
- * The one corner-radius scale for the app.
+ * The one corner radius for the app.
  *
- * Every rounded surface picks a tier from here instead of a bare `N.dp` literal, so chips,
- * cards, grouped rows, sheets and the editor chrome stay visually related as the UI grows.
- * The ladder follows the Material 3 shape scale; the sizes between `large` and `panel` exist
- * because Folio groups content into card-in-card layouts that stock M3 tokens don't cover.
+ * Every rounded surface (cards, rows, sheets, dialogs, inputs, chips, icon tiles, the editor
+ * chrome) uses [shape]; there are no tiers. A surface shorter than twice the radius rounds
+ * fully, which is how bars and small chips get their ends. `CircleShape` is only for things
+ * that are circles: dots, swatches, avatars and handles.
  *
- * `small -> medium -> large -> extraLarge -> panel`
- *
- * Use the `Radius` values only when a shape needs per-corner radii; otherwise use the
- * ready-made [RoundedCornerShape]s so the common case stays a single word.
+ * Use [radius] only when a shape needs per-corner radii or a canvas draws the corner itself.
  */
 object FolioShapes {
-    /** 8dp: thumbnails, badges and other small chips. */
-    val smallRadius = 8.dp
+    val radius = 16.dp
+    val shape = RoundedCornerShape(radius)
+}
 
-    /** 12dp: inputs and compact surfaces nested inside a card. */
-    val mediumRadius = 12.dp
-
-    /** 16dp: the default card, list row and dialog body radius. */
-    val largeRadius = 16.dp
-
-    /** 24dp: prominent cards, grouped settings blocks and hero surfaces. */
-    val extraLargeRadius = 24.dp
-
-    /** 28dp: top-level panels, bottom sheets and the editor chrome. */
-    val panelRadius = 28.dp
-
-    val small = RoundedCornerShape(smallRadius)
-    val medium = RoundedCornerShape(mediumRadius)
-    val large = RoundedCornerShape(largeRadius)
-    val extraLarge = RoundedCornerShape(extraLargeRadius)
-    val panel = RoundedCornerShape(panelRadius)
-
-    /** 2dp hairline ends (dividers and rules). */
-    val hairline = RoundedCornerShape(2.dp)
-
-    /** 3dp rounded progress and scroll bars. */
-    val bar = RoundedCornerShape(3.dp)
+/** Expressive toggle shape sets held to the one radius: pressed and checked states keep the same corner. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+internal object FolioButtonShapes {
+    val iconToggle = IconToggleButtonShapes(FolioShapes.shape, FolioShapes.shape, FolioShapes.shape)
+    val toggle = ToggleButtonShapes(FolioShapes.shape, FolioShapes.shape, FolioShapes.shape)
 }

@@ -21,6 +21,7 @@ import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
 
 /** Chips while there are few subjects (one tap on a tablet), a menu once they'd sprawl. */
 @Composable
@@ -28,9 +29,9 @@ internal fun FocalSubjectPicker(subjects: List<FocalSubject>, selected: String?,
     if (subjects.size > 8) {
         var open by remember { mutableStateOf(false) }
         Box {
-            OutlinedButton({ open = true }, modifier = Modifier.fillMaxWidth(), shape = FolioShapes.large) {
+            OutlinedButton({ open = true }, modifier = Modifier.fillMaxWidth(), shape = FolioShapes.shape) {
                 Icon(FolioIcons.School, null, Modifier.size(18.dp))
-                Spacer(Modifier.width(FolioSpacing.dp10))
+                Spacer(Modifier.width(FolioSpacing.dp12))
                 Text(subjects.firstOrNull { it.id == selected }?.name ?: emptyLabel, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Icon(FolioIcons.ChevronDown, null)
             }

@@ -56,7 +56,7 @@ fun RichText(
         KaTeXDocument(document, source, modifier, style)
         return
     }
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         blocks.forEach { block ->
             when (block) {
                 is RichBlock.Para -> InlineParagraph(block.inlines, style, maxLines, overflow)
@@ -86,10 +86,10 @@ fun RichText(
                     }
                 }
                 is RichBlock.Quote -> Surface(
-                    shape = FolioShapes.medium,
+                    shape = FolioShapes.shape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
-                    Row(Modifier.padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                    Row(Modifier.padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         HorizontalDivider(
                             Modifier.width(3.dp),
                             thickness = 3.dp,
@@ -102,7 +102,7 @@ fun RichText(
                     }
                 }
                 is RichBlock.Code -> Surface(
-                    shape = FolioShapes.medium,
+                    shape = FolioShapes.shape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Text(

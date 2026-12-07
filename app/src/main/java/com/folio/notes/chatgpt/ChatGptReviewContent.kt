@@ -35,6 +35,9 @@ import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 @Composable internal fun ChatGptPageCard(
     note: Notebook?, page: NotePage?, pageIndex: Int, image: ChatGptPageImage?, error: String?, wide: Boolean,
@@ -42,7 +45,7 @@ import com.folio.notes.ui.FolioSpacing
 ) {
     var expanded by rememberSaveable(note?.id, page?.id) { mutableStateOf(false) }
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier, shape = FolioShapes.extraLarge, color = scheme.surfaceContainerLow) {
+    Surface(modifier, shape = FolioShapes.shape, color = scheme.surfaceContainerLow) {
         if (note == null) Column(Modifier.padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Icon(FolioIcons.Book, null, Modifier.size(32.dp), tint = scheme.primary)
             Text("Your page, with a second pair of eyes", style = MaterialTheme.typography.titleMedium)
@@ -50,7 +53,7 @@ import com.folio.notes.ui.FolioSpacing
                 style = MaterialTheme.typography.bodyMedium, color = scheme.onSurfaceVariant)
         } else {
             val picture: @Composable (Modifier) -> Unit = { pictureModifier ->
-                Surface(pictureModifier, shape = FolioShapes.medium, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
+                Surface(pictureModifier, shape = FolioShapes.shape, color = scheme.surface, border = BorderStroke(1.dp, scheme.outlineVariant)) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         if (image != null) Image(image.bitmap.asImageBitmap(), "Preview of ${note.title}, page ${pageIndex + 1}, as shared for review",
                             Modifier.fillMaxSize().padding(FolioSpacing.dp8), contentScale = ContentScale.Fit)
@@ -107,7 +110,7 @@ import com.folio.notes.ui.FolioSpacing
         }
         val own = intent == ChatGptReviewIntent.CUSTOM
         OutlinedTextField(if (own) custom else details, { if (own) onCustom(it.take(4000)) else onDetails(it.take(3000)) },
-            modifier = Modifier.fillMaxWidth(), enabled = enabled, minLines = 2, maxLines = 8, shape = FolioShapes.large,
+            modifier = Modifier.fillMaxWidth(), enabled = enabled, minLines = 2, maxLines = 8, shape = FolioShapes.shape,
             label = { Text(if (own) "Your feedback request" else "Anything to focus on? (optional)") },
             placeholder = { Text(if (own) "Describe what you'd like checked…" else "Add the question, criteria or a specific step…") },
             supportingText = { Text(if (own) "Ask for specific feedback on the selected pages." else when (intent) {
@@ -134,7 +137,7 @@ import com.folio.notes.ui.FolioSpacing
     val provider = state.accounts.firstOrNull { it.client == state.active }?.provider ?: AiProvider.CHATGPT
     val selected = state.models.firstOrNull { it.slug == state.model }
     Box {
-        OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), enabled = !state.busy, shape = FolioShapes.large) {
+        OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), enabled = !state.busy, shape = FolioShapes.shape) {
             Icon(FolioIcons.Sparkle, null, Modifier.size(18.dp))
             Column(Modifier.weight(1f).padding(horizontal = FolioSpacing.dp12), horizontalAlignment = Alignment.Start) {
                 Text("Model", style = MaterialTheme.typography.labelSmall)
@@ -155,7 +158,7 @@ import com.folio.notes.ui.FolioSpacing
     onCustom: ((String) -> Unit)? = null, onPick: (ChatGptModel) -> Unit) {
     var query by remember { mutableStateOf("") }
     if (models.size > 12 || onCustom != null) OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().padding(FolioSpacing.dp4), singleLine = true,
-        shape = FolioShapes.large, placeholder = { Text(if (onCustom != null) "Search ${models.size} models or type a model ID" else "Search ${models.size} models") })
+        shape = FolioShapes.shape, placeholder = { Text(if (onCustom != null) "Search ${models.size} models or type a model ID" else "Search ${models.size} models") })
     val words = query.lowercase().split(' ').filter(String::isNotEmpty)
     val matches = models.filter { model -> words.all { it in model.name.lowercase() || it in model.slug.lowercase() } }
     val short = if (words.isEmpty() && models.any { it.suggested }) matches.filter { it.suggested } else matches.take(if (words.isEmpty() && models.size > 60) 15 else 60)
@@ -177,7 +180,7 @@ import com.folio.notes.ui.FolioSpacing
     var menu by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
         if (!model?.efforts.isNullOrEmpty()) Box {
-            OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), enabled = !state.busy, shape = FolioShapes.large) {
+            OutlinedButton({ menu = true }, Modifier.fillMaxWidth(), enabled = !state.busy, shape = FolioShapes.shape) {
                 Icon(FolioIcons.Tune, null, Modifier.size(18.dp))
                 Column(Modifier.weight(1f).padding(horizontal = FolioSpacing.dp12), horizontalAlignment = Alignment.Start) {
                     Text("Reasoning level", style = MaterialTheme.typography.labelSmall)
@@ -212,7 +215,7 @@ import com.folio.notes.ui.FolioSpacing
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (!samePage) ChatGptNotice(FolioIcons.Info, "The reviewed page has changed or is no longer open. Review the current page before adding notes.")
         }
-        if (!feedback.applied) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!feedback.applied) Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             TextButton({ feedback.drafts.indices.forEach { manager.updateDraft(feedback.request, it, included = true) } }, enabled = enabled) { Text("Select all") }
             TextButton({ feedback.drafts.indices.forEach { manager.updateDraft(feedback.request, it, included = false) } }, enabled = enabled) { Text("Deselect all") }
         }
@@ -221,7 +224,7 @@ import com.folio.notes.ui.FolioSpacing
             var editing by rememberSaveable(feedback.request, index) { mutableStateOf(false) }
             val paper = if (draft.included) Color(StickyNotes.COLOR) else MaterialTheme.colorScheme.surfaceContainerLow
             val ink = if (draft.included) Color(0xFF302918) else MaterialTheme.colorScheme.onSurface
-            Surface(shape = FolioShapes.large, color = paper, contentColor = ink,
+            Surface(shape = FolioShapes.shape, color = paper, contentColor = ink,
                 border = BorderStroke(1.dp, if (draft.included) Color(StickyNotes.EDGE) else MaterialTheme.colorScheme.outlineVariant)) {
                 Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -235,7 +238,7 @@ import com.folio.notes.ui.FolioSpacing
                         }
                     }
                     if (editing && !feedback.applied) OutlinedTextField(draft.text, { manager.updateDraft(feedback.request, index, text = it) },
-                        enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8, shape = FolioShapes.medium,
+                        enabled = enabled, modifier = Modifier.fillMaxWidth(), minLines = 3, maxLines = 8, shape = FolioShapes.shape,
                         isError = draft.included && draft.text.isBlank(),
                         supportingText = { Text(if (draft.included && draft.text.isBlank()) "Add text or deselect this note." else "${draft.text.length}/800", color = ink) },
                         colors = OutlinedTextFieldDefaults.colors(focusedTextColor = ink, unfocusedTextColor = ink, disabledTextColor = ink.copy(alpha = .5f),
@@ -255,7 +258,7 @@ import com.folio.notes.ui.FolioSpacing
 
 @Composable internal fun ChatGptNotice(icon: ImageVector, text: String, error: Boolean = false) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = FolioShapes.large, color = if (error) scheme.errorContainer else scheme.surfaceContainerLow,
+    Surface(shape = FolioShapes.shape, color = if (error) scheme.errorContainer else scheme.surfaceContainerLow,
         contentColor = if (error) scheme.onErrorContainer else scheme.onSurfaceVariant) {
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Icon(icon, null, Modifier.size(20.dp))
@@ -266,7 +269,7 @@ import com.folio.notes.ui.FolioSpacing
 
 @Composable internal fun ChatGptErrorCard(state: ChatGptState, onDismiss: () -> Unit, onRetry: () -> Unit, canRetry: Boolean) {
     var details by remember(state.error) { mutableStateOf(false) }
-    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.errorContainer, contentColor = MaterialTheme.colorScheme.onErrorContainer) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Icon(FolioIcons.Alert, null, Modifier.size(22.dp))

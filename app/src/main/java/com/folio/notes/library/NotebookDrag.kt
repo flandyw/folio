@@ -206,7 +206,7 @@ internal class NotebookDragScrollZone {
 
 internal fun Modifier.notebookDropTarget(
     drag: NotebookDragState?, destination: NotebookDropDestination,
-    shape: Shape = FolioShapes.large, onHoverOpen: (() -> Unit)? = null,
+    shape: Shape = FolioShapes.shape, onHoverOpen: (() -> Unit)? = null,
 ): Modifier = if (drag == null) this else composed {
     val zone = remember(drag) { NotebookDropZone() }
     val navigate by rememberUpdatedState(onHoverOpen)
@@ -283,7 +283,7 @@ private class NotebookDragShadow(view: View, private val title: String, private 
     override fun onDrawShadow(canvas: Canvas) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG)
         paint.color = background
-        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), 20 * density, 20 * density, paint)
+        canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), FolioShapes.radius.value * density, FolioShapes.radius.value * density, paint)
         paint.color = foreground; paint.textSize = 15 * density; paint.typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
         val label = android.text.TextUtils.ellipsize(title, android.text.TextPaint(paint), width - 32 * density, android.text.TextUtils.TruncateAt.END).toString()
         canvas.drawText(label, 16 * density, height / 2f - (paint.ascent() + paint.descent()) / 2, paint)
@@ -292,7 +292,7 @@ private class NotebookDragShadow(view: View, private val title: String, private 
 
 @Composable internal fun NotebookDragFeedback(drag: NotebookDragState, modifier: Modifier = Modifier) {
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        if (drag.active) Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.primaryContainer,
+        if (drag.active) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
             Text(drag.hover?.destination?.let { if (drag.accepts(it)) "Release to drop · ${it.label}" else "Choose another destination · ${it.label}" }
                 ?: "Drag to a folder, tag, or Favourites · Hold to open folders",

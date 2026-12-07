@@ -44,6 +44,8 @@ import com.folio.notes.storage.NotebookTextSearch
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -117,7 +119,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
         val keyboard = LocalSoftwareKeyboardController.current
         val clipboard = LocalClipboard.current
         val scope = rememberCoroutineScope()
-        Column(Modifier.fillMaxWidth().weight(1f, false).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f, false).padding(horizontal = FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             OutlinedTextField(noteQuery, { noteQuery = it }, Modifier.fillMaxWidth().focusRequester(searchFocus), label = { Text("PDF, typed notes and indexed handwriting") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
@@ -131,7 +133,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
             if (searchError != null) Text(searchError!!, color = MaterialTheme.colorScheme.error)
             if (pages?.any { !it.loaded } == true) Text("Some pages are unavailable; results are incomplete.", color = MaterialTheme.colorScheme.error)
             Text(when { pages == null || searching -> "Searching…"; noteQuery.isBlank() -> "Enter a word or phrase. Results identify their source."; current == null -> "Searching…"; hits.isEmpty() -> "No matches."; else -> countOf(hits.size, "matching page source") }, style = MaterialTheme.typography.bodySmall)
-            LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
+            LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), contentPadding = PaddingValues(bottom = FolioSpacing.dp16)) {
                 items(hits) { (source, hit) ->
                     Surface(onClick = {
                         overlays.searchMatches.value = hits.map { it.second.pageIndex }.distinct()
@@ -139,8 +141,8 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
                         overlays.searchCaption.value = noteQuery
                         overlays.searchFromPdf.value = false
                         jumpTo(hit.pageIndex); noteSearchOpen = false
-                    }, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                        Column(Modifier.fillMaxWidth().padding(12.dp)) {
+                    }, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12)) {
                             Text("${note.pages[hit.pageIndex].displayTitle(hit.pageIndex)} · $source · ${countOf(hit.matchCount, "match", "matches")}", style = MaterialTheme.typography.titleSmall)
                             Text(hit.snippet, style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = {

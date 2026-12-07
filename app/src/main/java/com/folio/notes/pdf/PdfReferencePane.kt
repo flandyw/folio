@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.pdf
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
@@ -38,6 +39,9 @@ import com.folio.notes.app.PdfSearchState
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -89,12 +93,12 @@ import kotlinx.coroutines.withContext
                 label = { Text("Find in this PDF") },
                 placeholder = { Text("e.g. quadratic formula") },
                 singleLine = true,
-                shape = FolioShapes.large,
+                shape = FolioShapes.shape,
                 leadingIcon = { Icon(FolioIcons.Search, null) },
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { submit() }),
                 trailingIcon = {
-                    if (query.isNotEmpty()) IconButton({ query = ""; onQuery("") }, shapes = IconButtonDefaults.shapes()) {
+                    if (query.isNotEmpty()) IconButton({ query = ""; onQuery("") }) {
                         Icon(FolioIcons.Close, "Clear search")
                     }
                 }
@@ -105,14 +109,14 @@ import kotlinx.coroutines.withContext
             }
             if (onFindNotes != null) TextButton(onFindNotes) { Text("Search typed notes instead") }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                Button(::submit, enabled = canSubmit, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) {
+                Button(::submit, enabled = canSubmit, modifier = Modifier.weight(1f)) {
                     Icon(FolioIcons.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Search")
                 }
                 if (pages.size > 1 && !searching && currentQuery) {
-                    OutlinedButton({ PdfReference.nextHit(currentIndex, pages, forward = false)?.let(::jump) }, shapes = ButtonDefaults.shapes()) {
+                    OutlinedButton({ PdfReference.nextHit(currentIndex, pages, forward = false)?.let(::jump) }) {
                         Icon(FolioIcons.Back, "Previous match", Modifier.size(18.dp))
                     }
-                    OutlinedButton({ PdfReference.nextHit(currentIndex, pages, forward = true)?.let(::jump) }, shapes = ButtonDefaults.shapes()) {
+                    OutlinedButton({ PdfReference.nextHit(currentIndex, pages, forward = true)?.let(::jump) }) {
                         Icon(FolioIcons.Forward, "Next match", Modifier.size(18.dp))
                     }
                 }
@@ -128,7 +132,7 @@ import kotlinx.coroutines.withContext
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 search.searched && search.query.isNotBlank() && results.isEmpty() -> Column(
                     Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp12),
-                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                    horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Icon(FolioIcons.SearchOff, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("No matches for “${search.query.trim().take(80)}”.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (search.results.isEmpty()) Text("Try another word or phrase. Search only finds text stored in the PDF, not words in images.",
@@ -141,10 +145,10 @@ import kotlinx.coroutines.withContext
                     )
                     LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         items(results, key = { it.pageIndex }) { hit ->
-                            Surface(onClick = { jump(hit.pageIndex) }, shape = FolioShapes.large,
+                            Surface(onClick = { jump(hit.pageIndex) }, shape = FolioShapes.shape,
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
-                                Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp10),
+                                Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12),
                                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                                     Column(Modifier.weight(1f)) {
                                         Text("Page ${hit.pageIndex + 1} · ${hit.matchCount}×", style = MaterialTheme.typography.titleSmall)
@@ -181,12 +185,12 @@ import kotlinx.coroutines.withContext
         if (!outline.isNullOrEmpty()) OutlinedTextField(
             value = query, onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24).padding(bottom = FolioSpacing.dp12),
-            label = { Text("Search headings") }, singleLine = true, shape = FolioShapes.large,
+            label = { Text("Search headings") }, singleLine = true, shape = FolioShapes.shape,
             keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
             keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { keyboard?.hide() }),
             leadingIcon = { Icon(FolioIcons.Search, null) },
             trailingIcon = {
-                if (query.isNotEmpty()) IconButton({ query = "" }, shapes = IconButtonDefaults.shapes()) {
+                if (query.isNotEmpty()) IconButton({ query = "" }) {
                     Icon(FolioIcons.Close, "Clear search")
                 }
             }
@@ -199,7 +203,7 @@ import kotlinx.coroutines.withContext
             }
         } else if (outline.isEmpty()) {
             Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24).padding(bottom = FolioSpacing.dp24),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Icon(FolioIcons.Bullets, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("This PDF has no bookmarks.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -209,11 +213,11 @@ import kotlinx.coroutines.withContext
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).padding(bottom = FolioSpacing.dp24),
-                contentPadding = PaddingValues(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                contentPadding = PaddingValues(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 items(visible, key = { it }) { index ->
                     val entry = outline[index]
                     val canToggle = term.isEmpty() && PdfOutline.isBranch(outline, index)
-                    Surface(shape = FolioShapes.large,
+                    Surface(shape = FolioShapes.shape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -221,7 +225,7 @@ import kotlinx.coroutines.withContext
                                 Modifier.weight(1f)
                                     .clickable(role = Role.Button, onClickLabel = "Open ${entry.title}") { onOpen(entry.pageIndex) }
                                     .padding(start = FolioSpacing.dp16 + FolioSpacing.dp16 * entry.depth.coerceIn(0, 3),
-                                        end = FolioSpacing.dp16, top = FolioSpacing.dp10, bottom = FolioSpacing.dp10),
+                                        end = FolioSpacing.dp16, top = FolioSpacing.dp12, bottom = FolioSpacing.dp12),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)
                             ) {
@@ -249,7 +253,6 @@ import kotlinx.coroutines.withContext
                                 val isCollapsed = index in collapsed
                                 IconButton(
                                     onClick = { collapsed = if (isCollapsed) collapsed - index else collapsed + index },
-                                    shapes = IconButtonDefaults.shapes()
                                 ) {
                                     Icon(
                                         if (isCollapsed) FolioIcons.ChevronRight else FolioIcons.ChevronDown,

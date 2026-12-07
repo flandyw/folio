@@ -18,6 +18,9 @@ import com.folio.notes.mistakes.MistakeScheduler
 import com.folio.notes.mistakes.countLabel
 import com.folio.notes.mistakes.localDateLabel
 import com.folio.notes.mistakes.timestamp
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlin.math.roundToInt
 
 @Composable
@@ -39,10 +42,10 @@ internal fun MistakeReviewControls(preferences: MistakeReviewPreferences, mistak
     val changes = remember(mistakes, days, target) { MistakeScheduler.reduceReviews(mistakes, days.roundToInt(), target.roundToInt(), now) }
     AlertDialog(onDismissRequest = { if (!busy) onDismiss() }, title = { Text("Practice routine & pacing") },
         text = {
-            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Text("Your practice routine", style = MaterialTheme.typography.titleMedium)
                 Text("A shared routine shown inside Folio and Focal. Choose a time around your classes; card due dates keep their own spacing.")
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEachIndexed { i, label ->
                         FilterChip(selected = i + 1 in routineDays, onClick = { routineDays = if (i + 1 in routineDays) routineDays - (i + 1) else routineDays + (i + 1) }, enabled = !busy, label = { Text(label) })
                     }

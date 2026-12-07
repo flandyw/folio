@@ -26,6 +26,8 @@ import com.folio.notes.model.Tool
 import com.folio.notes.editor.toolbar.ToolOptions
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.model.page
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 
 /**
  * The peek view drawn over the editor: [anchor]'s page, read-only, with a caption. Drawn on top of
@@ -62,7 +64,7 @@ import com.folio.notes.model.page
                 onSelectAllView = {}))
         Surface(
             Modifier.align(Alignment.TopCenter).padding(top = FolioSpacing.dp12).guardUiTouches(),
-            shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
             shadowElevation = 4.dp, tonalElevation = 1.dp,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f))
         ) {
@@ -85,8 +87,8 @@ import com.folio.notes.model.page
                     }, Modifier.size(40.dp)) {
                         Icon(FolioIcons.Pin, "Pin what the peek shows now", Modifier.size(20.dp))
                     }
-                    TextButton({ onGoTo(pageIndex, target, view?.currentPeekAnchor() ?: anchor) }, shapes = ButtonDefaults.shapes()) { Text("Go to") }
-                    TextButton(onClose, shapes = ButtonDefaults.shapes()) { Text("Close") }
+                    TextButton({ onGoTo(pageIndex, target, view?.currentPeekAnchor() ?: anchor) }) { Text("Go to") }
+                    TextButton(onClose) { Text("Close") }
                 }
             }
         }

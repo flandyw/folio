@@ -26,6 +26,8 @@ import com.folio.notes.model.Notebook
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 
 /** Exclusions are by identity, so renaming or moving an imported textbook keeps the choice. */
 @Composable internal fun BackupExclusionsPanel(
@@ -46,7 +48,7 @@ import com.folio.notes.ui.FolioSpacing
                 item(key = "header") {
                     Column(Modifier.padding(bottom = if (visible.isEmpty()) 0.dp else FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         Text("Choose notebooks to skip in automatic and portable library backups. Changes save immediately; individual notebook exports still include everything.", style = MaterialTheme.typography.bodyMedium)
-                        if (impact.nothingProtected) Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.errorContainer,
+                        if (impact.nothingProtected) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.errorContainer,
                             contentColor = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }) {
                             Row(Modifier.padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                                 Icon(FolioIcons.Warning, contentDescription = null)
@@ -106,7 +108,7 @@ import com.folio.notes.ui.FolioSpacing
                     }
                 }
             }
-            TextButton(onDismiss, modifier = Modifier.align(Alignment.End), shapes = ButtonDefaults.shapes()) { Text("Done") }
+            TextButton(onDismiss, modifier = Modifier.align(Alignment.End)) { Text("Done") }
         }
     }
 }

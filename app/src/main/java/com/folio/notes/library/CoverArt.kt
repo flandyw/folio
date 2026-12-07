@@ -70,7 +70,7 @@ private class CoverTones(val base: Color) {
     val style = CoverStyle.styleOf(cover)
     val tones = remember(base) { CoverTones(base) }
     val kicker = if (document) "DOCUMENT" else "NOTEBOOK"
-    BoxWithConstraints(modifier.clip(RoundedCornerShape(FolioShapes.smallRadius)).background(base)) {
+    BoxWithConstraints(modifier.clip(FolioShapes.shape).background(base)) {
         Canvas(Modifier.fillMaxSize()) { drawCoverArt(style, tones) }
         // A small cover gets the compact type whatever the caller asked, so nothing wraps or clips.
         if (showText) CoverText(style, title, kicker, tones, compact || maxWidth < 150.dp || maxHeight < 190.dp, maxWidth, maxHeight)
@@ -176,7 +176,7 @@ private fun DrawScope.ruledArt(t: CoverTones) {
 
 @Composable private fun CoverTitle(title: String, kicker: String, color: Color, compact: Boolean, modifier: Modifier = Modifier, plate: Boolean = false) {
     val size = (if (compact) 18 else 23) - if (plate) 2 else 0
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         Text(kicker, style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, color = color.copy(alpha = .7f))
         Text(title, fontFamily = FontFamily.Serif, fontSize = size.sp, lineHeight = (size + 5).sp, maxLines = if (compact && !plate) 2 else 3, overflow = TextOverflow.Ellipsis, color = color)
     }
@@ -193,18 +193,18 @@ private fun DrawScope.ruledArt(t: CoverTones) {
             Modifier.fillMaxSize().padding(start = w * .19f, top = h * .07f, end = w * .16f, bottom = h * .07f),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            CoverTitle(title, kicker, t.ink, compact, Modifier.fillMaxWidth().background(t.lift, RoundedCornerShape(2.dp)).padding(if (compact) 8.dp else 12.dp), plate = true)
-            if (!compact) Monogram(t.ink, Modifier.padding(start = 4.dp))
+            CoverTitle(title, kicker, t.ink, compact, Modifier.fillMaxWidth().background(t.lift, FolioShapes.shape).padding(if (compact) FolioSpacing.dp8 else FolioSpacing.dp12), plate = true)
+            if (!compact) Monogram(t.ink, Modifier.padding(start = FolioSpacing.dp4))
         }
         CoverStyle.HORIZON, CoverStyle.ARCH, CoverStyle.DOTTED ->
             CoverTitle(title, kicker, t.ink, compact, Modifier.fillMaxWidth().padding(start = pad, top = pad, end = pad))
         CoverStyle.BLUEPRINT -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomStart) {
-            CoverTitle(title, kicker, t.ink, compact, Modifier.fillMaxWidth().padding(start = w * .09f, end = w * .09f, bottom = w * .09f).background(t.base, RoundedCornerShape(2.dp)).padding(if (compact) FolioSpacing.dp10 else FolioSpacing.dp12))
+            CoverTitle(title, kicker, t.ink, compact, Modifier.fillMaxWidth().padding(start = w * .09f, end = w * .09f, bottom = w * .09f).background(t.base, FolioShapes.shape).padding(if (compact) FolioSpacing.dp12 else FolioSpacing.dp12))
         }
         CoverStyle.BAND -> Column(Modifier.fillMaxSize().padding(vertical = h * .16f), verticalArrangement = Arrangement.SpaceBetween) {
             Text(kicker, Modifier.padding(horizontal = pad), style = MaterialTheme.typography.labelSmall, fontSize = 9.sp, letterSpacing = 1.5.sp, maxLines = 1, softWrap = false, overflow = TextOverflow.Clip, color = t.quiet)
             Text(
-                title, Modifier.fillMaxWidth().background(t.ink).padding(horizontal = pad, vertical = 12.dp),
+                title, Modifier.fillMaxWidth().background(t.ink).padding(horizontal = pad, vertical = FolioSpacing.dp12),
                 fontFamily = FontFamily.Serif, fontSize = (if (compact) 18 else 23).sp, lineHeight = (if (compact) 22 else 28).sp,
                 maxLines = if (compact) 2 else 3, overflow = TextOverflow.Ellipsis, color = t.base,
             )

@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.draggable
@@ -35,6 +34,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import com.folio.notes.input.FolioTouch
+import com.folio.notes.ui.FolioShapes
 
 /**
  * The draggable split between two panes, shared by the workspace editor/companion split and
@@ -102,7 +102,7 @@ fun SplitDivider(
             val grip = minOf(if (thickness < FolioTouch.target) 3.dp else 4.dp, thickness - 2.dp).coerceAtLeast(2.dp)
             Box(
                 Modifier.then(if (vertical) Modifier.width(grip).height(gripLength) else Modifier.height(grip).width(gripLength))
-                    .background(gripColor, CircleShape)
+                    .background(gripColor, FolioShapes.shape)
             ) { menu() }
         }
     }

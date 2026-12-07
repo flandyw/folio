@@ -40,6 +40,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.folio.notes.editor.toolbar.InkColorDot
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.NotePage
 import com.folio.notes.model.TextAlignMode
@@ -180,7 +182,7 @@ private class PageTextField(context: Context) : EditText(context) {
         Box(Modifier.offset { IntOffset((frame.left - 3.dp.toPx()).roundToInt(), (frame.top - 3.dp.toPx()).roundToInt()) }
             .wrapContentSize(Alignment.TopStart, unbounded = true)
             .size(frame.width.toDp() + 6.dp, frame.height.toDp() + 6.dp)
-            .border(1.dp, MaterialTheme.colorScheme.primary, FolioShapes.small))
+            .border(1.dp, MaterialTheme.colorScheme.primary, FolioShapes.shape))
         key(box.id) {
             AndroidView(
                 factory = { context -> PageTextField(context).apply {
@@ -239,7 +241,7 @@ private class PageTextField(context: Context) : EditText(context) {
     onDone: () -> Unit, onDelete: () -> Unit, onDuplicate: () -> Unit
 ) {
     var expanded by remember(box.id) { mutableStateOf(false) }
-    Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainer,
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), modifier = Modifier.fillMaxWidth()) {
         Column {
             Row(Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp4),

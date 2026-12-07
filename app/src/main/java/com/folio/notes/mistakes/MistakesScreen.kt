@@ -2,6 +2,8 @@
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.model.countOf
 import androidx.activity.compose.BackHandler
@@ -16,7 +18,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -57,6 +58,9 @@ import com.folio.notes.ui.FolioDestinationInset
 import com.folio.notes.ui.FolioScreenHeading
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -554,10 +558,10 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
         }
     }
     @Composable fun SyncBanner() {
-        Surface(onClick = onAccount, shape = FolioShapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Surface(onClick = onAccount, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
             Row(
                 Modifier.fillMaxWidth().padding(start = FolioSpacing.dp12, top = FolioSpacing.dp8, bottom = FolioSpacing.dp8, end = FolioSpacing.dp4),
-                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10),
+                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val trouble = isSyncTrouble(state.status)
@@ -571,7 +575,7 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
                     Modifier.weight(1f), style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
-                TextButton(onClick = { dismissedPending = state.cache.pending.size; model.dismissStatus() }, shapes = ButtonDefaults.shapes()) {
+                TextButton(onClick = { dismissedPending = state.cache.pending.size; model.dismissStatus() }) {
                     Text("Dismiss")
                 }
             }
@@ -599,7 +603,7 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
                 FolioScreenHeading(
                     if (selected != null) "Question details" else "Mistakes",
                     leading = if (detail != null) ({
-                        IconButton({ detail = null }, shapes = IconButtonDefaults.shapes()) {
+                        IconButton({ detail = null }) {
                             Icon(FolioIcons.Back, "Back to mistakes")
                         }
                     }) else null,
@@ -700,7 +704,7 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
                             )
                         } else if (state.userId == null) {
                             fullWidthItem {
-                                OutlinedButton(onAccount, shapes = ButtonDefaults.shapes()) { Text("Connect Focal") }
+                                OutlinedButton(onAccount) { Text("Connect Focal") }
                             }
                             fullWidthItem { OfflineNoteCard() }
                         } else {
@@ -709,8 +713,8 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
                                 val searchKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
                                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), placeholder = { Text("Search your mistakes") },
                                     leadingIcon = { Icon(FolioIcons.Search, null) },
-                                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = ""; searchKeyboard?.hide() }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } },
-                                    singleLine = true, shape = FolioShapes.large,
+                                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = ""; searchKeyboard?.hide() }) { Icon(FolioIcons.Close, "Clear search") } },
+                                    singleLine = true, shape = FolioShapes.shape,
                                     keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Search),
                                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onSearch = { searchKeyboard?.hide() }))
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -722,7 +726,7 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
                                     Text(countLabel(visible.size, "question") + " · " + librarySort.label.lowercase(),
                                         Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                     Box {
-                                        TextButton({ showFilters = true }, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Tune, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp6)); Text(if (scopeCount == 0) "Filters" else "Filters ($scopeCount)") }
+                                        TextButton({ showFilters = true }) { Icon(FolioIcons.Tune, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text(if (scopeCount == 0) "Filters" else "Filters ($scopeCount)") }
                                         if (showFilters) FolioActionPopover("Focus your library", { showFilters = false }) {
                                             MistakeFilterOptions("Sort by", MistakeLibrarySort.entries.map { it.label }, librarySort.label, allowAll = false) { label ->
                                                 sort = MistakeLibrarySort.entries.firstOrNull { it.label == label }?.name ?: MistakeLibrarySort.DUE.name
@@ -732,16 +736,16 @@ fun MistakesScreen(model: MistakesViewModel, folio: FolioViewModel, folioState: 
                                             MistakeFilterOptions("Category", mistakes.map { it.category }.filter { it.isNotBlank() }.distinct().sorted(), category) { category = it }
                                             MistakeFilterOptions("Topic", topics, topic) { topic = it }
                                             MistakeFilterOptions("Difficulty", difficulties, difficulty) { difficulty = it }
-                                            Button({ showFilters = false }, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) { Text("Show ${countLabel(visible.size, "question")}") }
-                                            TextButton({ subject = ""; paper = ""; category = ""; topic = ""; difficulty = "" }, shapes = ButtonDefaults.shapes()) { Text("Reset filters") }
+                                            Button({ showFilters = false }, modifier = Modifier.fillMaxWidth()) { Text("Show ${countLabel(visible.size, "question")}") }
+                                            TextButton({ subject = ""; paper = ""; category = ""; topic = ""; difficulty = "" }) { Text("Reset filters") }
                                         }
                                     }
-                                    if (scopeCount > 0 || query.isNotBlank() || filter != "All") TextButton(::clearFilters, shapes = ButtonDefaults.shapes()) { Text("Reset") }
+                                    if (scopeCount > 0 || query.isNotBlank() || filter != "All") TextButton(::clearFilters) { Text("Reset") }
                                 }
                                 if (scopeCount > 0) Text(listOf(subject, paper, category, topic, difficulty).filter { it.isNotBlank() }.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
-                                if (reviewCandidates.isNotEmpty()) FilledTonalButton({ startSession(reviewCandidates) }, enabled = !working, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
+                                if (reviewCandidates.isNotEmpty()) FilledTonalButton({ startSession(reviewCandidates) }, enabled = !working, modifier = Modifier.fillMaxWidth()) {
                                     Icon(FolioIcons.Play, null, Modifier.size(18.dp))
-                                    Spacer(Modifier.width(FolioSpacing.dp6))
+                                    Spacer(Modifier.width(FolioSpacing.dp8))
                                     Text("Review ${countLabel(minOf(reviewCandidates.size, sessionLimit), "matching due question")}")
                                 }
                             }
@@ -819,7 +823,7 @@ private fun MistakesDestinationToolbar(
         val width = (cellWidth * destinations.size + FolioSpacing.dp16).coerceAtMost(maxWidth)
         Surface(
             modifier = Modifier.width(width).onSizeChanged { onHeightChanged(with(density) { it.height.toDp() }) },
-            shape = CircleShape,
+            shape = FolioShapes.shape,
             color = standard.toolbarContainerColor,
             contentColor = standard.toolbarContentColor,
             tonalElevation = 6.dp,
@@ -835,16 +839,16 @@ private fun MistakesDestinationToolbar(
                         else -> FolioIcons.Paper
                     }
                     Surface(
-                        modifier = Modifier.weight(1f).clip(CircleShape).selectable(
+                        modifier = Modifier.weight(1f).clip(FolioShapes.shape).selectable(
                             selected = isSelected, onClick = { onSelect(title) }, role = Role.Tab,
                         ),
-                        shape = CircleShape,
+                        shape = FolioShapes.shape,
                         color = if (isSelected) vibrant.toolbarContainerColor else Color.Transparent,
                         contentColor = if (isSelected) vibrant.toolbarContentColor else standard.toolbarContentColor,
                     ) {
                         Column(
                             Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                                .padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp8),
+                                .padding(FolioSpacing.dp8),
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4, Alignment.CenterVertically),
                         ) {
@@ -882,15 +886,15 @@ private fun EmptyMistakesCard(hasCards: Boolean, status: String, narrowed: Boole
         !narrowed && status == "Upcoming" -> Triple(FolioIcons.CalendarCheck, "Nothing upcoming", "Every active question is due now.")
         else -> Triple(FolioIcons.SearchOff, "No mistakes match", "Try a different search or clear the filters to see the rest.")
     }
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp32), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp32), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                 Icon(icon, null, Modifier.padding(FolioSpacing.dp16).size(28.dp), tint = MaterialTheme.colorScheme.onSecondaryContainer)
             }
             Text(title, style = MaterialTheme.typography.titleLarge)
             Text(body, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-            if (hasCards) TextButton(onClear, shapes = ButtonDefaults.shapes()) { Text(if (narrowed) "Clear filters" else "Show all questions") }
+            if (hasCards) TextButton(onClear) { Text(if (narrowed) "Clear filters" else "Show all questions") }
         }
     }
 }

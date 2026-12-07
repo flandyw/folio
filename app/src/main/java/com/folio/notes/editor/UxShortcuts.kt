@@ -23,6 +23,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 
 internal val LocalWorkspaceCommands = compositionLocalOf<List<EditorCommand>> { emptyList() }
 
@@ -51,7 +54,7 @@ internal val editorShortcutHelp = listOf(
     val focus = remember { androidx.compose.ui.focus.FocusRequester() }
     FolioPanel("Find an action", onDismiss) {
         LaunchedEffect(Unit) { focus.requestFocus() }
-        Column(Modifier.fillMaxWidth().weight(1f, false).padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f, false).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().focusRequester(focus).onPreviewKeyEvent { event ->
                 if (event.type != KeyEventType.KeyDown) false else when (event.key) {
                     Key.DirectionDown -> { highlighted = cycledCommandIndex(highlighted, available.size, 1); true }
@@ -61,7 +64,7 @@ internal val editorShortcutHelp = listOf(
                     else -> false
                 }
             }, label = { Text("Search actions or shortcuts") }, trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear action search") } }, singleLine = true, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { run(active) }))
-            Column(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.fillMaxWidth().weight(1f, false).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             if (matches.isEmpty()) Text("No matching actions. Try page, tool, search, export or a shortcut such as Ctrl + Z.")
             else if (available.isEmpty()) Text("None of these actions is available right now. Each one says why.", Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             matches.forEach { command ->
@@ -95,7 +98,7 @@ internal val editorShortcutHelp = listOf(
         "Keyboard" to "Ctrl+K finds an action. Tool letters work only on the canvas, outside text entry and panels."
     )
     FolioPanel("Gestures and shortcuts", onDismiss) {
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Find a gesture") }, singleLine = true,
                 trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear gesture search") } },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }))

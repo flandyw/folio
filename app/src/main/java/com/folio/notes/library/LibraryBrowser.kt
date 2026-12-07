@@ -30,10 +30,12 @@ import com.folio.notes.ui.FolioActionPopover
 import com.folio.notes.ui.FolioDestinationVerticalInset
 import com.folio.notes.ui.FolioHeadingHeight
 import com.folio.notes.ui.FolioLogo
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.LocalDestinationTopGap
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.PopoverRow
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.folioSpring
 
 /** Notebook tallies the sidebar, place chips and folder tiles label themselves with. */
@@ -93,14 +95,14 @@ internal val LibraryNavWidth = 280.dp
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 FolioLogo(Modifier.size(36.dp))
                 Text("Folio", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-                IconButton(onCollapse, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MenuOpen, "Fold sidebar") }
+                IconButton(onCollapse) { Icon(FolioIcons.MenuOpen, "Fold sidebar") }
             }
             create()
             LazyColumn(Modifier.weight(1f).then(if (drag != null) Modifier.notebookDragScroll(drag) { list.scrollBy(it) } else Modifier),
                 state = list, contentPadding = PaddingValues(vertical = FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                 items(destinations, key = { "nav:${it.label}" }) { LibrarySidebarRow(it.label, it.icon, it.selected, strong = true, onClick = it.onClick) }
                 if (browsing) {
-                    item(key = "library-divider") { HorizontalDivider(Modifier.padding(vertical = FolioSpacing.dp8, horizontal = FolioSpacing.dp8)) }
+                    item(key = "library-divider") { HorizontalDivider(Modifier.padding(FolioSpacing.dp8)) }
                     items(LibraryPlace.entries, key = { "place:${it.name}" }) { item ->
                         LibrarySidebarRow(item.label, item.icon(), home && place == item,
                             count = when (item) { LibraryPlace.ALL -> counts.all; LibraryPlace.FAVORITES -> counts.favorites; LibraryPlace.UNFILED -> counts.byFolder[null] ?: 0 },
@@ -109,7 +111,7 @@ internal val LibraryNavWidth = 280.dp
                     if (onFiles != null) item(key = "files") { LibrarySidebarRow("Tablet files", FolioIcons.Tablet, filesActive, onClick = onFiles) }
                     item(key = "folders") {
                         LibrarySidebarHeading("Folders") {
-                            IconButton(onNewFolder, modifier = Modifier.size(FolioTouch.target), shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.FolderAdd, "New folder", Modifier.size(20.dp)) }
+                            IconButton(onNewFolder, modifier = Modifier.size(FolioTouch.target)) { Icon(FolioIcons.FolderAdd, "New folder", Modifier.size(20.dp)) }
                         }
                     }
                     if (rows.isEmpty()) item(key = "no-folders") {
@@ -142,7 +144,7 @@ internal val LibraryNavWidth = 280.dp
 
 /** A one-tap way to start writing, beside the continue card at the top of the home shelf. */
 @Composable internal fun QuickStartTile(icon: ImageVector, label: String, detail: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick, modifier, enabled = enabled, shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick, modifier, enabled = enabled, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
             Icon(icon, null, Modifier.padding(bottom = FolioSpacing.dp4), tint = MaterialTheme.colorScheme.primary)
             Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -163,7 +165,7 @@ internal val LibraryNavWidth = 280.dp
     label: String, icon: ImageVector, active: Boolean, modifier: Modifier = Modifier, count: Int? = null,
     iconTint: Color? = null, depth: Int? = null, expanded: Boolean? = null, strong: Boolean = false, onExpand: () -> Unit = {}, onClick: () -> Unit,
 ) {
-    Surface(onClick = onClick, shape = FolioShapes.large,
+    Surface(onClick = onClick, shape = FolioShapes.shape,
         color = if (!active) Color.Transparent else if (strong) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = if (active && strong) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.fillMaxWidth().semantics { selected = active }) {
@@ -175,7 +177,7 @@ internal val LibraryNavWidth = 280.dp
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (expanded != null) {
                 val turn by animateFloatAsState(if (expanded) 90f else 0f, folioSpring(), label = "folderDisclosure")
-                IconButton(onExpand, modifier = Modifier.size(FolioTouch.target), shapes = IconButtonDefaults.shapes()) {
+                IconButton(onExpand, modifier = Modifier.size(FolioTouch.target)) {
                     Icon(FolioIcons.ChevronRight, if (expanded) "Collapse $label" else "Expand $label", Modifier.size(18.dp).rotate(turn))
                 }
             }
@@ -212,10 +214,10 @@ internal val LibraryNavWidth = 280.dp
     name: String, detail: String, onClick: () -> Unit, modifier: Modifier = Modifier, tint: Color? = null, icon: ImageVector = FolioIcons.Folder,
     menu: (@Composable ColumnScope.(close: () -> Unit) -> Unit)? = null,
 ) {
-    Surface(onClick = onClick, modifier = modifier, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick = onClick, modifier = modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.padding(start = FolioSpacing.dp12, top = FolioSpacing.dp8, bottom = FolioSpacing.dp8, end = FolioSpacing.dp4),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            Surface(shape = FolioShapes.medium, color = tint?.copy(alpha = .22f) ?: MaterialTheme.colorScheme.secondaryContainer) {
+            Surface(shape = FolioShapes.shape, color = tint?.copy(alpha = .22f) ?: MaterialTheme.colorScheme.secondaryContainer) {
                 Icon(icon, null, Modifier.padding(FolioSpacing.dp8).size(24.dp), tint = tint ?: MaterialTheme.colorScheme.onSecondaryContainer)
             }
             Column(Modifier.weight(1f)) {
@@ -225,7 +227,7 @@ internal val LibraryNavWidth = 280.dp
             if (menu != null) {
                 var open by remember { mutableStateOf(false) }
                 Box {
-                    IconButton({ open = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Options for $name") }
+                    IconButton({ open = true }) { Icon(FolioIcons.MoreVertical, "Options for $name") }
                     if (open) FolioActionPopover(name, { open = false }) { menu { open = false } }
                 }
             } else Spacer(Modifier.width(FolioSpacing.dp8))
@@ -261,5 +263,5 @@ object FolderPalette {
                 }
             }
         }
-    }, confirmButton = { TextButton(onDismiss, shapes = ButtonDefaults.shapes()) { Text("Close") } })
+    }, confirmButton = { TextButton(onDismiss) { Text("Close") } })
 }

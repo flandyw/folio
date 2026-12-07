@@ -20,7 +20,10 @@ import com.folio.notes.model.Paper
 import com.folio.notes.storage.PageContent
 import com.folio.notes.storage.PageJournal
 import com.folio.notes.storage.content
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -34,7 +37,7 @@ internal data class InkConversionDraft(val noteId: String, val pages: Map<String
     } }
     var busy by remember { mutableStateOf(false) }
     FolioPanel("Check recognised handwriting", { if (!busy) onDismiss() }) {
-        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text("Compare the original ink, correct the text, then replace it in one undoable action. Cancel keeps the original ink.")
             draft.pages.forEach { (id, pair) ->
                 val (before, after) = pair
@@ -58,7 +61,7 @@ internal data class InkConversionDraft(val noteId: String, val pages: Map<String
                     OutlinedTextField(text[box.id].orEmpty(), { text[box.id] = it }, Modifier.fillMaxWidth(), label = { Text("Recognised text") }, minLines = 2)
                 }
             }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 TextButton(onDismiss, enabled = !busy) { Text("Keep ink") }
                 Button({ busy = true; scope.launch {
                     try {

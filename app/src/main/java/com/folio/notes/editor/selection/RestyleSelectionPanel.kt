@@ -19,6 +19,8 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.folio.notes.editor.toolbar.InkColorDot
 import com.folio.notes.ink.InkGeometry
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.ShapeTools
 import com.folio.notes.model.Stroke
@@ -50,7 +52,7 @@ import kotlin.math.roundToInt
             Text("Colour", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically) {
                 FilterChip(color == null, { color = null }, { Text("Keep") })
-                Spacer(Modifier.width(FolioSpacing.dp6))
+                Spacer(Modifier.width(FolioSpacing.dp8))
                 quickColors.forEach { option -> InkColorDot(option, color == option, { color = option }, touch = 38.dp, dot = 26.dp, label = "Selection colour") }
             }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -93,8 +95,8 @@ import kotlin.math.roundToInt
                 Text("${(opacity * 100).roundToInt()}%", style = MaterialTheme.typography.labelMedium, modifier = Modifier.width(44.dp))
             }
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End)) {
-                TextButton(onDismiss, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
-                Button({ onApply(color, scale.takeIf { it != 1f }, opacity.takeIf { fade }, lineStyle, brush) }, shapes = ButtonDefaults.shapes()) { Text("Apply") }
+                TextButton(onDismiss) { Text("Cancel") }
+                Button({ onApply(color, scale.takeIf { it != 1f }, opacity.takeIf { fade }, lineStyle, brush) }) { Text("Apply") }
             }
         }
     }

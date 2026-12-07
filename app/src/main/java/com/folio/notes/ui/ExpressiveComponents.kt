@@ -26,7 +26,7 @@ import com.folio.notes.settings.showEditorToolNames
 ) {
     ButtonGroup(
         overflowIndicator = { overflow ->
-            FilledIconButton({ overflow.show() }, shapes = IconButtonDefaults.shapes()) {
+            FilledIconButton({ overflow.show() }) {
                 Icon(FolioIcons.MoreVertical, "More options", Modifier.size(18.dp))
             }
         },
@@ -55,7 +55,7 @@ import com.folio.notes.settings.showEditorToolNames
             checked = selected,
             // Tapping the active pen still opens its options rather than deselecting the tool.
             onCheckedChange = { hold.click(onClick)() },
-            shapes = IconButtonDefaults.toggleableShapes(),
+            shapes = FolioButtonShapes.iconToggle,
             modifier = Modifier.size(touchSize).align(if (showNames) Alignment.TopCenter else Alignment.Center).folioSelected(selected),
             colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
                 containerColor = Color.Transparent,
@@ -81,14 +81,14 @@ import com.folio.notes.settings.showEditorToolNames
         Surface {
             Column(Modifier.padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                 Text("Your notebooks", style = MaterialTheme.typography.headlineMedium)
-                FilledTonalButton(onClick = {}, shapes = ButtonDefaults.shapes()) {
+                FilledTonalButton(onClick = {}) {
                     Icon(FolioIcons.Plus, null)
                     Spacer(Modifier.width(FolioSpacing.dp8))
                     Text("New notebook")
                 }
                 var penSelected by remember { mutableStateOf(true) }
-                Surface(shape = MaterialTheme.shapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
-                    Row(Modifier.padding(FolioSpacing.dp6), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Row(Modifier.padding(FolioSpacing.dp8), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                         FolioToolToggle(penSelected, { penSelected = true }, FolioIcons.Pen, "Pen")
                         FolioToolToggle(!penSelected, { penSelected = false }, FolioIcons.Lasso, "Lasso select")
                     }

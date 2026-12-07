@@ -1,10 +1,10 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
@@ -22,6 +22,9 @@ import androidx.compose.ui.text.input.*
 import androidx.compose.ui.unit.dp
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 private enum class LoginStep(val title: String, val action: String, val working: String) {
     SIGN_IN("Welcome to Focal", "Sign in", "Signing in…"),
@@ -79,19 +82,19 @@ internal fun FocalLoginCard(
     }
     BackHandler(step != LoginStep.SIGN_IN) { navigate(LoginStep.SIGN_IN) }
 
-    ElevatedCard(shape = FolioShapes.extraLarge) {
+    ElevatedCard(shape = FolioShapes.shape) {
         Column(
             Modifier.fillMaxWidth().padding(FolioSpacing.dp24),
             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16),
         ) {
             if (step != LoginStep.SIGN_IN) {
-                TextButton({ navigate(LoginStep.SIGN_IN) }, enabled = !state.busy, shapes = ButtonDefaults.shapes()) {
+                TextButton({ navigate(LoginStep.SIGN_IN) }, enabled = !state.busy) {
                     Icon(FolioIcons.Back, null, Modifier.size(18.dp))
                     Spacer(Modifier.width(FolioSpacing.dp8))
                     Text("Back to sign in")
                 }
             }
-            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer) {
                 Icon(
                     if (resetting) FolioIcons.Lock else FolioIcons.School, null,
                     Modifier.padding(FolioSpacing.dp16).size(28.dp),
@@ -136,7 +139,7 @@ internal fun FocalLoginCard(
                     label = { Text(if (creating) "Choose a password" else "Password") },
                     leadingIcon = { Icon(FolioIcons.Lock, null) },
                     trailingIcon = {
-                        IconButton({ showPassword = !showPassword }, enabled = !state.busy, shapes = IconButtonDefaults.shapes()) {
+                        IconButton({ showPassword = !showPassword }, enabled = !state.busy) {
                             Icon(if (showPassword) FolioIcons.Hidden else FolioIcons.Visible,
                                 if (showPassword) "Hide password" else "Show password")
                         }
@@ -151,7 +154,7 @@ internal fun FocalLoginCard(
             }
             if (step == LoginStep.SIGN_IN) {
                 TextButton({ navigate(LoginStep.RESET_PASSWORD) }, enabled = !state.busy,
-                    modifier = Modifier.align(Alignment.End), shapes = ButtonDefaults.shapes()) {
+                    modifier = Modifier.align(Alignment.End)) {
                     Text("Forgot password?")
                 }
             }
@@ -160,7 +163,7 @@ internal fun FocalLoginCard(
                 val isError = state.error != null
                 Surface(
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    shape = FolioShapes.large,
+                    shape = FolioShapes.shape,
                     color = if (isError) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
                 ) {
                     Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -170,12 +173,12 @@ internal fun FocalLoginCard(
                 }
             }
             Button(
-                onClick = { submit() }, enabled = canSubmit, shapes = ButtonDefaults.shapes(),
+                onClick = { submit() }, enabled = canSubmit,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
             ) {
                 if (state.busy) {
                     LoadingIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary)
-                    Spacer(Modifier.width(FolioSpacing.dp10))
+                    Spacer(Modifier.width(FolioSpacing.dp12))
                     Text(step.working)
                 } else {
                     Text(step.action)
@@ -184,8 +187,7 @@ internal fun FocalLoginCard(
                 }
             }
             if (step == LoginStep.SIGN_IN) {
-                OutlinedButton({ navigate(LoginStep.CREATE_ACCOUNT) }, enabled = !state.busy,
-                    shapes = ButtonDefaults.shapes(), modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton({ navigate(LoginStep.CREATE_ACCOUNT) }, enabled = !state.busy, modifier = Modifier.fillMaxWidth()) {
                     Text("New to Focal? Create an account")
                 }
                 Text("Your notebooks and handwriting stay in Folio. Signing in connects study sessions and mistake sync.",

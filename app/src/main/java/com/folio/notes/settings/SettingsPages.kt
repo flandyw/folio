@@ -6,6 +6,7 @@ import android.content.ClipboardManager
 import android.content.pm.PackageManager
 import android.os.Build
 import android.widget.Toast
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -56,8 +57,10 @@ import com.folio.notes.ui.ColorSwatch
 import com.folio.notes.ui.CoverPalette
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
 import com.folio.notes.ui.SuggestedCoverColors
 import com.folio.notes.ui.InterfaceFont
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.ThemeMode
 import com.folio.notes.ui.ThemePalette
 import com.folio.notes.ui.rememberAccentState
@@ -161,8 +164,8 @@ private fun percent(value: Float) = "${(value * 100).roundToInt()}%"
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            OutlinedButton({ picking = true }, enabled = tinting, shapes = ButtonDefaults.shapes()) { Text("Pick a colour") }
-            if (chosen != null) TextButton(accent::clear, enabled = tinting, shapes = ButtonDefaults.shapes()) { Text("Use palette colours") }
+            OutlinedButton({ picking = true }, enabled = tinting) { Text("Pick a colour") }
+            if (chosen != null) TextButton(accent::clear, enabled = tinting) { Text("Use palette colours") }
         }
     }
     if (picking && tinting) {
@@ -176,11 +179,11 @@ private fun percent(value: Float) = "${(value * 100).roundToInt()}%"
 
 @Composable private fun ColorDialog(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
     Dialog(onDismissRequest = onDismiss) {
-        Surface(shape = FolioShapes.panel, modifier = Modifier.fillMaxWidth().padding(FolioSpacing.dp24)) {
+        Surface(shape = FolioShapes.shape, modifier = Modifier.fillMaxWidth().padding(FolioSpacing.dp24)) {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                 Text(title, style = MaterialTheme.typography.titleLarge)
                 content()
-                TextButton(onDismiss, shapes = ButtonDefaults.shapes()) { Text("Close") }
+                TextButton(onDismiss) { Text("Close") }
             }
         }
     }
@@ -477,7 +480,7 @@ private fun percent(value: Float) = "${(value * 100).roundToInt()}%"
                 }
                 SettingsBlockHint("Tap the newest colour to remove it. Earlier colours stay locked so existing notebook covers don't shift.")
             }
-            OutlinedButton({ picking = true }, enabled = !full, shapes = ButtonDefaults.shapes()) {
+            OutlinedButton({ picking = true }, enabled = !full) {
                 Text(if (full) "Maximum ${CoverPalette.MAX} colours reached" else "Add a cover colour")
             }
         }
@@ -498,7 +501,7 @@ private fun percent(value: Float) = "${(value * 100).roundToInt()}%"
         var preview by remember { mutableStateOf(AccentPresets.first()) }
         ColorDialog("New cover colour", onDismiss = { picking = false }) {
             ColorChooser(AccentPresets.first(), "Cover colour", onPreview = { preview = it }, onConfirm = { palette.add(it); picking = false })
-            Button({ palette.add(preview); picking = false }, shapes = ButtonDefaults.shapes()) { Text("Save colour") }
+            Button({ palette.add(preview); picking = false }) { Text("Save colour") }
         }
     }
 }

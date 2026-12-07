@@ -2,6 +2,8 @@
     androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.library.files
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import android.content.ActivityNotFoundException
 import android.content.ClipData
@@ -45,8 +47,10 @@ import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioRevealRow
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.RevealActionButton
 import com.folio.notes.ui.RevealActionWidth
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -226,33 +230,32 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val wide = maxWidth >= 760.dp
         Row(Modifier.fillMaxSize()) {
-            if (wide) Surface(Modifier.width(224.dp).fillMaxHeight().padding(start = FolioDestinationInset, bottom = FolioSpacing.dp12), shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            if (wide) Surface(Modifier.width(224.dp).fillMaxHeight().padding(start = FolioDestinationInset, bottom = FolioSpacing.dp12), shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 LazyColumn(contentPadding = PaddingValues(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                     item { Text("Locations", Modifier.padding(FolioSpacing.dp8), style = MaterialTheme.typography.titleSmall) }
                     item { ExplorerPlace("Tablet storage", FolioIcons.Tablet, current == null) { if (!changing) { activeTree = null; pathUris = emptyList(); pathNames = emptyList(); query = ""; clearSelection() } } }
                     items(locations, key = { it.tree }) { location -> ExplorerPlace(location.name, FolioIcons.FolderOpen, activeTree == location.tree) { if (!changing) { if (location.available) visit(location.tree, location.name) else if (Uri.parse(location.tree).scheme == "file") requestAccess() else picker.launch(Uri.parse(location.tree)) } } }
-                    item { TextButton({ picker.launch(activeTree?.let(Uri::parse)) }, enabled = !changing, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Connect folder") } }
+                    item { TextButton({ picker.launch(activeTree?.let(Uri::parse)) }, enabled = !changing) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Connect folder") } }
                 }
             }
             Column(Modifier.weight(1f).fillMaxHeight()) {
                 Column(Modifier.padding(horizontal = FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     if (current != null) ExplorerBreadcrumbs(listOf("Locations" to { if (!changing) { activeTree = null; pathUris = emptyList(); pathNames = emptyList(); query = ""; clearSelection() } }) + pathNames.mapIndexed { index, name -> name to { if (!changing) { pathUris = pathUris.take(index + 1); pathNames = pathNames.take(index + 1); query = ""; clearSelection() } } })
                     else Text("Tablet storage", Modifier.padding(top = FolioSpacing.dp8), style = MaterialTheme.typography.titleMedium)
-                    if (current == null && !fullAccess) Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+                    if (current == null && !fullAccess) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             Text("Browse your whole tablet", style = MaterialTheme.typography.titleMedium)
                             Text("Enable all files access once to browse internal storage, Downloads, and connected SD or USB storage.", style = MaterialTheme.typography.bodyMedium)
-                            Button({ requestAccess() }, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.FolderOpen, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Enable all files access") }
+                            Button({ requestAccess() }) { Icon(FolioIcons.FolderOpen, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Enable all files access") }
                         }
                     }
                     if (current != null) ExplorerSearch(query, { query = it }, "Search files in this folder")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                        if (current == null && fullAccess) TextButton({ requestAccess() }, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.CheckCircle, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("All files access") }
-                        if (current == null) FilledTonalButton({ picker.launch(null) }, enabled = !changing, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Connect folder") }
+                        if (current == null && fullAccess) TextButton({ requestAccess() }) { Icon(FolioIcons.CheckCircle, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("All files access") }
+                        if (current == null) FilledTonalButton({ picker.launch(null) }, enabled = !changing) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Connect folder") }
                         if (current != null) {
-                            FilledTonalButton({ newFolder = true }, enabled = !loading && !changing && parent?.supports(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) == true,
-                                shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.FolderAdd, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New folder") }
-                            IconButton({ refresh++ }, enabled = !loading && !changing, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.RotateRight, "Refresh files") }
+                            FilledTonalButton({ newFolder = true }, enabled = !loading && !changing && parent?.supports(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) == true) { Icon(FolioIcons.FolderAdd, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New folder") }
+                            IconButton({ refresh++ }, enabled = !loading && !changing) { Icon(FolioIcons.RotateRight, "Refresh files") }
                             FilterChip(pdfOnly, { pdfOnly = !pdfOnly }, { Text("PDF, Folio & ZIP") })
                             FilterChip(showHiddenFolders, {
                                 showHiddenFolders = !showHiddenFolders
@@ -260,14 +263,14 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                             }, { Text("Show hidden folders", maxLines = 1, softWrap = false) },
                                 leadingIcon = { Icon(if (showHiddenFolders) FolioIcons.Check else FolioIcons.Hidden, null, Modifier.size(18.dp)) })
                             Box {
-                                TextButton({ sortMenu = true }, shapes = ButtonDefaults.shapes()) { Icon(FolioIcons.Sort, null); Spacer(Modifier.width(FolioSpacing.dp4)); Text(sort.label) }
+                                TextButton({ sortMenu = true }) { Icon(FolioIcons.Sort, null); Spacer(Modifier.width(FolioSpacing.dp4)); Text(sort.label) }
                                 FolioMenuPopover(sortMenu, { sortMenu = false }, modifier = Modifier.guardUiTouches(), title = "Sort files") { FileSort.entries.forEach { option -> FolioMenuItem({ Text(option.label) }, { sort = option; sortMenu = false }, selected = sort == option) } }
                             }
-                            TextButton({ selecting = !selecting; selectedUris = emptyList() }, enabled = !loading && !changing && (selecting || visible.any { !it.directory }), shapes = ButtonDefaults.shapes()) { Text(if (selecting) "Done" else "Select") }
+                            TextButton({ selecting = !selecting; selectedUris = emptyList() }, enabled = !loading && !changing && (selecting || visible.any { !it.directory })) { Text(if (selecting) "Done" else "Select") }
                         }
                     }
                     clipboard?.let { clip ->
-                        Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.secondaryContainer) {
+                        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                             Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically) {
                                 Column(Modifier.weight(1f)) {
                                     Text(if (clip.move) "Move · ${clip.file.name}" else "Copy · ${clip.file.name}", style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -281,9 +284,8 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                                         catch (e: Exception) { clipboard = null; error("A copy was saved here, but the original couldn't be removed. ${e.message.orEmpty()}") }
                                         clipboard = null
                                     }
-                                }, enabled = current != null && (!clip.move || current != clip.parent) && !loading && !changing && parent?.supports(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) == true,
-                                    shapes = ButtonDefaults.shapes()) { Text("Paste") }
-                                IconButton({ clipboard = null }, enabled = !changing, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Cancel file transfer") }
+                                }, enabled = current != null && (!clip.move || current != clip.parent) && !loading && !changing && parent?.supports(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) == true) { Text("Paste") }
+                                IconButton({ clipboard = null }, enabled = !changing) { Icon(FolioIcons.Close, "Cancel file transfer") }
                             }
                         }
                     }
@@ -300,7 +302,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                             ExplorerRow(location.name, if (location.available) "Tap to browse files and subfolders" else "Reconnect to restore access", FolioIcons.FolderOpen,
                                 { if (location.available) visit(location.tree, location.name) else if (Uri.parse(location.tree).scheme == "file") requestAccess() else picker.launch(Uri.parse(location.tree)) }, trailing = {
                                     Box {
-                                        IconButton({ menu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Options for ${location.name}") }
+                                        IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "Options for ${location.name}") }
                                         FolioMenuPopover(menu, { menu = false }, modifier = Modifier.guardUiTouches(), title = "Storage location") {
                                             if (Uri.parse(location.tree).scheme == "file") FolioMenuItem({ Text("Storage access settings") }, { menu = false; requestAccess() })
                                             else {
@@ -314,13 +316,13 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                         if (locationsLoading) item { Box(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), contentAlignment = Alignment.Center) { LoadingIndicator() } }
                         if (locations.isEmpty() && !locationsLoading) item { ExplorerEmpty(FolioIcons.Tablet, "Your tablet, within reach", "Enable all files access above, or connect a folder from a document provider.") {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                                TextButton(onImport, shapes = ButtonDefaults.shapes()) { Text("Choose PDF files") }
-                                TextButton(onImportArchive, shapes = ButtonDefaults.shapes()) { Text("Choose Folio file") }
+                                TextButton(onImport) { Text("Choose PDF files") }
+                                TextButton(onImportArchive) { Text("Choose Folio file") }
                             }
                         } }
                     } else if (loading) item { Box(Modifier.fillMaxWidth().padding(FolioSpacing.dp32), contentAlignment = Alignment.Center) { ContainedLoadingIndicator() } }
                     else if (error != null) item { ExplorerEmpty(FolioIcons.FolderOff, "Couldn't open this folder", error!!) {
-                        Row { TextButton({ refresh++ }, shapes = ButtonDefaults.shapes()) { Text("Retry") }; Button({ if (Uri.parse(current).scheme == "file") requestAccess() else picker.launch(activeTree?.let(Uri::parse)) }, shapes = ButtonDefaults.shapes()) { Text(if (Uri.parse(current).scheme == "file") "Access settings" else "Reconnect") } }
+                        Row { TextButton({ refresh++ }) { Text("Retry") }; Button({ if (Uri.parse(current).scheme == "file") requestAccess() else picker.launch(activeTree?.let(Uri::parse)) }) { Text(if (Uri.parse(current).scheme == "file") "Access settings" else "Reconnect") } }
                     } }
                     else {
                         if (visible.isEmpty()) item {
@@ -330,7 +332,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                                 if (query.isNotBlank() || pdfOnly) "Try another name or turn off the file filter."
                                 else if (hiddenFolders) "Turn on Show hidden folders to include dot-prefixed folders."
                                 else "Create a folder here, or add files using your tablet's file manager.") {
-                                    if (query.isNotBlank() || pdfOnly) TextButton({ query = ""; pdfOnly = false }, shapes = ButtonDefaults.shapes()) { Text("Show all files") }
+                                    if (query.isNotBlank() || pdfOnly) TextButton({ query = ""; pdfOnly = false }) { Text("Show all files") }
                             }
                         }
                         items(visible, key = { it.uri.toString() }) { file ->
@@ -348,7 +350,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                             val key = file.uri.toString()
                             FolioRevealRow(revealed = revealedUri == key, onRevealedChange = { open -> revealedUri = if (open) key else if (revealedUri == key) null else revealedUri },
                                 actionCount = listOf(canImport, !file.directory, canRename, canDelete).count { it },
-                                enabled = !selecting && !changing, shape = FolioShapes.large,
+                                enabled = !selecting && !changing, shape = FolioShapes.shape,
                                 actions = {
                                     if (canImport) RevealActionButton(FolioIcons.Download, "Import") { revealedUri = null; importFile = file }
                                     if (!file.directory) RevealActionButton(FolioIcons.Share, "Share") { revealedUri = null; launchFile(file, true) }
@@ -363,7 +365,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                                         }
                                     }
                                 }) {
-                            Surface(shape = FolioShapes.large, color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                            Surface(shape = FolioShapes.shape, color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                                 // In selection mode a file row is one checkbox target; the Checkbox inside only shows the state.
                                 modifier = Modifier.fillMaxWidth().then(if (selecting && !file.directory) Modifier.toggleable(selected, enabled = !changing, role = Role.Checkbox) { toggle(file) }
                                     else Modifier.combinedClickable(enabled = !changing,
@@ -379,7 +381,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                                 ListItem(headlineContent = { Text(file.name, maxLines = 2, overflow = TextOverflow.Ellipsis) }, supportingContent = { Text(detail, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                     leadingContent = { if (selecting && !file.directory) Checkbox(selected, null, enabled = !changing) else Icon(if (file.directory) FolioIcons.Folder else if (file.pdf) FolioIcons.Pdf else if (file.folio) FolioIcons.Book else FolioIcons.File, null, tint = MaterialTheme.colorScheme.primary) },
                                     trailingContent = { if (!selecting) Box {
-                                        IconButton({ menu = true }, enabled = !changing, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Options for ${file.name}") }
+                                        IconButton({ menu = true }, enabled = !changing) { Icon(FolioIcons.MoreVertical, "Options for ${file.name}") }
                                         FolioMenuPopover(menu, { menu = false }, modifier = Modifier.guardUiTouches(), title = "File actions") {
                                             if (!file.directory) {
                                                 if (file.importable) FolioMenuItem({ Text("Import to Folio") }, { menu = false; importFile = file }, enabled = !state.busy && !state.loading && !state.loadFailed)
@@ -402,8 +404,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                     { selectedUris = if (selection.size == visible.count { !it.directory }) emptyList() else visible.filterNot { it.directory }.map { it.uri.toString() } }, { clearSelection() }) {
                     Button({ importFiles(selection) }, enabled = selection.isNotEmpty() && selection.none { it.virtual } &&
                         (selection.all { it.pdf } || selection.size == 1 && selection.single().archive) &&
-                        !changing && !state.busy && !state.loading && !state.loadFailed,
-                        shapes = ButtonDefaults.shapes()) { Text(if (selection.size == 1 && !selection.single().pdf) "Import notebook" else "Import PDFs") }
+                        !changing && !state.busy && !state.loading && !state.loadFailed) { Text(if (selection.size == 1 && !selection.single().pdf) "Import notebook" else "Import PDFs") }
                     Spacer(Modifier.width(FolioSpacing.dp8)); Text("Select PDFs together, or one Folio archive", style = MaterialTheme.typography.bodySmall)
                 }
             }
@@ -427,7 +428,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
         text = { Text("Import a copy into your notebooks to read and write on it. The original stays in this folder.") },
         dismissButton = { FlowRow {
             TextButton({ importFile = null }) { Text("Cancel") }
-            TextButton({ importFile = null; launchFile(file) }, shapes = ButtonDefaults.shapes()) { Text("Open with…") }
+            TextButton({ importFile = null; launchFile(file) }) { Text("Open with…") }
         } },
-        confirmButton = { Button({ importFile = null; importFiles(listOf(file)) }, enabled = !state.busy && !state.loading && !state.loadFailed, shapes = ButtonDefaults.shapes()) { Text("Import to Folio") } }) }
+        confirmButton = { Button({ importFile = null; importFiles(listOf(file)) }, enabled = !state.busy && !state.loading && !state.loadFailed) { Text("Import to Folio") } }) }
 }

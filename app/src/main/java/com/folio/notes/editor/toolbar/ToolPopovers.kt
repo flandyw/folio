@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupPositionProvider
 import androidx.compose.ui.window.PopupProperties
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.ink.InkRenderer
 import com.folio.notes.model.InkPoint
@@ -207,7 +208,7 @@ internal class PopoverPositionProvider(private val margin: Int, private val gap:
     tool: Tool, color: Int, width: Float, opacity: Float, style: StrokeStyle,
     modifier: Modifier = Modifier, height: Dp = 56.dp,
 ) {
-    BoxWithConstraints(modifier.fillMaxWidth().height(height).background(MaterialTheme.colorScheme.surfaceContainerLowest, FolioShapes.medium)) {
+    BoxWithConstraints(modifier.fillMaxWidth().height(height).background(MaterialTheme.colorScheme.surfaceContainerLowest, FolioShapes.shape)) {
         val w = maxWidth.value; val h = maxHeight.value
         val stroke = remember(tool, color, width, opacity, style, w, h) {
             val drawn = width.coerceIn(.5f, h * .6f)
@@ -250,10 +251,10 @@ internal fun ToolOptions.withBrush(tool: Tool, brush: StrokeStyle, widths: Width
 
 /** One card per brush the tool offers, each showing that brush's own ink in the current colour. */
 @Composable internal fun BrushPicker(tool: Tool, options: ToolOptions, onPick: (StrokeStyle) -> Unit) {
-    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         StrokeStyle.brushes(tool).forEach { brush ->
             val selected = options.style == brush
-            Surface(onClick = { onPick(brush) }, shape = FolioShapes.medium,
+            Surface(onClick = { onPick(brush) }, shape = FolioShapes.shape,
                 color = if (selected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                 border = if (selected) BorderStroke(2.dp, MaterialTheme.colorScheme.primary) else null,
                 modifier = Modifier.width(if (tool == Tool.HIGHLIGHTER) 120.dp else 76.dp)
@@ -274,8 +275,8 @@ internal fun ToolOptions.withBrush(tool: Tool, brush: StrokeStyle, widths: Width
 
 /** A thick/thin sample stroke in the tool's own colour and opacity, so a slider change is visible at once. */
 @Composable internal fun StrokeSample(width: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(56.dp).background(MaterialTheme.colorScheme.surfaceContainerLowest, FolioShapes.medium), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth(0.8f).height(width.coerceIn(1f, 48f).dp).background(color, CircleShape))
+    Box(modifier.fillMaxWidth().height(56.dp).background(MaterialTheme.colorScheme.surfaceContainerLowest, FolioShapes.shape), contentAlignment = Alignment.Center) {
+        Box(Modifier.fillMaxWidth(0.8f).height(width.coerceIn(1f, 48f).dp).background(color, FolioShapes.shape))
     }
 }
 
@@ -305,7 +306,7 @@ private val ExtraInks: List<Int> = listOf(
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Box(Modifier.size(32.dp).background(Color(color), CircleShape).then(Modifier.semanticsLabel("Current colour #${InkColors.hex(color)}")))
             Text("Quick colour ${slot + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onReset, shapes = ButtonDefaults.shapes()) { Text("Reset") }
+            TextButton(onReset) { Text("Reset") }
         }
         FlowRowCompat(swatches, color, onPick)
         PopoverSlider("Hue", "${hue.toInt()}°", hue, 0f..360f, { hue = it; pushHsv() }, description = "Hue")
@@ -341,7 +342,7 @@ private val ExtraInks: List<Int> = listOf(
     FolioPopover(onDismiss, width = 300.dp) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$label ${slot + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-            TextButton(onReset, shapes = ButtonDefaults.shapes()) { Text("Reset") }
+            TextButton(onReset) { Text("Reset") }
         }
         if (tool == Tool.ERASER) StrokeSample(4f, MaterialTheme.colorScheme.outline)
         else InkSample(tool, options.color, width, options.opacity, options.style)

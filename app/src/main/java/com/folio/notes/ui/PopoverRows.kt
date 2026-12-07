@@ -28,11 +28,11 @@ import com.folio.notes.editor.toolbar.FolioPopover
     icon: ImageVector, label: String, modifier: Modifier = Modifier,
     active: Boolean = false, enabled: Boolean = true, onClick: () -> Unit
 ) {
-    Surface(onClick, modifier, enabled = enabled, shape = FolioShapes.large,
+    Surface(onClick, modifier, enabled = enabled, shape = FolioShapes.shape,
         color = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = (if (active) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface)
             .let { if (enabled) it else it.copy(alpha = 0.38f) }) {
-        Column(Modifier.padding(vertical = FolioSpacing.dp10, horizontal = FolioSpacing.dp4),
+        Column(Modifier.padding(vertical = FolioSpacing.dp12, horizontal = FolioSpacing.dp4),
             horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
             Icon(icon, null, Modifier.size(22.dp))
             Text(label, style = MaterialTheme.typography.labelMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)

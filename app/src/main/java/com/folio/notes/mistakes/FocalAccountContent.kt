@@ -20,6 +20,9 @@ import com.folio.notes.mistakes.sync.SYNC_FOCAL
 import com.folio.notes.mistakes.sync.SYNC_OFFLINE
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 
 @Composable
 internal fun FocalAccountContent(
@@ -45,7 +48,7 @@ internal fun FocalAccountContent(
             extra()
         }
         if (state.userId != null) {
-            OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp), shapes = ButtonDefaults.shapes(),
+            OutlinedButton(onClick = { confirmSignOut = true }, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
                 border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = .4f))) {
                 Icon(FolioIcons.Logout, null, Modifier.size(18.dp))
@@ -70,7 +73,7 @@ internal fun FocalAccountContent(
 
 @Composable
 internal fun OfflineNoteCard() {
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalAlignment = Alignment.Top) {
             Icon(FolioIcons.CheckCircle, null, tint = MaterialTheme.colorScheme.secondary)
             Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
@@ -91,7 +94,7 @@ private fun AccountCard(
     syncing: Boolean, inlineSync: Boolean, reconnecting: Boolean, onSync: () -> Unit,
 ) {
     val scheme = MaterialTheme.colorScheme
-    Surface(shape = FolioShapes.panel, color = Color.Transparent, contentColor = scheme.onPrimaryContainer) {
+    Surface(shape = FolioShapes.shape, color = Color.Transparent, contentColor = scheme.onPrimaryContainer) {
         Box(Modifier.background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))) {
             // A soft halo in the corner; decoration only.
             Box(Modifier.align(Alignment.TopEnd).offset(x = 48.dp, y = (-56).dp).size(180.dp)
@@ -132,10 +135,10 @@ private fun AccountCard(
 
 @Composable
 private fun AccountStat(icon: androidx.compose.ui.graphics.vector.ImageVector, label: String, value: String, modifier: Modifier = Modifier) {
-    Surface(modifier, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surface.copy(alpha = .6f),
+    Surface(modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surface.copy(alpha = .6f),
         contentColor = MaterialTheme.colorScheme.onSurface) {
         Column(Modifier.padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Icon(icon, null, Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
                 Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -148,7 +151,7 @@ private fun AccountStat(icon: androidx.compose.ui.graphics.vector.ImageVector, l
 /** Icon-only "sync now" used in the account panel header (and inline where there is no header). */
 @Composable
 internal fun FocalSyncButton(syncing: Boolean, onSync: () -> Unit) {
-    IconButton(onSync, enabled = !syncing, shapes = IconButtonDefaults.shapes()) {
+    IconButton(onSync, enabled = !syncing) {
         if (syncing) LoadingIndicator(Modifier.size(22.dp)) else Icon(FolioIcons.Sync, "Sync now")
     }
 }
@@ -173,8 +176,8 @@ private fun SyncStatusRow(status: String, pending: Int) {
         status.startsWith("Synced") -> Triple(FolioIcons.CloudUpload, MaterialTheme.colorScheme.tertiaryContainer, MaterialTheme.colorScheme.onTertiaryContainer)
         else -> Triple(FolioIcons.Info, MaterialTheme.colorScheme.surfaceContainerHigh, MaterialTheme.colorScheme.onSurfaceVariant)
     }
-    Surface(shape = CircleShape, color = container, contentColor = content) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp10), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+    Surface(shape = FolioShapes.shape, color = container, contentColor = content) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Icon(icon, null, Modifier.size(18.dp))
             Text(status, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
             if (pending > 0) Text("$pending queued", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)

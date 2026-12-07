@@ -4,6 +4,8 @@
 package com.folio.notes.mistakes.review
 
 import androidx.compose.ui.semantics.stateDescription
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -59,7 +61,11 @@ import com.folio.notes.mistakes.timestamp
 import com.folio.notes.model.NotePage
 import com.folio.notes.model.withPage
 import com.folio.notes.settings.rememberPref
+import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.workspace.SplitDivider
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -218,10 +224,10 @@ import kotlinx.coroutines.launch
                             color = if (state.saveFailed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     },
-                    navigationIcon = { IconButton({ finishTyping(); onBack() }, enabled = !busy, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Back, "Back to mistakes · your response is saved") } },
+                    navigationIcon = { IconButton({ finishTyping(); onBack() }, enabled = !busy) { Icon(FolioIcons.Back, "Back to mistakes · your response is saved") } },
                     actions = {
                         if (roomyHeader && previousAttempts.isNotEmpty()) {
-                            IconButton({ finishTyping(); showPrevious = true }, enabled = !busy, shapes = IconButtonDefaults.shapes()) {
+                            IconButton({ finishTyping(); showPrevious = true }, enabled = !busy) {
                                 BadgedBox({ Badge { Text("${previousAttempts.size}") } }) {
                                     Icon(FolioIcons.History, "Compare with your last attempt (${previousAttempts.size} kept, read-only)")
                                 }
@@ -230,7 +236,7 @@ import kotlinx.coroutines.launch
                         // Before the reveal the bottom bar already offers Skip, so the top one only
                         // appears once that row has turned into ratings.
                         if (roomyHeader && revealed && canSkip) {
-                            IconButton({ confirmDoubleTap("skipTop", ::skipReview) }, enabled = !busy, shapes = IconButtonDefaults.shapes()) {
+                            IconButton({ confirmDoubleTap("skipTop", ::skipReview) }, enabled = !busy) {
                                 Icon(FolioIcons.SkipNext, if (pendingAction == "skipTop") "Tap again to skip" else "Double-tap to skip this card",
                                     tint = if (pendingAction == "skipTop") MaterialTheme.colorScheme.primary else LocalContentColor.current)
                             }
@@ -241,7 +247,7 @@ import kotlinx.coroutines.launch
                         }
                         var menu by remember { mutableStateOf(false) }
                         Box {
-                            IconButton({ menu = true }, enabled = !busy, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "More review options") }
+                            IconButton({ menu = true }, enabled = !busy) { Icon(FolioIcons.MoreVertical, "More review options") }
                             DropdownMenu(menu, { menu = false }) {
                                 if (!roomyHeader && previousAttempts.isNotEmpty()) DropdownMenuItem(
                                     text = { Text("Previous attempts (${previousAttempts.size})") },
@@ -307,18 +313,18 @@ import kotlinx.coroutines.launch
                         }
                         val actions: @Composable () -> Unit = {
                             if (canSkip && !(typing && imeVisible)) {
-                                TextButton({ confirmDoubleTap("skipBottom", ::skipReview) }, enabled = !busy, shapes = ButtonDefaults.shapes()) {
+                                TextButton({ confirmDoubleTap("skipBottom", ::skipReview) }, enabled = !busy) {
                                     Icon(FolioIcons.SkipNext, null, Modifier.size(18.dp))
                                     Spacer(Modifier.width(FolioSpacing.dp4))
                                     Text(if (pendingAction == "skipBottom") "Tap again" else "Skip")
                                 }
                             }
-                            if (typing && imeVisible) TextButton(::finishTyping, enabled = !busy, shapes = ButtonDefaults.shapes()) {
+                            if (typing && imeVisible) TextButton(::finishTyping, enabled = !busy) {
                                 Icon(FolioIcons.KeyboardHide, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(FolioSpacing.dp4))
                                 Text("Done typing")
                             }
-                            FilledTonalButton({ confirmDoubleTap("compare", ::revealAnswer) }, enabled = !busy, shapes = ButtonDefaults.shapes()) {
+                            FilledTonalButton({ confirmDoubleTap("compare", ::revealAnswer) }, enabled = !busy) {
                                 Icon(FolioIcons.Visible, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(FolioSpacing.dp8))
                                 Text(if (pendingAction == "compare") "Tap again to compare" else "Compare answer")
@@ -370,9 +376,9 @@ import kotlinx.coroutines.launch
                                         }
                                     }
                                     when (rating) {
-                                        ReviewRating.AGAIN -> OutlinedButton({ finishTyping(); onRate(rating, confidence) }, enabled = canRate, modifier = modifier, shapes = ButtonDefaults.shapes(), content = content)
-                                        ReviewRating.GOOD -> Button({ finishTyping(); onRate(rating, confidence) }, enabled = canRate, modifier = modifier, shapes = ButtonDefaults.shapes(), content = content)
-                                        else -> FilledTonalButton({ finishTyping(); onRate(rating, confidence) }, enabled = canRate, modifier = modifier, shapes = ButtonDefaults.shapes(), content = content)
+                                        ReviewRating.AGAIN -> OutlinedButton({ finishTyping(); onRate(rating, confidence) }, enabled = canRate, modifier = modifier, content = content)
+                                        ReviewRating.GOOD -> Button({ finishTyping(); onRate(rating, confidence) }, enabled = canRate, modifier = modifier, content = content)
+                                        else -> FilledTonalButton({ finishTyping(); onRate(rating, confidence) }, enabled = canRate, modifier = modifier, content = content)
                                     }
                                 }
                             }
@@ -446,7 +452,7 @@ import kotlinx.coroutines.launch
                                     }
                                 },
                             )
-                            if (!wide) IconButton({ if (!referenceExpanded) { finishTyping(); questionExpanded = true } else questionExpanded = false }, shapes = IconButtonDefaults.shapes()) {
+                            if (!wide) IconButton({ if (!referenceExpanded) { finishTyping(); questionExpanded = true } else questionExpanded = false }) {
                                 Icon(if (referenceExpanded) FolioIcons.ChevronUp else FolioIcons.ChevronDown, if (referenceExpanded) "Collapse question" else "Expand question")
                             }
                         }
@@ -557,13 +563,13 @@ import kotlinx.coroutines.launch
             SegmentedButton(selected = selected, onClick = { onModeChange(mode) }, enabled = enabled,
                 modifier = Modifier.heightIn(min = 48.dp).then(if (showLabels) Modifier else Modifier.width(48.dp))
                     .semantics { contentDescription = "$label response${if (waiting) ", has working" else ""}" },
-                shape = SegmentedButtonDefaults.itemShape(index, 3),
+                shape = SegmentedButtonDefaults.itemShape(index, 3, FolioShapes.shape),
                 colors = SegmentedButtonDefaults.colors(
                     activeContainerColor = colors.secondaryContainer, activeContentColor = colors.onSecondaryContainer,
                     inactiveContainerColor = colors.surface, inactiveContentColor = colors.onSurfaceVariant),
                 icon = {},
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     BadgedBox(badge = { if (waiting) Badge(containerColor = colors.primary) }) {
                         Icon(when (mode) { "type" -> FolioIcons.Keyboard; "exam" -> FolioIcons.Paper; else -> FolioIcons.Pen }, null, Modifier.size(18.dp))
                     }
@@ -645,7 +651,7 @@ internal fun shareText(context: android.content.Context, text: String?, image: j
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable internal fun ShareTextButton(typed: Boolean, onShare: (questionOnly: Boolean) -> Unit) {
     Box(
-        Modifier.size(48.dp).clip(androidx.compose.foundation.shape.CircleShape).combinedClickable(
+        Modifier.size(48.dp).clip(FolioShapes.shape).combinedClickable(
             role = androidx.compose.ui.semantics.Role.Button,
             onClickLabel = if (typed) "Share your response" else "Share a picture of your working out and copy the text",
             onLongClickLabel = "Share question text only",

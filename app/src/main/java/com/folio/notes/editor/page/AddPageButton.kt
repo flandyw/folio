@@ -26,8 +26,8 @@ internal fun AddPageButton(label: String, onClick: () -> Unit, onLongClick: () -
     Surface(
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-        shape = FolioShapes.large,
-        modifier = modifier.guardUiTouches().clip(FolioShapes.large).combinedClickable(
+        shape = FolioShapes.shape,
+        modifier = modifier.guardUiTouches().clip(FolioShapes.shape).combinedClickable(
             role = Role.Button,
             onClick = onClick,
             onLongClickLabel = "Choose next page paper",

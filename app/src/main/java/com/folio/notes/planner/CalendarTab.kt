@@ -3,6 +3,7 @@
 package com.folio.notes.planner
 
 import androidx.compose.ui.text.input.ImeAction
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import android.content.ClipData
 import androidx.compose.foundation.BorderStroke
@@ -50,6 +51,9 @@ import com.folio.notes.study.focalSubjectSpans
 import com.folio.notes.ui.FolioDestinationInset
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import org.json.JSONObject
@@ -278,7 +282,7 @@ private class RowActions(val onTask: (String, String) -> Unit, val onEditTask: (
 @Composable private fun MonthGrid(weeks: List<List<Calendar.Day>>, selected: LocalDate, today: LocalDate, wide: Boolean, onSelect: (LocalDate) -> Unit) {
     val lines = MaterialTheme.colorScheme.outlineVariant
     val peak = maxOf(1, weeks.maxOfOrNull { w -> w.sumOf { it.minutes } } ?: 1)
-    Surface(shape = FolioShapes.large, border = BorderStroke(1.dp, lines), color = MaterialTheme.colorScheme.surface) {
+    Surface(shape = FolioShapes.shape, border = BorderStroke(1.dp, lines), color = MaterialTheme.colorScheme.surface) {
         Column {
             Row(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainer)) {
                 listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun").forEach {
@@ -296,21 +300,21 @@ private class RowActions(val onTask: (String, String) -> Unit, val onEditTask: (
                     if (wide) {
                         VerticalDivider(color = lines)
                         val minutes = week.sumOf { it.minutes }
-                        Column(Modifier.width(72.dp).padding(FolioSpacing.dp8), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                        Column(Modifier.width(72.dp).padding(FolioSpacing.dp8), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             Text(if (minutes > 0) formatMinutes(minutes) else "–", style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (minutes > 0) FontWeight.Medium else null, color = if (minutes > 0) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
-                            if (minutes > 0) Box(Modifier.fillMaxWidth().height(4.dp).clip(CircleShape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
-                                Box(Modifier.fillMaxWidth(minutes.toFloat() / peak).fillMaxHeight().clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = .6f)))
+                            if (minutes > 0) Box(Modifier.fillMaxWidth().height(4.dp).clip(FolioShapes.shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+                                Box(Modifier.fillMaxWidth(minutes.toFloat() / peak).fillMaxHeight().clip(FolioShapes.shape).background(MaterialTheme.colorScheme.primary.copy(alpha = .6f)))
                             }
                         }
                     }
                 }
             }
             HorizontalDivider(color = lines)
-            FlowRow(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp6),
+            FlowRow(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLow).padding(FolioSpacing.dp8),
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                 Calendar.Kind.entries.forEach { kind ->
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         Dot(kindColor(kind)); Text(kind.label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -334,7 +338,7 @@ private const val CELL_LINES = 3
         .semantics { selected = active; contentDescription = "${if (isToday) "Today, " else ""}${day.date}, ${open.size} open, $done done, ${formatMinutes(day.minutes)} of study" },
         verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(24.dp).clip(CircleShape).background(if (isToday) scheme.primary else Color.Transparent), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(24.dp).clip(FolioShapes.shape).background(if (isToday) scheme.primary else Color.Transparent), contentAlignment = Alignment.Center) {
                 Text("${day.date.dayOfMonth}", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Medium,
                     color = if (isToday) scheme.onPrimary else if (day.inMonth) scheme.onSurface else scheme.onSurfaceVariant.copy(alpha = .6f))
             }
@@ -347,7 +351,7 @@ private const val CELL_LINES = 3
             }
         } else {
             open.take(CELL_LINES).forEach { item ->
-                Row(Modifier.fillMaxWidth().clip(FolioShapes.bar).background(when { item.fixed -> scheme.error.copy(alpha = .1f); item.kind == Calendar.Kind.EVENT -> scheme.secondary.copy(alpha = .1f); else -> Color.Transparent })
+                Row(Modifier.fillMaxWidth().clip(FolioShapes.shape).background(when { item.fixed -> scheme.error.copy(alpha = .1f); item.kind == Calendar.Kind.EVENT -> scheme.secondary.copy(alpha = .1f); else -> Color.Transparent })
                     .padding(horizontal = FolioSpacing.dp4, vertical = 1.dp).alpha(if (day.inMonth) 1f else .7f),
                     verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                     Dot(kindColor(item.kind))
@@ -365,7 +369,7 @@ private const val CELL_LINES = 3
     overdue: List<JSONObject>, actions: RowActions, onShift: (Int) -> Unit, onTimetable: () -> Unit,
     onWeek: (() -> Unit)?, moveEnabled: Boolean, onMoveToToday: (String?) -> Unit, onMoveHere: (String) -> Unit) {
     val open = plan.items.filterNot(::itemDone); val banked = plan.items.filter(::itemDone)
-    Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(verticalAlignment = Alignment.Top) {
                 Text(dayTitle(day, today), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
@@ -387,7 +391,7 @@ private const val CELL_LINES = 3
                 }
             } else if (!hasTimetable) TextButton(onTimetable, contentPadding = PaddingValues(0.dp)) { Text("Set up your class timetable to see classes here") }
             if (open.isNotEmpty()) DaySection("To do", open.size) { open.forEach { DayItemRow(it, actions) } }
-            else Column(Modifier.fillMaxWidth().clip(FolioShapes.large).background(MaterialTheme.colorScheme.surfaceContainer).padding(FolioSpacing.dp24),
+            else Column(Modifier.fillMaxWidth().clip(FolioShapes.shape).background(MaterialTheme.colorScheme.surfaceContainer).padding(FolioSpacing.dp24),
                 horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                 Icon(FolioIcons.Calendar, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(if (banked.isNotEmpty()) "All done" else "Nothing planned", style = MaterialTheme.typography.titleSmall)
@@ -421,7 +425,7 @@ private const val CELL_LINES = 3
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
                 week.forEachIndexed { index, day ->
                     if (index > 0) HorizontalDivider(Modifier.padding(vertical = FolioSpacing.dp8))
-                    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         val date = day.date.format(dateFormat)
                         Text(day.cycleDay?.let { "$date · Day $it" } ?: date, Modifier.semantics { heading() },
                             style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
@@ -445,20 +449,20 @@ private const val CELL_LINES = 3
 }
 
 @Composable private fun DaySection(title: String, count: Int, muted: Boolean = false, rows: @Composable ColumnScope.() -> Unit) {
-    Column(Modifier.alpha(if (muted) .85f else 1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(Modifier.alpha(if (muted) .85f else 1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Text("$count ${if (count == 1) "item" else "items"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         // One list with hairlines, not a card per item.
-        Surface(shape = FolioShapes.medium, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), color = MaterialTheme.colorScheme.surface) {
+        Surface(shape = FolioShapes.shape, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), color = MaterialTheme.colorScheme.surface) {
             Column { rows() }
         }
     }
 }
 
 @Composable private fun ItemLine(dot: Color, title: String, meta: String, faded: Boolean = false, onClick: (() -> Unit)? = null, trailing: @Composable RowScope.() -> Unit = {}) {
-    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp6),
+    Row(Modifier.fillMaxWidth().then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier).padding(FolioSpacing.dp8),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Dot(dot)
         Column(Modifier.weight(1f)) {
@@ -470,10 +474,10 @@ private const val CELL_LINES = 3
     }
 }
 
-@Composable private fun Badge(label: String, filled: Boolean = false) = Surface(shape = FolioShapes.small,
+@Composable private fun Badge(label: String, filled: Boolean = false) = Surface(shape = FolioShapes.shape,
     color = if (filled) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
     border = if (filled) null else BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)) {
-    Text(label, Modifier.padding(horizontal = FolioSpacing.dp6, vertical = 2.dp), style = MaterialTheme.typography.labelSmall)
+    Text(label, Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall)
 }
 
 /** One row: the two things you do while scanning (open, finish) stay on it; the rare ones hide behind "more". */

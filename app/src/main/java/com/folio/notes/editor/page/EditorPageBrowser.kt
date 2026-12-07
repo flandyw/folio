@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
 package com.folio.notes.editor.page
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
@@ -43,6 +44,9 @@ import com.folio.notes.model.resolvePageLabel
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import kotlin.math.roundToInt
 
 @Composable internal fun EditorPageBrowser(state: FolioState, model: FolioViewModel, overlays: EditorOverlayState,
@@ -84,10 +88,10 @@ import kotlin.math.roundToInt
         }
         OutlinedTextField(pageQuery, { pageQuery = it }, Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24),
             label = { Text("Find a page by name or number") }, placeholder = { Text("e.g. Quadratics or 12") }, singleLine = true,
-            shape = FolioShapes.large,
+            shape = FolioShapes.shape,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-            leadingIcon = { Icon(FolioIcons.Search, null) }, trailingIcon = { if (pageQuery.isNotEmpty()) IconButton({ pageQuery = "" }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear page search") } })
+            leadingIcon = { Icon(FolioIcons.Search, null) }, trailingIcon = { if (pageQuery.isNotEmpty()) IconButton({ pageQuery = "" }) { Icon(FolioIcons.Close, "Clear page search") } })
         Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp24), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             PageFilter.entries.forEach { option ->
                 FilterChip(pageFilter == option, { pageFilter = option }, { Text(option.label) })
@@ -103,13 +107,12 @@ import kotlin.math.roundToInt
             OutlinedTextField(pageNumber, { pageNumber = it.take(100) },
                 label = { Text("Page number, name or PDF label") }, supportingText = { Text(if (pageNumber.isNotBlank() && resolvePageLabel(note.pages, pdfLabels, pageNumber) == null) "No page matches. Enter a page number, title or PDF label." else "Use label:3 for printed PDF page 3, or name:12 for a page named 12.") }, singleLine = true,
                 isError = pageNumber.isNotBlank() && resolvePageLabel(note.pages, pdfLabels, pageNumber) == null,
-                shape = FolioShapes.large,
+                shape = FolioShapes.shape,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
                 keyboardActions = KeyboardActions(onGo = { goToPage() }),
                 modifier = Modifier.weight(1f).focusRequester(jumpFocus))
             FilledTonalButton(::goToPage,
-                enabled = resolvePageLabel(note.pages, pdfLabels, pageNumber) != null,
-                shapes = ButtonDefaults.shapes()) { Text("Go") }
+                enabled = resolvePageLabel(note.pages, pdfLabels, pageNumber) != null) { Text("Go") }
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24), verticalAlignment = Alignment.CenterVertically) {
             Text(if (canDrag) "Long-press a page and drag to reorder it." else "${countOf(visiblePages.size, "page")} · tap to open", Modifier.weight(1f).padding(start = FolioSpacing.dp8), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -137,7 +140,7 @@ import kotlin.math.roundToInt
             }
         }
         val insertion = dragFrom?.let { (it + ((dragDelta + dragScroll) / rowHeightPx).roundToInt()).coerceIn(0, note.pages.lastIndex) }
-        if (insertion != null) Text("Release to move page ${dragFrom!! + 1} to position ${insertion + 1}", Modifier.padding(horizontal = 24.dp), style = MaterialTheme.typography.labelMedium)
+        if (insertion != null) Text("Release to move page ${dragFrom!! + 1} to position ${insertion + 1}", Modifier.padding(horizontal = FolioSpacing.dp24), style = MaterialTheme.typography.labelMedium)
         if (pageBrowserGrid && visiblePages.isNotEmpty()) LazyVerticalGrid(
             columns = GridCells.Adaptive(144.dp), state = browserGrid,
             modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
@@ -146,7 +149,7 @@ import kotlin.math.roundToInt
         ) {
             gridItems(visiblePages, key = { it.value.id }) { (index, item) ->
                 var menu by remember(item.id) { mutableStateOf(false) }
-                Surface(onClick = { jumpTo(index); pageBrowser = false }, shape = FolioShapes.large,
+                Surface(onClick = { jumpTo(index); pageBrowser = false }, shape = FolioShapes.shape,
                     color = if (index == state.pageIndex) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                         PageThumbnail(note.id, item, model.thumbnails, Modifier.fillMaxWidth().height(152.dp), previewWidth = 144.dp)
@@ -217,16 +220,16 @@ import kotlin.math.roundToInt
         HorizontalDivider()
         FlowRow(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12),
             horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            FilledTonalButton({ addPage(); pageBrowser = false }, shapes = ButtonDefaults.shapes()) {
+            FilledTonalButton({ addPage(); pageBrowser = false }) {
                 Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add page")
             }
-            OutlinedButton({ revealNewPage(model.insertPage(state.pageIndex + 1)); pageBrowser = false }, shapes = ButtonDefaults.shapes()) {
+            OutlinedButton({ revealNewPage(model.insertPage(state.pageIndex + 1)); pageBrowser = false }) {
                 Text("Insert after ${state.pageIndex + 1}")
             }
-            TextButton({ model.duplicatePage()?.let { revealNewPage(it) }; pageBrowser = false }, shapes = ButtonDefaults.shapes()) {
+            TextButton({ model.duplicatePage()?.let { revealNewPage(it) }; pageBrowser = false }) {
                 Icon(FolioIcons.Copy, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Duplicate")
             }
-            TextButton({ pageBrowser = false; openPaperMenu(true) }, shapes = ButtonDefaults.shapes()) { Text("Choose paper") }
+            TextButton({ pageBrowser = false; openPaperMenu(true) }) { Text("Choose paper") }
         }
         EditorPageDialogs(note, model, overlays)
     }

@@ -4,7 +4,6 @@ package com.folio.notes.editor.follow
 import androidx.compose.foundation.*
 import androidx.compose.foundation.gestures.*
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -13,6 +12,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.*
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.IconButton
 
 /**
  * Compact icons retain full touch targets and spoken labels inside the floating toolbar.
@@ -31,7 +32,7 @@ import androidx.compose.ui.unit.dp
     ) {
         IconButton(
             onClick, modifier = Modifier.size(40.dp), enabled = enabled,
-            shape = CircleShape,
+            shape = FolioShapes.shape,
             colors = IconButtonDefaults.iconButtonColors(
                 containerColor = if (active) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent,
                 contentColor = if (active) MaterialTheme.colorScheme.onSecondaryContainer else LocalContentColor.current

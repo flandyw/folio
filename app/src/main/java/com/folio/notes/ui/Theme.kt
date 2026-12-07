@@ -278,24 +278,9 @@ fun darkSchemeFor(palette: ThemePalette): ColorScheme = when (palette) {
     else -> DarkColors
 }
 
-/**
- * Stock Material shape tiers remapped onto [FolioShapes], so components that fall back to
- * `MaterialTheme.shapes` (menus, tooltips, chips, cards, drawers, sheets, dialogs) sit on
- * Folio's corner scale instead of Material's 4/8/12/16/20/28/32/48 radii. The tiers are
- * shifted up in order so every Folio size is represented: the stock `medium` card becomes
- * Folio's `large` (matching the cards styled by hand), and the expressive extras fold into
- * the largest two tiers.
- */
-private val FolioMaterialShapes = Shapes(
-    extraSmall = FolioShapes.small,
-    small = FolioShapes.medium,
-    medium = FolioShapes.large,
-    large = FolioShapes.extraLarge,
-    extraLarge = FolioShapes.panel,
-    largeIncreased = FolioShapes.extraLarge,
-    extraLargeIncreased = FolioShapes.panel,
-    extraExtraLarge = FolioShapes.panel,
-)
+/** Every stock Material shape tier is the one Folio radius, so components that fall back to `MaterialTheme.shapes` match. */
+private val FolioMaterialShapes = FolioShapes.shape.let { Shapes(extraSmall = it, small = it, medium = it, large = it, extraLarge = it,
+    largeIncreased = it, extraLargeIncreased = it, extraExtraLarge = it) }
 
 /** True-black backgrounds for OLED screens; accents stay untouched so ink keeps its hue. */
 fun ColorScheme.withAmoled(): ColorScheme = copy(

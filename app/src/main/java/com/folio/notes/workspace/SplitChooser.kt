@@ -34,6 +34,8 @@ import com.folio.notes.library.NotebookFace
 import com.folio.notes.model.Notebook
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 
 /**
  * The empty half of a new split: the documents that can go beside the editor, chosen right here
@@ -63,7 +65,7 @@ import com.folio.notes.ui.FolioSpacing
                 Icon(FolioIcons.Split, null, tint = MaterialTheme.colorScheme.primary)
                 Text(if (replacing) "Show another document here" else "Open beside", Modifier.weight(1f),
                     style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                IconButton(onCancel, shapes = IconButtonDefaults.shapes()) {
+                IconButton(onCancel) {
                     Icon(FolioIcons.Close, if (replacing) "Keep the current document" else "Cancel split view")
                 }
             }
@@ -73,12 +75,12 @@ import com.folio.notes.ui.FolioSpacing
                 label = { Text("Search notebooks") },
                 leadingIcon = { Icon(FolioIcons.Search, null) },
                 trailingIcon = if (query.isEmpty()) null else {
-                    { IconButton({ query = "" }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Clear search") } }
+                    { IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear search") } }
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-                shape = FolioShapes.large,
+                shape = FolioShapes.shape,
             )
             if (choices.isEmpty) {
                 Box(Modifier.fillMaxSize().padding(FolioSpacing.dp24), contentAlignment = Alignment.Center) {
@@ -126,7 +128,7 @@ private fun LazyGridScope.section(title: String) {
 @Composable private fun ChooserTile(note: Notebook, thumbnails: PageThumbnailCache, detail: String, onClick: () -> Unit) {
     val title = note.title.ifBlank { "Untitled" }
     Column(
-        Modifier.fillMaxWidth().clip(FolioShapes.medium).clickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().clip(FolioShapes.shape).clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "Open $title beside the editor" }
             .padding(FolioSpacing.dp4),
         verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4),

@@ -4,7 +4,6 @@ package com.folio.notes.editor.toolbar
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -29,9 +28,11 @@ import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioPopover
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.PopoverGroup
 import com.folio.notes.ui.PopoverRow
 import com.folio.notes.ui.PopoverTile
+import com.folio.notes.ui.TextButton
 import com.folio.notes.workspace.LocalSplitView
 
 internal val EditorFloatingGroupHeight: Dp @Composable get() = if (showEditorToolNames()) (if (largeEditorControls()) 72.dp else 60.dp) else if (largeEditorControls()) 56.dp else 40.dp
@@ -53,7 +54,7 @@ private val BarGap = FolioSpacing.dp12
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.height(EditorFloatingGroupHeight).guardUiTouches(),
-        shape = CircleShape,
+        shape = FolioShapes.shape,
         color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
         shadowElevation = 6.dp,
@@ -216,7 +217,7 @@ private val BarGap = FolioSpacing.dp12
                             PopoverTile(FolioIcons.Rename, "Rename", Modifier.weight(1f)) { run(onRename) }
                             PopoverTile(if (starred) FolioIcons.StarFilled else FolioIcons.Star, "Favourite", Modifier.weight(1f), active = starred) { run(onStar) }
                         }
-                        Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             if (onFitAll != null || !dense) {
                                 PopoverGroup("Page") {
                                     // The bar only shows these when it is wide; they must still be reachable here.
@@ -275,7 +276,7 @@ private val BarGap = FolioSpacing.dp12
         EditorBar(tabs = null, activeId = null, onHome = {}, onSelectTab = {}, onCloseTab = {}, onNewTab = null) {
             BarRows(stacked, side, tools = mainTools, left = { DockRow {
                 // Answer space reads as a count with its own − / +, not as two loose zoom-like buttons.
-                Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         DockButton(FolioIcons.Minus, "Remove answer lines", { onFewerLines?.invoke() }, enabled = onFewerLines != null)
                         Row(Modifier.widthIn(min = 72.dp), verticalAlignment = Alignment.CenterVertically,
@@ -347,7 +348,7 @@ private val BarGap = FolioSpacing.dp12
     val statusColor = if (saveFailed && !retryingSave) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
     // A slim clickable row rather than a TextButton: TextButton forces a 40dp min
     // height, which pushed the status line away from the title in the wide layout.
-    Row(Modifier.clip(FolioShapes.small)
+    Row(Modifier.clip(FolioShapes.shape)
         .clickable(role = Role.Button) { detailsOpen = true }
         .padding(horizontal = FolioSpacing.dp2, vertical = FolioSpacing.dp2),
         verticalAlignment = Alignment.CenterVertically) {

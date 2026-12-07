@@ -14,6 +14,8 @@ import com.folio.notes.input.guardUiTouches
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
 
 /**
  * Model and reasoning level for background classification, separate from Page review's choice, so a smaller,
@@ -32,11 +34,11 @@ internal fun ClassifierModelControls(chatGpt: ChatGptManager, modifier: Modifier
         ChatGptInference.MODEL_DEFAULT -> "Model default"
         else -> ChatGptInference.effortLabel(pref)
     }
-    Row(modifier, horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
         var modelsOpen by remember { mutableStateOf(false) }
         var effortsOpen by remember { mutableStateOf(false) }
         Box(Modifier.weight(1f)) {
-            OutlinedButton({ modelsOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = state.models.isNotEmpty(), shapes = ButtonDefaults.shapes()) {
+            OutlinedButton({ modelsOpen = true }, modifier = Modifier.fillMaxWidth(), enabled = state.models.isNotEmpty()) {
                 Text(when {
                     state.models.isEmpty() -> "Loading models…"
                     modelPref == null -> "Same as Page review · ${model?.name.orEmpty()}"
@@ -54,7 +56,7 @@ internal fun ClassifierModelControls(chatGpt: ChatGptManager, modifier: Modifier
             }
         }
         Box {
-            OutlinedButton({ effortsOpen = true }, enabled = model?.efforts?.isNotEmpty() == true, shapes = ButtonDefaults.shapes()) {
+            OutlinedButton({ effortsOpen = true }, enabled = model?.efforts?.isNotEmpty() == true) {
                 Text(if (model?.efforts.isNullOrEmpty()) "Model default" else effortText(effortPref).substringBefore(" ("), maxLines = 1)
                 Icon(FolioIcons.ChevronDown, null)
             }

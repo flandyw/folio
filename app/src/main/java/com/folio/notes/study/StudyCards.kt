@@ -12,9 +12,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
 import java.text.DateFormat
 import java.time.ZoneId
 import java.util.Date
@@ -23,7 +26,7 @@ import java.util.Date
 internal fun HistoryCard(entry: FocalStudyEntry, subject: String?, color: Color, dedicated: Boolean,
                         onShow: (() -> Unit)?, onDelete: (() -> Unit)?) {
     val time = DateFormat.getTimeInstance(DateFormat.SHORT)
-    Surface(shape = FolioShapes.large, color = color, onClick = onShow ?: {}, enabled = onShow != null) {
+    Surface(shape = FolioShapes.shape, color = color, onClick = onShow ?: {}, enabled = onShow != null) {
         Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp16, top = FolioSpacing.dp12, bottom = FolioSpacing.dp12,
             end = if (onDelete != null) FolioSpacing.dp4 else FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -60,7 +63,7 @@ internal fun PlannedStudyCard(entry: FocalStudyEntry, subjects: List<FocalSubjec
     val whenLabel = focalPlanWhen(slots, now, zone)
     val overdue = focalPlanOverdue(slots, now)
     val current = slots.any { it.startAt <= now && (it.endAt ?: it.startAt) > now }
-    Surface(shape = FolioShapes.large, color = color) {
+    Surface(shape = FolioShapes.shape, color = color) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
@@ -71,7 +74,7 @@ internal fun PlannedStudyCard(entry: FocalStudyEntry, subjects: List<FocalSubjec
                         style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
                 whenLabel?.let { label ->
-                    Surface(shape = FolioShapes.small, color = when {
+                    Surface(shape = FolioShapes.shape, color = when {
                         overdue -> scheme.errorContainer
                         current -> scheme.primaryContainer
                         else -> scheme.secondaryContainer
@@ -95,8 +98,8 @@ internal fun PlannedStudyCard(entry: FocalStudyEntry, subjects: List<FocalSubjec
             if (details.second.isNotEmpty()) Text("Topics: ${details.second.joinToString(" · ")}", style = MaterialTheme.typography.bodySmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                onEdit?.let { OutlinedButton(it, shapes = ButtonDefaults.shapes(), modifier = Modifier.heightIn(min = 48.dp)) { Text(if (conflicted) "Review" else "Edit") } }
-                Button(onStart, enabled = enabled, shapes = ButtonDefaults.shapes(),
+                onEdit?.let { OutlinedButton(it, modifier = Modifier.heightIn(min = 48.dp)) { Text(if (conflicted) "Review" else "Edit") } }
+                Button(onStart, enabled = enabled,
                     modifier = Modifier.weight(1f).heightIn(min = 48.dp)) {
                     Icon(FolioIcons.Play, null)
                     Spacer(Modifier.width(FolioSpacing.dp8))

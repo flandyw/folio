@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.*
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.app.FolioViewModel
 import com.folio.notes.editor.EditorPaperState
@@ -40,7 +41,7 @@ import com.folio.notes.ui.FolioSpacing
             if (nextPaperMenu) nextPagePaper = chosenPaper else model.setPaper(chosenPaper)
             if (savePaperDefault) model.setDefaultPaper(chosenPaper)
             paperMenu = false
-        }, shapes = ButtonDefaults.shapes()) { Text("Apply") }
+        }) { Text("Apply") }
     }) {
         Column {
             Text(if (nextPaperMenu) "Choose the style for the next blank page." else "Choose the style for this page.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(bottom = FolioSpacing.dp8))
@@ -56,11 +57,11 @@ import com.folio.notes.ui.FolioSpacing
                 Surface(
                     selected = selectedPaper,
                     onClick = { chosenPaper = p },
-                    shape = FolioShapes.large,
+                    shape = FolioShapes.shape,
                     color = if (selectedPaper) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surface,
                     modifier = Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp2).semantics { role = Role.RadioButton }
                 ) {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
                         RadioButton(selectedPaper, null)
                         Column(Modifier.padding(start = FolioSpacing.dp8).weight(1f)) {
                             Text(editorPaperLabel(p), style = MaterialTheme.typography.bodyMedium)

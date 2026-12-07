@@ -2,6 +2,7 @@
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -37,6 +38,8 @@ import com.folio.notes.model.Notebook
 import com.folio.notes.ui.EmptyHint
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.CancellationException
 import java.io.File
 
@@ -73,7 +76,7 @@ internal fun MistakeDetailCard(
         }
         Text(facts.joinToString(" · "), style = MaterialTheme.typography.bodyMedium,
             color = if (!mistake.suspended && dueText.contains("overdue")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
-        Button(onPractice, enabled = !working && !mistake.suspended, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp), shapes = ButtonDefaults.shapes()) {
+        Button(onPractice, enabled = !working && !mistake.suspended, modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp)) {
             if (working) LoadingIndicator(Modifier.size(20.dp))
             else Icon(FolioIcons.Pen, null)
             Spacer(Modifier.width(FolioSpacing.dp8))
@@ -95,14 +98,14 @@ internal fun MistakeDetailCard(
                 if (!mistake.questionText.isNullOrBlank()) RichText(mistake.questionText, style = MaterialTheme.typography.bodyLarge)
                 else if (mistake.attachments.isEmpty()) EmptyHint("No extra question text saved. Use the question reference above.")
                 AttachmentGallery(mistake, userId, attachments)
-                TextButton({ showMetadata = !showMetadata }, shapes = ButtonDefaults.shapes()) {
+                TextButton({ showMetadata = !showMetadata }) {
                     Icon(if (showMetadata) FolioIcons.ChevronUp else FolioIcons.ChevronDown, null)
                     Text(if (showMetadata) "Hide question information" else "Marks, topic & review information")
                 }
                 if (showMetadata) MistakeMetaGrid(mistake, schedule, due, now)
             }
             1 -> {
-                Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
                     Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         Text("The correction", style = MaterialTheme.typography.titleMedium)
                         RichText(mistake.correction.ifBlank { "No correction saved in Focal." }, style = MaterialTheme.typography.bodyLarge)
@@ -116,7 +119,7 @@ internal fun MistakeDetailCard(
                 if (attempts.isEmpty()) Text("Work through the question once and your page will appear here. Every attempt is kept.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 attempts.sortedByDescending { it.second.completedAt ?: "9999" }.forEach { (note, attempt) ->
                     val done = attempt.completedAt != null
-                    Surface(onClick = { onOpenAttempt(note.id, attempt.practicePageId, attempt.reviewId, done) }, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(onClick = { onOpenAttempt(note.id, attempt.practicePageId, attempt.reviewId, done) }, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                             val rating = attempt.rating?.let(ReviewRating::parse)
                             Icon(if (done) FolioIcons.CheckCircle else FolioIcons.Clock, null,
@@ -138,10 +141,10 @@ internal fun MistakeDetailCard(
         }
         // Destructive and rarely needed: kept at the end, away from Practise.
         HorizontalDivider(Modifier.padding(top = FolioSpacing.dp8))
-        TextButton({ showDelete = true }, enabled = !working, shapes = ButtonDefaults.shapes(),
+        TextButton({ showDelete = true }, enabled = !working,
             colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) {
             Icon(FolioIcons.Delete, null, Modifier.size(18.dp))
-            Spacer(Modifier.width(FolioSpacing.dp6))
+            Spacer(Modifier.width(FolioSpacing.dp8))
             Text("Delete this card")
         }
     }
@@ -158,14 +161,13 @@ internal fun DeleteCardDialog(question: String, working: Boolean, onDismiss: () 
         icon = { Icon(FolioIcons.Delete, null) },
         title = { Text("Delete this card?") },
         text = { Text("“${question.trim().take(140)}” leaves your review list on all devices. Your responses on this device are kept.") },
-        dismissButton = { TextButton(onDismiss, enabled = !working, shapes = ButtonDefaults.shapes()) { Text("Keep") } },
+        dismissButton = { TextButton(onDismiss, enabled = !working) { Text("Keep") } },
         confirmButton = {
             Button(
                 onConfirm,
                 enabled = !working,
                 colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error,
                     contentColor = MaterialTheme.colorScheme.onError),
-                shapes = ButtonDefaults.shapes(),
             ) { Text("Delete card") }
         },
     )
@@ -185,11 +187,11 @@ private fun MistakeMetaGrid(mistake: ExamTrackMistake, schedule: MistakeSchedule
         if (mistake.reviewHistory.isNotEmpty()) add("History" to "${mistake.reviewHistory.size} review${if (mistake.reviewHistory.size == 1) "" else "s"}")
     }
     if (items.isEmpty()) return
-    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         items.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 row.forEach { (label, value) ->
-                    Surface(Modifier.weight(1f), shape = FolioShapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Surface(Modifier.weight(1f), shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8)) {
                             Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, maxLines = 2, overflow = TextOverflow.Ellipsis)
@@ -244,28 +246,28 @@ private fun AttachmentImage(attachment: MistakeAttachment, user: String, attachm
         catch (e: CancellationException) { throw e }
         catch (_: Exception) { failed = true }
     }
-    Surface(shape = FolioShapes.large, tonalElevation = 1.dp) {
+    Surface(shape = FolioShapes.shape, tonalElevation = 1.dp) {
         when {
             file != null -> Column {
                 AsyncImage(
                     file, attachment.name, imageLoader = loader,
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(FolioShapes.large).clickable(onClickLabel = "Enlarge attachment") { expanded = true }
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 300.dp).clip(FolioShapes.shape).clickable(onClickLabel = "Enlarge attachment") { expanded = true }
                 )
                 Text(
-                    "${attachment.name} · Tap to enlarge", Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp6),
+                    "${attachment.name} · Tap to enlarge", Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
                     style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
             }
-            failed -> Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+            failed -> Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 Icon(FolioIcons.BrokenImage, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                 Column(Modifier.weight(1f)) {
                     Text(attachment.name, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text("Unavailable offline", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-                TextButton({ retry++ }, shapes = ButtonDefaults.shapes()) { Text("Retry") }
+                TextButton({ retry++ }) { Text("Retry") }
             }
-            else -> Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+            else -> Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 LoadingIndicator(Modifier.size(20.dp))
                 Text("Loading ${attachment.name}…", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
@@ -281,9 +283,9 @@ private fun AttachmentImage(attachment: MistakeAttachment, user: String, attachm
         Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.surface) {
             Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                 Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClose, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.Close, "Close attachment") }
+                    IconButton(onClose) { Icon(FolioIcons.Close, "Close attachment") }
                     Text(name, Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    TextButton({ zoom = 1f; offset = Offset.Zero }, shapes = ButtonDefaults.shapes()) { Text("Reset") }
+                    TextButton({ zoom = 1f; offset = Offset.Zero }) { Text("Reset") }
                 }
                 Box(Modifier.weight(1f).fillMaxWidth().clip(RectangleShape).pointerInput(Unit) {
                     // Double-tap toggles between fitted and a close look.
@@ -301,9 +303,9 @@ private fun AttachmentImage(attachment: MistakeAttachment, user: String, attachm
                     })
                 }
                 Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton({ zoom = (zoom - .5f).coerceAtLeast(1f); offset = Offset.Zero }, shapes = ButtonDefaults.shapes()) { Text("Zoom out") }
+                    TextButton({ zoom = (zoom - .5f).coerceAtLeast(1f); offset = Offset.Zero }) { Text("Zoom out") }
                     Text("${(zoom * 100).toInt()}%", style = MaterialTheme.typography.labelLarge)
-                    TextButton({ zoom = (zoom + .5f).coerceAtMost(5f) }, shapes = ButtonDefaults.shapes()) { Text("Zoom in") }
+                    TextButton({ zoom = (zoom + .5f).coerceAtMost(5f) }) { Text("Zoom in") }
                 }
             }
         }

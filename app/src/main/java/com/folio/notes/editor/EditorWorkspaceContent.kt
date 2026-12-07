@@ -107,6 +107,7 @@ import com.folio.notes.input.StylusShortcutEffect
 import com.folio.notes.input.StylusShortcutManager
 import com.folio.notes.input.StylusShortcuts
 import com.folio.notes.input.guardUiTouches
+import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.marking.LongResponseAttemptsPanel
 import com.folio.notes.marking.LongResponseBar
@@ -1015,14 +1016,14 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
             val density = LocalDensity.current
             if (music != null) LaunchedEffect(Unit) {
                 snapshotFlow { musicToolbarFull }.collectLatest { full ->
-                    if (full > 0) { delay(160); musicToolbarDp = with(density) { full.toDp() } + FolioSpacing.dp6 }
-                    else musicToolbarDp = FolioSpacing.dp6
+                    if (full > 0) { delay(160); musicToolbarDp = with(density) { full.toDp() } + 6.dp }
+                    else musicToolbarDp = 6.dp
                 }
             }
             val musicInsets = music?.let { stage ->
                 MusicStageInsets(
                     top = if (stage.performance) MusicStageMetrics.PERFORMANCE_TOP
-                        else (if (stage.showToolbar) musicToolbarDp else FolioSpacing.dp6) + FolioSpacing.dp4,
+                        else (if (stage.showToolbar) musicToolbarDp else 6.dp) + FolioSpacing.dp4,
                     bottom = MusicStageMetrics.BOTTOM,
                     side = if (stage.performance) MusicStageMetrics.PERFORMANCE_GUTTER else MusicStageMetrics.RAIL_GUTTER,
                     gap = MusicStageMetrics.GAP)
@@ -1367,7 +1368,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                 FastScrollTrack(pages, note.pages.size, scrubbing, Modifier.fillMaxSize())
             }
             if (!paged && !page.infinite && music == null) EditorDocumentSelection(note, model, editor.interaction, editor.documentInput, quick.colors(InkColors.INK_GROUP),
-                Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp, start = 8.dp, end = 8.dp).guardUiTouches().zIndex(12f))
+                Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp, start = FolioSpacing.dp8, end = FolioSpacing.dp8).guardUiTouches().zIndex(12f))
             if (state.documentHistoryBusy) LinearProgressIndicator(Modifier.align(Alignment.TopCenter).fillMaxWidth().padding(top = floatingToolbarTop).semanticsLabel("Restoring document action"))
             if (music != null && musicInsets != null) music.chrome(this, musicInsets)
             if (music == null && note.pages.isNotEmpty() && (!page.infinite || note.pages.size > 1)) PageNavigator(
@@ -1437,7 +1438,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                                     ExamTimerChip(state.timer, onLongClick = {
                                         if (state.timer.phase != ExamTimerPhase.IDLE) model.toggleTimerPause()
                                     }) { timerPanel = true }
-                                    if (openFocalStudy != null) IconButton(openFocalStudy, shapes = IconButtonDefaults.shapes()) {
+                                    if (openFocalStudy != null) IconButton(openFocalStudy) {
                                         Icon(FolioIcons.School, "Open Focal study")
                                     }
                                 }

@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
 package com.folio.notes.editor.page
 
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -185,7 +186,7 @@ import kotlinx.coroutines.CancellationException
         }) {
         Surface(
             Modifier.fillMaxSize(),
-            shape = if (documentPage || (fullscreen && !pageCamera)) RectangleShape else FolioShapes.medium,
+            shape = if (documentPage || (fullscreen && !pageCamera)) RectangleShape else FolioShapes.shape,
             color = canvasBackground,
             shadowElevation = 0.dp,
             tonalElevation = 0.dp,
@@ -260,7 +261,7 @@ import kotlinx.coroutines.CancellationException
                     Icon(FolioIcons.Pdf, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text("Couldn't open this PDF page", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                     Text("Check the file still exists, then try again.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FilledTonalButton({ assets.retry() }, shapes = ButtonDefaults.shapes()) { Text("Try again") }
+                    FilledTonalButton({ assets.retry() }) { Text("Try again") }
                 } else Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     LoadingIndicator(Modifier.semanticsLabel("Loading page"))
                     Text("Rendering PDF…", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

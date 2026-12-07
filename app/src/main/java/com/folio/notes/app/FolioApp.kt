@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.app
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import android.Manifest
 import android.content.ActivityNotFoundException
@@ -590,7 +591,7 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
                             Icon(FolioIcons.Alert, "Library failed to load")
                             Text("Your library couldn't be loaded", style = MaterialTheme.typography.titleLarge)
                             Text("Your stored files have been kept. Retry to open them.")
-                            Button(model::loadLibrary, shapes = ButtonDefaults.shapes()) { Text("Retry") }
+                            Button(model::loadLibrary) { Text("Retry") }
                         }
                         state.active != null && !practiceOpen && state.active?.musicScoreId == null && focalSection == null && !showMusic && workspaceLibraryPurpose == null -> WorkspaceScreen(
                             state, model, finger, haptics, shapeRecognition,
@@ -814,7 +815,7 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
 }
 
 @Composable private fun ExportOption(icon: ImageVector, title: String, subtitle: String, action: () -> Unit) {
-    Surface(onClick = action, shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    Surface(onClick = action, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
             Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
             Column(Modifier.weight(1f)) { Text(title, style = MaterialTheme.typography.titleMedium); Text(subtitle, style = MaterialTheme.typography.bodySmall) }

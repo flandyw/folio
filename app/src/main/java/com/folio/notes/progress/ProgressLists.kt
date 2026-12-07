@@ -1,6 +1,7 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.progress
 
+import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.clickable
@@ -25,7 +26,10 @@ import com.folio.notes.ui.EmptyHint
 import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
@@ -143,7 +147,7 @@ private const val FORM_ADD = -1
         Column(Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, imeAction = androidx.compose.ui.text.input.ImeAction.Next), label = { Text("List name") }, singleLine = true)
             // At-a-glance state: how much of the plan the log already covers.
-            Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer) {
                 Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Text(if (papers.isEmpty()) "No papers yet. Add a subject's papers by year, or import a Focal list."
                         else "${papers.size} ${if (papers.size == 1) "paper" else "papers"} · ${papers.map { comparisonName(it.optString("subject")) }.distinct().size} subjects · $doneCount done",
@@ -168,17 +172,17 @@ private const val FORM_ADD = -1
             notice?.let { Text(it, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary) }
 
             AnimatedVisibility(formAt != FORM_CLOSED) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                     Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         Text(if (formAt >= 0) "Edit paper" else "Add papers", style = MaterialTheme.typography.titleMedium)
                         ChoiceField("Subject", subject, knownSubjects, { subject = it; suggest(newSubject = it) }, true)
                         Text("Provider", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             defaultProviderOrder.forEach { p -> FilterChip(comparisonName(provider) == comparisonName(p), { provider = p }, { Text(p) }) }
                         }
                         OutlinedTextField(provider, { provider = it }, Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, imeAction = androidx.compose.ui.text.input.ImeAction.Next), label = { Text("Provider name") }, singleLine = true)
                         Text("Paper", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                        Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             listOf("Exam 1", "Exam 2", "Exam").forEach { p -> FilterChip(paper == p, { paper = p; suggest(newPaper = p) }, { Text(p) }) }
                         }
                         OutlinedTextField(paper, { paper = it; suggest(newPaper = it) }, Modifier.fillMaxWidth(), keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Words, imeAction = androidx.compose.ui.text.input.ImeAction.Next), label = { Text("Paper name") }, singleLine = true)
@@ -192,7 +196,7 @@ private const val FORM_ADD = -1
                         OutlinedTextField(phase, { phase = it }, Modifier.fillMaxWidth(), label = { Text("Phase (optional)") }, singleLine = true,
                             keyboardOptions = KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                             supportingText = { Text("Groups papers under a heading, e.g. Term 3 or Final revision.") })
-                        if (knownPhases.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                        if (knownPhases.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             knownPhases.forEach { p -> FilterChip(phase == p, { phase = if (phase == p) "" else p }, { Text(p) }) }
                         }
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
@@ -203,7 +207,7 @@ private const val FORM_ADD = -1
                 }
             }
             AnimatedVisibility(importOpen) {
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
                     Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         Text("Import Focal progression", modifier = Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                         Text("Paste a Focal list with version, name, and exams. Each exam has subject, provider, examYear, paper, marks and optional phase.", style = MaterialTheme.typography.bodySmall)
@@ -254,7 +258,7 @@ private const val FORM_ADD = -1
                 val finished = all.count { paperKey(it) in done }
                 val open = s !in collapsed
                 var menu by remember { mutableStateOf(false) }
-                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainer) {
                     Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp4)) {
                         Row(Modifier.fillMaxWidth().clickable { if (open) collapsed += s else collapsed -= s }.padding(start = FolioSpacing.dp12, end = FolioSpacing.dp4, top = FolioSpacing.dp4, bottom = FolioSpacing.dp4),
                             verticalAlignment = Alignment.CenterVertically) {

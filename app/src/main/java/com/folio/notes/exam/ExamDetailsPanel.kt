@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.exam
 
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.text.KeyboardActions
@@ -22,6 +24,8 @@ import com.folio.notes.model.Notebook
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.TextButton
 import java.util.Calendar
 import kotlin.math.roundToInt
 
@@ -91,7 +95,7 @@ fun ExamDetailsPanel(
             ) {
                 Text("Tag this notebook so the library can group and filter it.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Subject", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     FilterChip(
                         selected = subject == null,
                         onClick = { subject = null },
@@ -111,7 +115,7 @@ fun ExamDetailsPanel(
                     )
                 }
                 Text("Paper", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                     OutlinedTextField(
                         year, { year = it.filter(Char::isDigit).take(4) },
                         Modifier.weight(1f), label = { Text("Year") }, placeholder = { Text("2022") },
@@ -132,7 +136,7 @@ fun ExamDetailsPanel(
                         singleLine = true, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done)
                     )
                 }
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     yearSuggestions.forEach { suggestion ->
                         FilterChip(year == suggestion, { year = if (year == suggestion) "" else suggestion }, { Text(suggestion) })
                     }
@@ -142,7 +146,7 @@ fun ExamDetailsPanel(
                     Modifier.fillMaxWidth(), label = { Text("Company / source") },
                     placeholder = { Text("VCAA, NEAP, TSSM, Insight…") }, singleLine = true
                 )
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     companySuggestions.forEach { suggestion ->
                         FilterChip(
                             selected = company.trim().equals(suggestion, ignoreCase = true),
@@ -152,19 +156,19 @@ fun ExamDetailsPanel(
                     }
                 }
                 Text("Type", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     ExamType.entries.forEach { option ->
                         FilterChip(typeValue == option, { type = if (typeValue == option) null else option.name }, { Text(option.label) })
                     }
                 }
                 Text("Status", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     ExamStatus.entries.forEach { option ->
                         FilterChip(statusValue == option, { status = option.name }, { Text(option.label) })
                     }
                 }
                 Text("Difficulty", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     (1..3).forEach { stars ->
                         FilterChip(
                             selected = difficulty == stars,
@@ -174,7 +178,7 @@ fun ExamDetailsPanel(
                     }
                 }
                 Text("Labels", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     ExamTagType.entries.forEach { option ->
                         val selected = option.name in tags
                         FilterChip(
@@ -186,9 +190,9 @@ fun ExamDetailsPanel(
                         )
                     }
                 }
-                Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Row(
-                        Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp10),
+                        Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Column(Modifier.weight(1f)) {
@@ -199,14 +203,14 @@ fun ExamDetailsPanel(
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
-                        if (examDate != null) TextButton({ examDate = null }, shapes = ButtonDefaults.shapes()) { Text("Clear") }
-                        FilledTonalButton({ datePicker = true }, shapes = ButtonDefaults.shapes()) {
+                        if (examDate != null) TextButton({ examDate = null }) { Text("Clear") }
+                        FilledTonalButton({ datePicker = true }) {
                             Text(if (examDate == null) "Set date" else "Change")
                         }
                     }
                 }
-                Surface(shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
                                 Text("Marks", style = MaterialTheme.typography.titleSmall)
@@ -216,7 +220,7 @@ fun ExamDetailsPanel(
                                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
-                            FilledTonalButton({ scoreDialog = true }, enabled = validMarks, shapes = ButtonDefaults.shapes()) {
+                            FilledTonalButton({ scoreDialog = true }, enabled = validMarks) {
                                 Icon(FolioIcons.Grading, null, Modifier.size(18.dp))
                                 Spacer(Modifier.width(FolioSpacing.dp8))
                                 Text("Record a mark")
@@ -225,7 +229,7 @@ fun ExamDetailsPanel(
                         val sortedAttempts = remember(note.attempts) { note.attempts.sortedByDescending { it.date } }
                         sortedAttempts.forEach { attempt ->
                             val share = attempt.share
-                            Surface(shape = FolioShapes.medium, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                            Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                 Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
                                     Column(Modifier.weight(1f)) {
                                         Text(
@@ -238,7 +242,7 @@ fun ExamDetailsPanel(
                                             style = MaterialTheme.typography.bodyMedium
                                         )
                                     }
-                                    IconButton({ deleteAttemptId = attempt.id }, shapes = IconButtonDefaults.shapes()) {
+                                    IconButton({ deleteAttemptId = attempt.id }) {
                                         Icon(FolioIcons.Close, "Delete mark ${attemptScore(attempt)} from ${compactDate(attempt.date)}", Modifier.size(16.dp))
                                     }
                                 }
@@ -253,8 +257,8 @@ fun ExamDetailsPanel(
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                TextButton({ if (canDismiss()) onDismiss() }, shapes = ButtonDefaults.shapes()) { Text("Cancel") }
-                Button(::saveAndDismiss, enabled = canSave, shapes = ButtonDefaults.shapes()) { Text("Save") }
+                TextButton({ if (canDismiss()) onDismiss() }) { Text("Cancel") }
+                Button(::saveAndDismiss, enabled = canSave) { Text("Save") }
             }
         }
     }
@@ -302,10 +306,9 @@ fun ExamDetailsPanel(
                 TextButton({
                     pickerState.selectedDateMillis?.let { examDate = it }
                     datePicker = false
-                },
-                    shapes = ButtonDefaults.shapes()) { Text("Set date") }
+                }) { Text("Set date") }
             },
-            dismissButton = { TextButton({ datePicker = false }, shapes = ButtonDefaults.shapes()) { Text("Cancel") } }
+            dismissButton = { TextButton({ datePicker = false }) { Text("Cancel") } }
         ) {
             DatePicker(state = pickerState, showModeToggle = false)
         }

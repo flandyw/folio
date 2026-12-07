@@ -22,6 +22,7 @@ import com.folio.notes.sync.FocalSupabaseConnection
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioScreenHeading
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.IconButton
 
 
 @Composable
@@ -29,7 +30,7 @@ fun FocalAccountButton(onClick: () -> Unit, trouble: Boolean = false) {
     val context = LocalContext.current
     val account by remember(context) { FocalSupabaseConnection.of(context).lifecycle.state }.collectAsStateWithLifecycle()
     val attention = trouble || account.needsSignIn
-    IconButton(onClick, shapes = IconButtonDefaults.shapes()) {
+    IconButton(onClick) {
         BadgedBox(badge = { if (attention) Badge() }) {
             Icon(FolioIcons.Account, if (account.needsSignIn) "Focal account, sign in again" else if (attention) "Focal account, sync needs attention" else "Focal account")
         }
@@ -46,13 +47,13 @@ fun FocalScreenHeading(
     trouble: Boolean = false, actions: @Composable RowScope.() -> Unit = {},
 ) {
     FolioScreenHeading(title, subtitle = {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Icon(statusIcon, null, Modifier.size(16.dp), tint = if (trouble) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             Text(status, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }) {
-        IconButton(onSync, enabled = canSync && !syncing, shapes = IconButtonDefaults.shapes()) {
+        IconButton(onSync, enabled = canSync && !syncing) {
             if (syncing) LoadingIndicator(Modifier.size(24.dp)) else Icon(FolioIcons.Sync, "Sync with Focal")
         }
         actions()

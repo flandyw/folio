@@ -19,8 +19,11 @@ import com.folio.notes.model.Notebook
 import com.folio.notes.model.PageLayers
 import com.folio.notes.storage.PageJournal
 import com.folio.notes.storage.content
+import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
+import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.OutlinedButton
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -47,8 +50,8 @@ import kotlinx.coroutines.withContext
     var after by remember { mutableStateOf(true) }
     var failure by remember { mutableStateOf<String?>(null) }
     FolioPanel("Tidy up handwriting", onDismiss) {
-        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16),
+            verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text(when {
                 results == null -> "Reading the writing…"
                 moved == 0 -> "Nothing to tidy: this writing is already level and evenly spaced, or there isn't enough of it."
@@ -56,14 +59,14 @@ import kotlinx.coroutines.withContext
             }, style = MaterialTheme.typography.titleMedium)
             Text("Lines that drift up or down are levelled, and uneven gaps between letters and words are eased halfway. Strokes only slide, so your letters keep their shape, size and slant. Needs at least four strokes in a line; underlines, shapes and highlighter are left alone.",
                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 FilterChip(!after, { after = false }, label = { Text("Original") })
                 FilterChip(after, { after = true }, label = { Text("Tidied") })
             }
             pages.forEach { (id, page) ->
                 if (pages.size > 1) Text(page.title.ifBlank { "Page ${note.pages.indexOfFirst { it.id == id } + 1}" }, style = MaterialTheme.typography.labelLarge)
                 val selection = if (after) results?.getValue(id)?.selection ?: picked.getValue(id) else picked.getValue(id)
-                Surface(shape = FolioShapes.medium, color = Color.White) {
+                Surface(shape = FolioShapes.shape, color = Color.White) {
                     ShapeInkPreview(selection.strokes, Modifier.fillMaxWidth().height(180.dp))
                 }
             }
@@ -71,8 +74,8 @@ import kotlinx.coroutines.withContext
             OptionRow("Even out spacing", options.evenSpacing) { options = options.copy(evenSpacing = it); failure = null }
             if (failure != null) Text(failure!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
         }
-        Row(Modifier.fillMaxWidth().padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            OutlinedButton(onDismiss, modifier = Modifier.weight(1f), shapes = ButtonDefaults.shapes()) { Text("Cancel") }
+        Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            OutlinedButton(onDismiss, modifier = Modifier.weight(1f)) { Text("Cancel") }
             FilledTonalButton({
                 val edits = results.orEmpty().mapNotNull { (id, result) -> PageJournal.diff(pages.getValue(id).content(), result.content)?.let { id to it } }.toMap()
                 val live = model.state.value.active
@@ -84,7 +87,7 @@ import kotlinx.coroutines.withContext
                 if (!stale && edits.isNotEmpty() && model.commitDocumentEdits(note.id, edits, pages.mapValues { it.value.revision })) {
                     onApplied(); onDismiss()
                 } else failure = "The selection changed. Close this preview and select the ink again."
-            }, modifier = Modifier.weight(1f), enabled = moved > 0 && failure == null, shapes = ButtonDefaults.shapes()) { Text("Tidy $moved") }
+            }, modifier = Modifier.weight(1f), enabled = moved > 0 && failure == null) { Text("Tidy $moved") }
         }
     }
 }

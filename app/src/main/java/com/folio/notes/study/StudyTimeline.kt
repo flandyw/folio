@@ -3,6 +3,9 @@ package com.folio.notes.study
 
 import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.selection.toggleable
+import com.folio.notes.ui.Button
+import com.folio.notes.ui.FilledTonalButton
+import com.folio.notes.ui.FilledTonalIconButton
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,6 +44,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
+import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.FolioApplication
 import com.folio.notes.input.guardUiTouches
@@ -448,7 +454,7 @@ internal fun StudyTimeline(
             date.year, date.monthValue - 1, date.dayOfMonth).show()
     }
     val dayTitle: @Composable () -> Unit = {
-        Column(Modifier.clip(FolioShapes.small).clickable(onClickLabel = "Choose a day") { pickDate() }
+        Column(Modifier.clip(FolioShapes.shape).clickable(onClickLabel = "Choose a day") { pickDate() }
             .padding(horizontal = FolioSpacing.dp4, vertical = FolioSpacing.dp2)) {
             if (!compact) Text("Study timeline", style = MaterialTheme.typography.labelMedium, color = scheme.onSurfaceVariant)
             val relative = when (date) { today -> "Today · "; today.minusDays(1) -> "Yesterday · "; today.plusDays(1) -> "Tomorrow · "; else -> "" }
@@ -465,8 +471,8 @@ internal fun StudyTimeline(
     }
     val stats: @Composable () -> Unit = {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            if (date <= today) Surface(shape = FolioShapes.small, color = scheme.primaryContainer) {
-                Text("${duration(studied)} studied", Modifier.padding(horizontal = FolioSpacing.dp10, vertical = FolioSpacing.dp6),
+            if (date <= today) Surface(shape = FolioShapes.shape, color = scheme.primaryContainer) {
+                Text("${duration(studied)} studied", Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
                     style = MaterialTheme.typography.labelLarge, color = scheme.onPrimaryContainer)
             }
             if (planned > 0f) Text("${duration(planned)} planned", style = MaterialTheme.typography.labelLarge, color = scheme.onSurfaceVariant)
@@ -496,7 +502,7 @@ internal fun StudyTimeline(
         }
     }
 
-    Surface(shape = FolioShapes.extraLarge, color = cardColor) {
+    Surface(shape = FolioShapes.shape, color = cardColor) {
         Column(Modifier.fillMaxWidth().padding(if (compact) FolioSpacing.dp12 else FolioSpacing.dp16),
             verticalArrangement = Arrangement.spacedBy(if (compact) FolioSpacing.dp8 else FolioSpacing.dp12)) {
             if (compact) {
@@ -546,7 +552,7 @@ internal fun StudyTimeline(
             Box(Modifier.fillMaxWidth().height(22.dp)) {
                 val bubble = adjust?.second ?: drag ?: draft?.takeIf { draftOrigin != null }
                 if (bubble != null) Text("${clock(bubble.start)}–${clock(bubble.end)} · ${duration(bubble.end - bubble.start)}",
-                    Modifier.align(Alignment.Center).background(scheme.inverseSurface, CircleShape).padding(horizontal = FolioSpacing.dp10, vertical = 2.dp),
+                    Modifier.align(Alignment.Center).background(scheme.inverseSurface, FolioShapes.shape).padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp2),
                     style = MaterialTheme.typography.labelMedium, color = scheme.inverseOnSurface, maxLines = 1)
                 else {
                     ticks.forEach { minute ->
@@ -556,14 +562,14 @@ internal fun StudyTimeline(
                     }
                     if (isToday && nowMin in window.start..window.end) Box(Modifier.offset { IntOffset(x(nowMin).roundToInt(), 0) }.width(0.dp).fillMaxHeight()) {
                         Text(clock(kotlin.math.floor(nowMin)), Modifier.wrapContentSize(Alignment.Center, unbounded = true)
-                            .background(scheme.error, CircleShape).padding(horizontal = FolioSpacing.dp6, vertical = 1.dp),
+                            .background(scheme.error, FolioShapes.shape).padding(horizontal = FolioSpacing.dp8, vertical = 1.dp),
                             style = MaterialTheme.typography.labelSmall, color = scheme.onError, maxLines = 1)
                     }
                 }
             }
-            Box(Modifier.fillMaxWidth().height(trackHeight).clip(FolioShapes.large)
+            Box(Modifier.fillMaxWidth().height(trackHeight).clip(FolioShapes.shape)
                 .background(scheme.surfaceContainerHighest.copy(alpha = .5f))
-                .border(1.dp, scheme.outlineVariant, FolioShapes.large)
+                .border(1.dp, scheme.outlineVariant, FolioShapes.shape)
                 .onSizeChangedWidth { trackWidth.floatValue = it }
                 .semantics { contentDescription = "Study timeline. Drag across it to log or plan study." }
                 .pointerInput(Unit) {
@@ -644,15 +650,15 @@ internal fun StudyTimeline(
                     Box(Modifier
                         .offset { IntOffset(x(block.start).roundToInt(), (trackPad + rowHeight * (rows[live.key] ?: 0)).roundToPx()) }
                         .width(room).height(blockHeight)
-                        .clip(FolioShapes.medium).background(fill)
+                        .clip(FolioShapes.shape).background(fill)
                         .then(when {
-                            picked -> Modifier.border(2.dp, scheme.primary, FolioShapes.medium)
-                            selected == live.key -> Modifier.border(2.dp, scheme.onSurface, FolioShapes.medium)
+                            picked -> Modifier.border(2.dp, scheme.primary, FolioShapes.shape)
+                            selected == live.key -> Modifier.border(2.dp, scheme.onSurface, FolioShapes.shape)
                             block.tone == Tone.TODO -> Modifier.drawBehind {
                                 drawRoundRect(edge, style = Stroke(1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx()))),
-                                    cornerRadius = CornerRadius(FolioShapes.mediumRadius.toPx()))
+                                    cornerRadius = CornerRadius(FolioShapes.radius.toPx()))
                             }
-                            else -> Modifier.border(1.dp, edge, FolioShapes.medium)
+                            else -> Modifier.border(1.dp, edge, FolioShapes.shape)
                         })
                         .semantics {
                             contentDescription = "$label: ${block.entry.title}${focalSubjectNames(block.entry, subjects)?.let { ", $it" } ?: ""}, ${clock(block.start)} to ${clock(block.end)}"
@@ -675,7 +681,7 @@ internal fun StudyTimeline(
                             onEnd = { adjust?.let { (_, next) -> if (next != Span(live.start, live.end)) persist(live, next) }; adjust = null },
                             onCancel = { adjust = null }),
                         contentAlignment = Alignment.CenterStart) {
-                        if (room >= 36.dp) Column(Modifier.padding(horizontal = if (grab) 14.dp else FolioSpacing.dp8)) {
+                        if (room >= 36.dp) Column(Modifier.padding(horizontal = if (grab) FolioSpacing.dp16 else FolioSpacing.dp8)) {
                             Text(if (room >= 150.dp) block.entry.title else pieces.mapNotNull { piece -> subjects.firstOrNull { it.id == piece.second }?.name?.let(::initials) }
                                 .distinct().joinToString("→").ifBlank { block.entry.title.take(3) },
                                 style = MaterialTheme.typography.labelMedium, fontWeight = if (room >= 150.dp) FontWeight.Medium else null,
@@ -692,10 +698,10 @@ internal fun StudyTimeline(
                         }
                         // Always-visible grips on a block you can resize.
                         if (grab && selected != live.key) listOf(Alignment.CenterStart, Alignment.CenterEnd).forEach { side ->
-                            Box(Modifier.align(side).padding(horizontal = if (room >= 14.dp) 4.dp else 0.dp)
-                                .width(3.dp).height(18.dp).background(text.copy(alpha = .5f), CircleShape))
+                            Box(Modifier.align(side).padding(horizontal = if (room >= FolioSpacing.dp16) FolioSpacing.dp4 else 0.dp)
+                                .width(3.dp).height(18.dp).background(text.copy(alpha = .5f), FolioShapes.shape))
                         }
-                        if (picked && room >= 24.dp) Icon(FolioIcons.Check, null, Modifier.align(Alignment.TopEnd).padding(2.dp).size(14.dp)
+                        if (picked && room >= 24.dp) Icon(FolioIcons.Check, null, Modifier.align(Alignment.TopEnd).padding(FolioSpacing.dp2).size(14.dp)
                             .background(scheme.primary, CircleShape).padding(1.dp), tint = scheme.onPrimary)
                     }
                 }
@@ -710,8 +716,8 @@ internal fun StudyTimeline(
                 selection?.let { range ->
                     val hue = FocalSubjects.color(subjectId)?.let { Color(it) } ?: scheme.primary
                     Box(Modifier.offset { IntOffset(x(range.start).roundToInt(), 4.dp.roundToPx()) }
-                        .width(with(density) { widthPx(range.start, range.end).toDp() }).fillMaxHeight().padding(bottom = 8.dp)
-                        .clip(FolioShapes.medium).background(hue.copy(alpha = .15f)).border(2.dp, hue, FolioShapes.medium)
+                        .width(with(density) { widthPx(range.start, range.end).toDp() }).fillMaxHeight().padding(bottom = FolioSpacing.dp8)
+                        .clip(FolioShapes.shape).background(hue.copy(alpha = .15f)).border(2.dp, hue, FolioShapes.shape)
                         .then(if (drag == null) Modifier.timelineDrag("draft", true, onTap = {}, onDrag = draftDrag, onEnd = { draftOrigin = null }, onCancel = undoDraftDrag) else Modifier))
                     if (drag == null) ResizeHandles("draft", range, ::x, 4.dp, trackHeight - 8.dp, hue, onDrag = draftDrag, onEnd = { draftOrigin = null }, onCancel = undoDraftDrag)
                 }
@@ -724,7 +730,7 @@ internal fun StudyTimeline(
                             .width(2.dp).height(blockHeight).background(scheme.onSurface))
                         Box(Modifier.offset { IntOffset(x(minute).roundToInt(), top.roundToPx()) }.width(0.dp).height(blockHeight)) {
                             Row(Modifier.wrapContentSize(Alignment.Center, unbounded = true).height(24.dp)
-                                .background(scheme.inverseSurface, CircleShape)
+                                .background(scheme.inverseSurface, FolioShapes.shape)
                                 .pointerInput(key, span) {
                                     detectHorizontalDragGestures { change, dx ->
                                         change.consume()
@@ -732,8 +738,8 @@ internal fun StudyTimeline(
                                     }
                                 }
                                 .clickable { split(target, minute) }
-                                .padding(start = 8.dp, end = 6.dp),
-                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                                .padding(start = FolioSpacing.dp8, end = FolioSpacing.dp8),
+                                verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                                 Text(clock(minute.roundToInt().toFloat()), style = MaterialTheme.typography.labelSmall, color = scheme.inverseOnSurface, maxLines = 1)
                                 Icon(FolioIcons.Check, "Split here", Modifier.size(14.dp), tint = scheme.inverseOnSurface)
                             }
@@ -746,7 +752,7 @@ internal fun StudyTimeline(
             // Where this window sits in the day: tap or drag to pan.
             if (span < DAY) {
                 val overviewWidth = remember { mutableFloatStateOf(1f) }
-                Box(Modifier.fillMaxWidth().height(20.dp).clip(FolioShapes.small).background(scheme.surfaceContainerHighest)
+                Box(Modifier.fillMaxWidth().height(20.dp).clip(FolioShapes.shape).background(scheme.surfaceContainerHighest)
                     .onSizeChangedWidth { overviewWidth.floatValue = it }
                     .pointerInput(Unit) {
                         awaitEachGesture {
@@ -767,18 +773,18 @@ internal fun StudyTimeline(
                     blocks.forEach { block ->
                         Box(Modifier.offset { IntOffset(ox(block.start), 6.dp.roundToPx()) }
                             .width(with(density) { maxOf(2f, (block.end - block.start) / DAY * overviewWidth.floatValue).toDp() }).height(8.dp)
-                            .background((FocalSubjects.color(block.entry.subjectId)?.let { Color(it) } ?: scheme.primary).copy(alpha = .7f), FolioShapes.small))
+                            .background((FocalSubjects.color(block.entry.subjectId)?.let { Color(it) } ?: scheme.primary).copy(alpha = .7f), FolioShapes.shape))
                     }
                     if (isToday) Box(Modifier.offset { IntOffset(ox(nowMin), 0) }.width(1.dp).fillMaxHeight().background(scheme.error))
                     Box(Modifier.offset { IntOffset(ox(window.start), 0) }.width(with(density) { (span / DAY * overviewWidth.floatValue).toDp() })
-                        .fillMaxHeight().border(1.dp, scheme.primary.copy(alpha = .6f), FolioShapes.small))
+                        .fillMaxHeight().border(1.dp, scheme.primary.copy(alpha = .6f), FolioShapes.shape))
                 }
             }
             message?.let { text ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text, Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                     undo?.takeIf { it.first == text }?.let { (_, revert) ->
-                        TextButton({ undo = null; revert() }) { Icon(FolioIcons.Undo, null, Modifier.size(16.dp)); Spacer(Modifier.width(FolioSpacing.dp6)); Text("Undo") }
+                        TextButton({ undo = null; revert() }) { Icon(FolioIcons.Undo, null, Modifier.size(16.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Undo") }
                     }
                 }
             }
@@ -788,7 +794,7 @@ internal fun StudyTimeline(
                 val chosen = state.visibleEntries.filter { it.id in picks }
                 val refusal = if (chosen.size < picks.size) "A selected session changed. Select your sessions again."
                     else if (chosen.size >= 2) focalMergeRefusal(chosen) else null
-                Surface(shape = FolioShapes.large, color = scheme.surfaceContainerHighest) {
+                Surface(shape = FolioShapes.shape, color = scheme.surfaceContainerHighest) {
                     Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp12, end = FolioSpacing.dp4, top = FolioSpacing.dp8, bottom = FolioSpacing.dp8),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                         Column(Modifier.weight(1f)) {
@@ -811,7 +817,7 @@ internal fun StudyTimeline(
             blocks.firstOrNull { it.key == selected }?.let { picked ->
                 val entry = picked.entry
                 val timing = entry.active || entry.id == focus?.sessionId
-                Surface(shape = FolioShapes.large, color = scheme.surfaceContainerHighest) {
+                Surface(shape = FolioShapes.shape, color = scheme.surfaceContainerHighest) {
                     Split(compact, Modifier.padding(FolioSpacing.dp12), { modifier ->
                         Row(modifier, verticalAlignment = Alignment.CenterVertically) {
                             Box(Modifier.size(10.dp).background(FocalSubjects.color(entry.subjectId)?.let { Color(it) } ?: scheme.primary, CircleShape))
@@ -835,7 +841,7 @@ internal fun StudyTimeline(
                                 val about = if (entry.planned) focalPlanDetails(entry).first else entry.notes
                                 if (about.isNotBlank()) Text(about.trim(), style = MaterialTheme.typography.bodySmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 // To the minute without dragging: step either edge, or tap a time to type it.
-                                if (movable(picked)) FlowRow(Modifier.padding(top = FolioSpacing.dp6), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+                                if (movable(picked)) FlowRow(Modifier.padding(top = FolioSpacing.dp8), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
                                     verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                                     listOf(Grip.START to "Start", Grip.END to "End").forEach { (grip, name) ->
                                         val at = if (grip == Grip.START) picked.start else picked.end
@@ -867,7 +873,7 @@ internal fun StudyTimeline(
                             if (!timing && entry.kind == "study") Button({
                                 if (entry.planned) onStartPlanned(entry.id) else onStartFocus(entry.subjectId)
                             }, enabled = canStart) {
-                                Icon(FolioIcons.Play, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp6))
+                                Icon(FolioIcons.Play, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
                                 Text(if (entry.planned) "Start" else "Study again")
                             }
                             if (!timing && focalCanContinue(entry, now)) FilledTonalButton({
@@ -917,15 +923,15 @@ internal fun StudyTimeline(
             draft?.let { range ->
                 val done = range.end <= nowMin && (doneOverride ?: true) && date <= today
                 val finished = date < today || (isToday && range.end <= nowMin)
-                Surface(shape = FolioShapes.large, color = scheme.surfaceContainerHighest) {
-                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                Surface(shape = FolioShapes.shape, color = scheme.surfaceContainerHighest) {
+                    Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text("${if (done) "Log" else "Schedule"} ${clock(range.start)}–${clock(range.end)} · ${duration(range.end - range.start)}",
                                 Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
                             IconButton({ draft = null }) { Icon(FolioIcons.Close, "Cancel") }
                         }
                         val subjectName = subjects.firstOrNull { it.id == subjectId }?.name
-                        Split(compact, Modifier, { modifier -> Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                        Split(compact, Modifier, { modifier -> Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                             TimeStepper("Start", range.start, scheme.surface, canStep = { step(range.start + it) in 0f..(range.end - STEP) }) {
                                 draft = Span(it.coerceIn(0f, range.end - STEP), range.end) }
@@ -939,7 +945,7 @@ internal fun StudyTimeline(
                             }
                         }
                         FocalSubjectPicker(subjects, subjectId) { subjectId = it }
-                        } }) { modifier -> Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp10)) {
+                        } }) { modifier -> Column(modifier, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                         if (finished) Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(value = done, role = Role.Checkbox, onValueChange = { doneOverride = it }), verticalAlignment = Alignment.CenterVertically) {
                             Checkbox(done, null)
                             Text("Done", style = MaterialTheme.typography.bodyMedium)
@@ -981,9 +987,9 @@ private fun ResizeHandles(key: Any, range: Span, x: (Float) -> Float, top: Dp, h
             .semantics { contentDescription = if (grip == Grip.START) "Drag to change the start" else "Drag to change the end" }
             .timelineDrag(key to grip, true, onTap = {}, onDrag = onDrag, onEnd = onEnd, onCancel = onCancel, fixed = grip),
             contentAlignment = Alignment.Center) {
-            Box(Modifier.width(10.dp).height(minOf(height - 8.dp, 30.dp)).background(scheme.surface, CircleShape).border(2.dp, color, CircleShape),
+            Box(Modifier.width(10.dp).height(minOf(height - 8.dp, 30.dp)).background(scheme.surface, FolioShapes.shape).border(2.dp, color, FolioShapes.shape),
                 contentAlignment = Alignment.Center) {
-                Box(Modifier.width(2.dp).height(10.dp).background(color.copy(alpha = .6f), CircleShape))
+                Box(Modifier.width(2.dp).height(10.dp).background(color.copy(alpha = .6f), FolioShapes.shape))
             }
         }
     }
@@ -1003,20 +1009,20 @@ private fun WeekStrip(week: List<WeekDay>, shown: LocalDate, today: LocalDate, c
         week.forEach { day ->
             val active = day.date == shown
             val name = day.date.format(DateTimeFormatter.ofPattern("EEEE d MMMM", Locale.getDefault()))
-            Column((if (compact) Modifier.width(40.dp) else Modifier.weight(1f)).heightIn(min = 48.dp).clip(FolioShapes.medium)
+            Column((if (compact) Modifier.width(40.dp) else Modifier.weight(1f)).heightIn(min = 48.dp).clip(FolioShapes.shape)
                 .background(if (active) scheme.secondaryContainer else Color.Transparent)
                 .clickable(onClickLabel = "Show this day") { onPick(day.date) }
                 .semantics(mergeDescendants = true) {
                     contentDescription = "$name, ${if (day.studied >= 1f) duration(day.studied) + " studied" else "no study"}${if (day.planned) ", study planned" else ""}"
                 }.padding(vertical = FolioSpacing.dp4),
-                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                 val ink = if (active) scheme.onSecondaryContainer else if (day.date == today) scheme.primary else scheme.onSurfaceVariant
                 Text(day.date.format(DateTimeFormatter.ofPattern(if (compact) "EEEEE" else "EEE", Locale.getDefault())),
                     style = MaterialTheme.typography.labelSmall, color = ink, fontWeight = if (day.date == today) FontWeight.Bold else null, maxLines = 1)
                 Box(Modifier.width(if (compact) 14.dp else 22.dp).height(18.dp), contentAlignment = Alignment.BottomCenter) {
-                    Box(Modifier.fillMaxWidth().height(3.dp).background(scheme.outlineVariant, CircleShape))
+                    Box(Modifier.fillMaxWidth().height(3.dp).background(scheme.outlineVariant, FolioShapes.shape))
                     if (day.studied >= 1f) Box(Modifier.fillMaxWidth().fillMaxHeight((day.studied / top).coerceIn(.18f, 1f))
-                        .background(if (active) scheme.primary else scheme.primary.copy(alpha = .55f), FolioShapes.small))
+                        .background(if (active) scheme.primary else scheme.primary.copy(alpha = .55f), FolioShapes.shape))
                     // A plan still waiting on that day: a ring above the bar.
                     if (day.planned) Box(Modifier.align(Alignment.TopCenter).size(5.dp).border(1.dp, ink, CircleShape))
                 }
@@ -1035,10 +1041,10 @@ private fun WeekStrip(week: List<WeekDay>, shown: LocalDate, today: LocalDate, c
 private fun TimeStepper(label: String, minute: Float, color: Color, canStep: (Float) -> Boolean, onSet: (Float) -> Unit) {
     val context = LocalContext.current
     val whole = minute.roundToInt()
-    Surface(shape = CircleShape, color = color) {
+    Surface(shape = FolioShapes.shape, color = color) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton({ onSet(step(minute - STEP)) }, enabled = canStep(-STEP)) { Icon(FolioIcons.Minus, "$label one minute earlier", Modifier.size(18.dp)) }
-            Column(Modifier.clip(FolioShapes.small).clickable(onClickLabel = "Choose the ${label.lowercase()} time") {
+            Column(Modifier.clip(FolioShapes.shape).clickable(onClickLabel = "Choose the ${label.lowercase()} time") {
                 android.app.TimePickerDialog(context, { _, hour, min -> onSet(hour * 60f + min) }, (whole / 60).coerceIn(0, 23), whole % 60,
                     android.text.format.DateFormat.is24HourFormat(context)).show()
             }.widthIn(min = 64.dp).padding(horizontal = FolioSpacing.dp4), horizontalAlignment = Alignment.CenterHorizontally) {
