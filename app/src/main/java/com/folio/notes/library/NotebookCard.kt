@@ -33,7 +33,7 @@ import com.folio.notes.ui.PopoverRow
 import com.folio.notes.ui.PopoverTile
 import com.folio.notes.ui.folioSelected
 
-@Composable internal fun NotebookCard(note: Notebook, thumbnails: PageThumbnailCache, folder: String?, open: () -> Unit, star: () -> Unit, rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, selecting: Boolean = false, redoCount: Int = 0, selected: Boolean = false, onLongPress: () -> Unit = {}, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+@Composable internal fun NotebookCard(note: Notebook, thumbnails: PageThumbnailCache, folder: String?, open: () -> Unit, star: () -> Unit, rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, selecting: Boolean = false, redoCount: Int = 0, selected: Boolean = false, onLongPress: () -> Unit = {}, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, openContainingFolder: (() -> Unit)? = null, modifier: Modifier = Modifier) {
     Column(modifier) {
         Box {
             NotebookFace(note, thumbnails, Modifier.fillMaxWidth().then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, FolioShapes.medium) else Modifier).combinedClickable(onClickLabel = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}", onClick = open, onLongClick = onLongPress))
@@ -69,7 +69,7 @@ import com.folio.notes.ui.folioSelected
                                 Text(note.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 Text(listOfNotNull("${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"}", folder, libraryLastEditedLabel(note.updated)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
-            if (!selecting) NotebookMenu(rename, move, delete, examDetails, recordMark, duplicate, backupExcluded, onBackupToggle, onChangeCover, onTags, title = note.title, pinned = pinned, pin = pin, createLike = createLike, starred = note.starred, star = star)
+            if (!selecting) NotebookMenu(rename, move, delete, examDetails, recordMark, duplicate, backupExcluded, onBackupToggle, onChangeCover, onTags, title = note.title, pinned = pinned, pin = pin, createLike = createLike, starred = note.starred, star = star, openContainingFolder = openContainingFolder)
         }
         if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (backupExcluded) Text("Excluded from library backups", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -77,7 +77,7 @@ import com.folio.notes.ui.folioSelected
     }
 }
 
-@Composable internal fun NotebookMenu(rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, title: String = "Notebook options", pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, starred: Boolean = false, star: (() -> Unit)? = null) {
+@Composable internal fun NotebookMenu(rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, title: String = "Notebook options", pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, starred: Boolean = false, star: (() -> Unit)? = null, openContainingFolder: (() -> Unit)? = null) {
     var menu by remember { mutableStateOf(false) }
     Box {
         IconButton({ menu = true }, shapes = IconButtonDefaults.shapes()) { Icon(FolioIcons.MoreVertical, "Options for $title") }
@@ -88,6 +88,7 @@ import com.folio.notes.ui.folioSelected
                 PopoverTile(FolioIcons.FolderOpen, "Move", Modifier.weight(1f)) { run(move) }
                 PopoverTile(FolioIcons.Copy, "Duplicate", Modifier.weight(1f)) { run(duplicate) }
             }
+            openContainingFolder?.let { action -> PopoverRow(FolioIcons.FolderOpen, "Open containing folder") { run(action) } }
             star?.let { action -> PopoverRow(if (starred) FolioIcons.StarFilled else FolioIcons.Star, if (starred) "Remove from favourites" else "Add to favourites") { run(action) } }
             createLike?.let { action -> PopoverRow(FolioIcons.AddPage, "Create another like this") { run(action) } }
             pin?.let { action ->

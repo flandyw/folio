@@ -227,6 +227,12 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
     fun showPlace(target: LibraryPlace) { section = LibrarySection.LIBRARY; place = target; tag = null; model.folder(null) }
     fun showTag(label: String) { tag = if (section == LibrarySection.LIBRARY && tag.equals(label, true)) null else label; section = LibrarySection.LIBRARY; model.folder(null) }
     fun browse(id: String?) { section = LibrarySection.LIBRARY; tag = null; clearQuery(); model.folder(id); focusManager.clearFocus() }
+    fun openContainingFolder(id: String) {
+        kind = LibraryKind.ALL
+        model.setExamFilter(ExamFilter())
+        filtersExpanded = false
+        browse(id)
+    }
     fun toggleExpanded(id: String) { expandedFolders = if (id in expandedFolders) expandedFolders - id else expandedFolders + id }
     // Hovering a drag over a folder opens it; the top level opens spatially, as Unfiled plus folders.
     fun browseForDrag(id: String?) {
@@ -679,6 +685,10 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                             NotebookDragPayload.Notes(ids, if (ids.size == 1) note.title else "${ids.size} notebooks")
                         }.graphicsLayer { alpha = if ((drag?.payload as? NotebookDragPayload.Notes)?.ids?.contains(note.id) == true) .45f else 1f }
                         val folder = if (showFolder) LibraryFolders.label(state.folders, note.folderId).ifEmpty { "Unfiled" } else null
+                        val openFolderAction: (() -> Unit)? =
+                            notebookFolderTarget(note.folderId, state.folderId, state.folders, selecting, pickingNotebook)?.let { id ->
+                                { openContainingFolder(id) }
+                            }
                         val selectionColor by animateColorAsState(
                             if (note.id in selection) MaterialTheme.colorScheme.secondaryContainer
                             else MaterialTheme.colorScheme.surfaceContainerLow,
@@ -709,7 +719,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                         if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                         if (note.id in state.backupExcludedNotebookIds) Text("Excluded from library backups", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
-                                    if (!selecting) NotebookMenu({ rename = note }, { move = note }, { delete = note }, { examDetails = note }, if (note.exam.isTagged) ({ pendingMark = note }) else null, { model.duplicateNotebook(note) }, note.id in state.backupExcludedNotebookIds, { model.setBackupExcluded(setOf(note.id), note.id !in state.backupExcludedNotebookIds) }, { coverFor = note.id }, onTags = { notebookTags = setOf(note.id) }, title = note.title, pinned = pinned, pin = pin, createLike = { model.createLike(note) }, starred = note.starred, star = star)
+                                    if (!selecting) NotebookMenu({ rename = note }, { move = note }, { delete = note }, { examDetails = note }, if (note.exam.isTagged) ({ pendingMark = note }) else null, { model.duplicateNotebook(note) }, note.id in state.backupExcludedNotebookIds, { model.setBackupExcluded(setOf(note.id), note.id !in state.backupExcludedNotebookIds) }, { coverFor = note.id }, onTags = { notebookTags = setOf(note.id) }, title = note.title, pinned = pinned, pin = pin, createLike = { model.createLike(note) }, starred = note.starred, star = star, openContainingFolder = openFolderAction)
                                 }
                             } } else NotebookCard(
                                 note, model.thumbnails, folder, open, star,
@@ -720,6 +730,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                 onTags = { notebookTags = setOf(note.id) },
                                 pinned = pinned, pin = pin,
                                 duplicate = { model.duplicateNotebook(note) }, createLike = { model.createLike(note) },
+                                openContainingFolder = openFolderAction,
                                 backupExcluded = note.id in state.backupExcludedNotebookIds,
                                 onBackupToggle = { model.setBackupExcluded(setOf(note.id), note.id !in state.backupExcludedNotebookIds) },
                                 modifier = dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring())).semantics { if (selecting) this.selected = note.id in selection }
