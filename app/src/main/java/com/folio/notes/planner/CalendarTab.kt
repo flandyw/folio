@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -104,6 +105,7 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
     var editingEvent by remember { mutableStateOf<JSONObject?>(null) }
     var addingEvent by rememberSaveable { mutableStateOf(false) }
     var importing by rememberSaveable { mutableStateOf(false) }
+    var showingWeek by rememberSaveable { mutableStateOf(false) }
     var movingOverdue by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
 
@@ -134,7 +136,8 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
     val weeks = remember(month, source) { Calendar.month(month, source) }
     val plan = remember(day, source) { Calendar.dayPlan(day, source) }
     val overdue = remember(tasks, day, today) { if (day >= today) Calendar.overdue(tasks, today) else emptyList() }
-    val school = remember(day, timetable) { timetable?.takeIf { it.optBoolean("enabled", true) }?.let { Calendar.periodsOn(day, it) } }
+    val activeTimetable = timetable.enabledTimetable()
+    val school = remember(day, activeTimetable) { activeTimetable?.let { Calendar.periodsOn(day, it) } }
     val summary = remember(weeks) { val inMonth = weeks.flatten().filter { it.inMonth }
         inMonth.sumOf { it.minutes }.let { m -> if (m > 0) "${formatMinutes(m)} of study across ${inMonth.count { it.minutes > 0 }} day${if (inMonth.count { it.minutes > 0 } == 1) "" else "s"}" else "No study planned this month" } +
         inMonth.sumOf { d -> d.plan.items.count { it.fixed } }.let { if (it > 0) " · $it assessment${if (it == 1) "" else "s"}" else "" } }
@@ -166,6 +169,7 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
     val grid: @Composable (Boolean) -> Unit = { wide -> MonthGrid(weeks, day, today, wide, ::selectDay) }
     val pane: @Composable () -> Unit = {
         DayPane(day, today, plan, school, timetable != null, overdue, actions, { selectDay(day.plusDays(it.toLong())) }, { importing = true },
+            onWeek = if (activeTimetable != null) { { showingWeek = true } } else null,
             moveEnabled = enabled && !movingOverdue,
             onMoveToToday = { id -> saveOverdueMove { Calendar.moveOverdueToToday(learning, LocalDate.now(), id) } },
             onMoveHere = { id -> saveOverdueMove { Planner.edit(learning, "tasks", id) { it.put("plannedFor", day.toString()) } } })
@@ -209,6 +213,10 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
         if (saveEvent(event.getString("id"), event)) { selectDay(LocalDate.parse(date)); null } else "Could not save the event. Try again."
     }
     if (importing) TimetableDialog(timetable, { importing = false }) { parsed -> if (saveTimetable(parsed)) null else "Could not save the timetable. Try again." }
+    if (showingWeek && activeTimetable != null) {
+        val week = remember(day, activeTimetable) { timetableWeekPreview(day, activeTimetable) }
+        TimetableWeekDialog(week) { showingWeek = false }
+    }
 }
 
 private class RowActions(val onTask: (String, String) -> Unit, val onEditTask: (String) -> Unit, val onArchive: (String) -> Unit,
@@ -355,7 +363,7 @@ private const val CELL_LINES = 3
 
 @Composable private fun DayPane(day: LocalDate, today: LocalDate, plan: Calendar.Plan, school: Pair<Int, List<Calendar.Period>>?, hasTimetable: Boolean,
     overdue: List<JSONObject>, actions: RowActions, onShift: (Int) -> Unit, onTimetable: () -> Unit,
-    moveEnabled: Boolean, onMoveToToday: (String?) -> Unit, onMoveHere: (String) -> Unit) {
+    onWeek: (() -> Unit)?, moveEnabled: Boolean, onMoveToToday: (String?) -> Unit, onMoveHere: (String) -> Unit) {
     val open = plan.items.filterNot(::itemDone); val banked = plan.items.filter(::itemDone)
     Surface(shape = FolioShapes.extraLarge, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -367,6 +375,7 @@ private const val CELL_LINES = 3
             Text(listOfNotNull(if (plan.totalCount > 0) "${plan.completedCount} of ${plan.totalCount} done" else "Nothing planned",
                 plan.plannedMinutes.takeIf { it > 0 }?.let { "${formatMinutes(it)} to go" }, plan.completedMinutes.takeIf { it > 0 }?.let { "${formatMinutes(it)} banked" },
                 school?.let { "Day ${it.first}" }).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onWeek != null) OutlinedButton(onWeek) { Text("Week of classes") }
             if (plan.totalCount > 0) LinearProgressIndicator({ plan.completedCount.toFloat() / plan.totalCount }, Modifier.fillMaxWidth())
             if (plan.dueMistakes > 0) TextButton(actions.onMistakes, contentPadding = PaddingValues(0.dp)) {
                 Dot(AMBER); Spacer(Modifier.width(FolioSpacing.dp8)); Text("${plan.dueMistakes} mistake${if (plan.dueMistakes == 1) "" else "s"} due for review")
@@ -401,6 +410,38 @@ private const val CELL_LINES = 3
             if (banked.isNotEmpty()) DaySection("Done", banked.size, muted = true) { banked.forEach { DayItemRow(it, actions) } }
         }
     }
+}
+
+@Composable private fun TimetableWeekDialog(week: List<TimetableWeekDay>, onDismiss: () -> Unit) {
+    val dateFormat = DateTimeFormatter.ofPattern("EEEE d MMMM")
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Week of classes") },
+        text = {
+            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                week.forEachIndexed { index, day ->
+                    if (index > 0) HorizontalDivider(Modifier.padding(vertical = FolioSpacing.dp8))
+                    Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp6)) {
+                        val date = day.date.format(dateFormat)
+                        Text(day.cycleDay?.let { "$date · Day $it" } ?: date, Modifier.semantics { heading() },
+                            style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        if (day.periods.isEmpty()) {
+                            Text("No classes", style = MaterialTheme.typography.bodySmall)
+                        } else day.periods.forEach { period ->
+                            Column {
+                                Text(period.subject.ifEmpty { period.name }, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurface)
+                                Text(listOfNotNull(period.name.takeIf { period.subject.isNotEmpty() }, "${period.start}–${period.end}",
+                                    period.location.takeIf { it.isNotEmpty() }).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = { TextButton(onDismiss) { Text("Close") } },
+    )
 }
 
 @Composable private fun DaySection(title: String, count: Int, muted: Boolean = false, rows: @Composable ColumnScope.() -> Unit) {
