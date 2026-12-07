@@ -5,7 +5,7 @@ import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import com.folio.notes.library.matchesQuery
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,8 +34,9 @@ import com.folio.notes.ui.FolioSpacing
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     var query by rememberSaveable { mutableStateOf("") }
-    val visible = remember(notes, query) {
-        notes.filter { matchesQuery(it, query) }.sortedBy { it.title.lowercase() }
+    var filter by rememberSaveable { mutableStateOf(BackupExclusionFilter.ALL) }
+    val visible = remember(notes, excludedIds, filter, query) {
+        filter.visibleNotes(notes, excludedIds, query)
     }
     val impact = remember(notes, excludedIds) { BackupExclusionImpact.of(notes, excludedIds) }
     FolioPanel("Backup exclusions", onDismiss) {
@@ -60,9 +61,26 @@ import com.folio.notes.ui.FolioSpacing
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = ""; keyboard?.hide() }) { Icon(FolioIcons.Close, "Clear notebook search") } })
+                        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                            BackupExclusionFilter.entries.forEach { option ->
+                                FilterChip(filter == option, { filter = option }, { Text(option.label) })
+                            }
+                        }
                         if (visible.isEmpty()) {
-                            Text(if (notes.isEmpty()) "No notebooks yet." else "No notebooks match “${query.trim()}”.", Modifier.padding(vertical = FolioSpacing.dp12))
-                            if (query.isNotBlank()) TextButton({ query = "" }) { Text("Show all notebooks") }
+                            val emptyMessage = when {
+                                notes.isEmpty() -> "No notebooks yet."
+                                filter == BackupExclusionFilter.INCLUDED && impact.nothingProtected -> "No notebooks are included."
+                                filter == BackupExclusionFilter.EXCLUDED && impact.excludedNotebooks == 0 -> "No notebooks are excluded."
+                                filter == BackupExclusionFilter.INCLUDED -> "No included notebooks match “${query.trim()}”."
+                                filter == BackupExclusionFilter.EXCLUDED -> "No excluded notebooks match “${query.trim()}”."
+                                else -> "No notebooks match “${query.trim()}”."
+                            }
+                            Text(emptyMessage, Modifier.padding(vertical = FolioSpacing.dp12))
+                            if (filter != BackupExclusionFilter.ALL || query.isNotBlank()) TextButton({
+                                filter = BackupExclusionFilter.ALL
+                                query = ""
+                                keyboard?.hide()
+                            }) { Text("Show all notebooks") }
                         } else {
                             if (query.isNotBlank()) Text("${visible.size} matching notebook${if (visible.size == 1) "" else "s"}", style = MaterialTheme.typography.labelMedium)
                             val visibleIds = visible.map { it.id }.toSet()
