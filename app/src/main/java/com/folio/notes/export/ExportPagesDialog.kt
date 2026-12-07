@@ -77,15 +77,24 @@ import com.folio.notes.ui.folioSelected
     onPdfModeChange: ((PdfExportMode) -> Unit)? = null
 ) {
     val annotatedPages by produceState<List<NotePage>?>(null, note.id, note.pages.map { it.id to it.revision }) { value = model.pagesForSearch(note.id) }
-    var selected by remember(note.id, initialIndex) {
+    var manualSelection by remember(note.id, initialIndex) {
         mutableStateOf(initialSelection?.filter { it in note.pages.indices }?.toSet() ?: if (note.pages.isEmpty()) emptySet() else setOf(initialIndex.coerceIn(0, note.pages.lastIndex)))
     }
     var format by remember(note.id) { mutableStateOf(initialFormat) }
     var pdfMode by remember(note.id) { mutableStateOf(initialPdfMode) }
-    var rangeText by remember(note.id) { mutableStateOf("") }
+    var rangeDraft by remember(note.id) { mutableStateOf<String?>(null) }
+    val typedRange = remember(rangeDraft, note.pages.size) {
+        rangeDraft?.let { parseTypedPageRange(it, note.pages.size) }
+    }
+    val rangeError = typedRange as? TypedPageRange.Invalid
+    val selected = when (typedRange) {
+        null -> manualSelection
+        is TypedPageRange.Valid -> typedRange.indices.toSet()
+        is TypedPageRange.Invalid -> emptySet()
+    }
     val keyboard = LocalSoftwareKeyboardController.current
     /** A chip replaces the selection, so the typed range no longer describes it. */
-    fun pick(pages: Set<Int>) { selected = pages; rangeText = "" }
+    fun pick(pages: Set<Int>) { manualSelection = pages; rangeDraft = null }
 
     FolioPanel(title = "Export pages", onDismissRequest = onDismiss) {
         Column(
@@ -140,21 +149,25 @@ import com.folio.notes.ui.folioSelected
             }
             ExportPreview(PageExportRequest(note, selected.sorted(), format, pdfMode), model)
             OutlinedTextField(
-                value = rangeText,
-                // Invalid input clears the selection rather than exporting an older range.
-                onValueChange = { text -> rangeText = text; selected = parsePageRange(text, note.pages.size).toSet() },
+                value = rangeDraft.orEmpty(),
+                onValueChange = { rangeDraft = it },
                 modifier = Modifier.fillMaxWidth(),
                 label = { Text("Pages, e.g. 1-3, 5") },
                 placeholder = { Text("1–${note.pages.size}") },
                 singleLine = true,
                 keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { keyboard?.hide() }),
-                isError = rangeText.isNotBlank() && selected.isEmpty(),
+                isError = rangeError != null,
                 shape = FolioShapes.large,
                 supportingText = {
-                    Text(if (rangeText.isNotBlank() && selected.isEmpty()) "Enter page numbers from 1 to ${note.pages.size}, such as 1-3, 5."
-                        else if (selected.isEmpty()) "Select at least one page to save or share."
-                        else "${selected.size} selected · ${formatExportSelection(selected.sorted())}")
+                    Text(when {
+                        rangeError?.reason == TypedPageRange.Reason.MALFORMED ->
+                            "Invalid page range: “${rangeError.token}”. Use page numbers such as 1-3, 5."
+                        rangeError?.reason == TypedPageRange.Reason.OUT_OF_BOUNDS ->
+                            "“${rangeError.token}” is out of bounds. Use pages 1 to ${note.pages.size}."
+                        selected.isEmpty() -> "Select at least one page to save or share."
+                        else -> "${selected.size} selected · ${formatExportSelection(selected.sorted())}"
+                    })
                 },
             )
             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -231,7 +244,7 @@ import com.folio.notes.ui.folioSelected
             val indices = remember(selected, note.pages.size) { normalizeExportIndices(selected, note.pages.size) }
             Button(
                 onClick = { if (indices.isNotEmpty()) onExport(PageExportRequest(note, indices, format, pdfMode)) },
-                enabled = selected.isNotEmpty(),
+                enabled = indices.isNotEmpty(),
                 modifier = Modifier.weight(1f),
                 shapes = ButtonDefaults.shapes()
             ) {
@@ -248,7 +261,7 @@ import com.folio.notes.ui.folioSelected
             }
             FilledTonalButton(
                 onClick = { if (indices.isNotEmpty()) onShare(PageExportRequest(note, indices, format, pdfMode)) },
-                enabled = selected.isNotEmpty(),
+                enabled = indices.isNotEmpty(),
                 modifier = Modifier.weight(1f),
                 shapes = ButtonDefaults.shapes()
             ) {
