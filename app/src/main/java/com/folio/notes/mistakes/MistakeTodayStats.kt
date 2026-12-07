@@ -3,19 +3,22 @@ package com.folio.notes.mistakes
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /** One day of the Today forecast; [count] questions fall due on [date]. */
-internal data class TodayForecastDay(val date: LocalDate, val count: Int)
+internal data class TodayForecastDay(val date: LocalDate, val cardIds: List<String>) {
+    val count get() = cardIds.size
+}
 
 /**
  * What the Today view says about the user's day, free of Android types like the scheduler.
- * [laterToday] counts questions that fall due later today but are not due yet; [week] is the
+ * [laterToday] holds questions that fall due later today but are not due yet; [week] is the
  * six days after today; [nextDueAt] is the soonest not-yet-due question, for the caught-up state.
  */
 internal data class TodayStats(
     val reviewedToday: Int,
     val streak: Int,
-    val laterToday: Int,
+    val laterToday: TodayForecastDay,
     val week: List<TodayForecastDay>,
     val nextDueAt: String?,
 )
@@ -45,8 +48,7 @@ internal object MistakeToday {
         var cursor = if (today in reviewDays) today else today.minusDays(1)
         var streak = 0
         while (cursor in reviewDays) { streak++; cursor = cursor.minusDays(1) }
-        val counts = IntArray(FORECAST_DAYS + 1)
-        var laterToday = 0
+        val buckets = List(FORECAST_DAYS + 1) { mutableListOf<Pair<Long, String>>() }
         var next: Pair<Long, String>? = null
         mistakes.forEach { m ->
             if (m.suspended) return@forEach
@@ -54,15 +56,18 @@ internal object MistakeToday {
             val at = runCatching { timestamp(dueAt) }.getOrNull() ?: return@forEach
             if (at <= now) return@forEach
             if (next == null || at < next!!.first) next = at to dueAt
-            val offset = java.time.temporal.ChronoUnit.DAYS.between(today, day(dueAt) ?: return@forEach)
-            if (offset == 0L) laterToday++
-            else if (offset in 1..FORECAST_DAYS) counts[offset.toInt()]++
+            val date = Instant.ofEpochMilli(at).atZone(zone).toLocalDate()
+            val offset = ChronoUnit.DAYS.between(today, date)
+            if (offset in 0..FORECAST_DAYS) buckets[offset.toInt()].add(at to m.id)
+        }
+        val forecast = buckets.mapIndexed { offset, entries ->
+            TodayForecastDay(today.plusDays(offset.toLong()), entries.sortedBy { it.first }.map { it.second })
         }
         return TodayStats(
             reviewedToday = reviewedToday.size,
             streak = streak,
-            laterToday = laterToday,
-            week = (1..FORECAST_DAYS).map { TodayForecastDay(today.plusDays(it.toLong()), counts[it]) },
+            laterToday = forecast.first(),
+            week = forecast.drop(1),
             nextDueAt = next?.second,
         )
     }
