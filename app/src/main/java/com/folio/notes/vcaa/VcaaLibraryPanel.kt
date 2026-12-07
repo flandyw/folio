@@ -251,7 +251,8 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                             Text("Could not load the VCAA catalogue.", color = MaterialTheme.colorScheme.error)
                             TextButton({ loadAttempt++ }) { Text("Retry") }
                         }
-                        rows == null -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(FolioDestinationInset))
+                        // A stale empty result would claim the new filters match nothing, so wait for the search instead.
+                        rows == null || (!rowsCurrent && rows.isEmpty()) -> LinearProgressIndicator(Modifier.fillMaxWidth().padding(FolioDestinationInset))
                         rows.orEmpty().isEmpty() -> Column(Modifier.padding(FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                             EmptyHint("No matching papers. Try another search or clear the filters.", Modifier.padding(top = FolioSpacing.dp16))
                             TextButton({ resetFilters() }) { Text("Clear search and filters") }
@@ -272,12 +273,14 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                                     is VcaaRow.Paper -> {
                                         val exam = row.exam
                                         val notebook = index?.ownedBy(exam, owned)
+                                        // Cards from the previous search stay (undimmed, so typing never flickers) but ignore taps until the new one lands.
                                         PaperCard(exam, notebook, showStudy = study == null, selecting = selecting, checked = exam.url in pickedSet,
                                             enabled = canImport,
-                                            onToggle = { picked = if (exam.url in pickedSet) picked - exam.url else picked + exam.url },
-                                            onPreview = { previewUrl = exam.url },
-                                            onImport = { import(listOf(exam)) }, onOpen = { notebook?.let { model.open(it.id) } },
-                                            onReport = ::openResource)
+                                            onToggle = { if (rowsCurrent) picked = if (exam.url in pickedSet) picked - exam.url else picked + exam.url },
+                                            onPreview = { if (rowsCurrent) previewUrl = exam.url },
+                                            onImport = { if (rowsCurrent) import(listOf(exam)) },
+                                            onOpen = { if (rowsCurrent) notebook?.let { model.open(it.id) } },
+                                            onReport = { if (rowsCurrent) openResource(it) })
                                     }
                                 }
                             }

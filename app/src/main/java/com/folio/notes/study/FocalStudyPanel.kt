@@ -548,10 +548,12 @@ internal fun FocalStudyContent(
                         Icon(FolioIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("From: " + (historyFrom?.let { LocalDate.ofEpochDay(it).toString() } ?: "Any"))
                     }
+                    if (historyFrom != null) IconButton({ historyFrom = null }) { Icon(FolioIcons.Close, "Clear From date") }
                     OutlinedButton({ pickDate(historyTo) { historyTo = it } }, modifier = Modifier.weight(1f)) {
                         Icon(FolioIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("To: " + (historyTo?.let { LocalDate.ofEpochDay(it).toString() } ?: "Any"))
                     }
+                    if (historyTo != null) IconButton({ historyTo = null }) { Icon(FolioIcons.Close, "Clear To date") }
                 }
                 if (historyFrom != null && historyTo != null && historyFrom!! > historyTo!!) {
                     Text("From date must be on or before To date.", color = MaterialTheme.colorScheme.error,

@@ -45,8 +45,9 @@ import java.util.Date
     val selected = requestedSelection?.let { selectedTrashIds(it, visible, available) }
     SideEffect { if (selection == requestedSelection && requestedSelection != selected) selection = selected }
     fun updateQuery(value: String) {
+        // Keep what this frame already pruned; the next frame's `selected` drops rows the new query hides.
+        selection = selected
         query = value
-        selection = selection?.let { selectedTrashIds(it, queryTrash(state.trash, value, sort), available) }
     }
     BackHandler(enabled = selected != null) { selection = null }
     val enabled = !state.loading && !state.loadFailed && !state.saveFailed

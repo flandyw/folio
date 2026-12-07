@@ -31,6 +31,13 @@ class PdfSearchTest {
         assertEquals(emptyList<PdfSearchHit>(), PdfSearch.search(pages, " \n\t ", wholeWord = true))
     }
 
+    @Test fun noBreakSpacesMatchOrdinarySpacesInQueryAndText() {
+        val pages = listOf(PdfPageText(0, "kinetic\u00a0energy and kinetic\u202fenergy"))
+
+        assertEquals(2, PdfSearch.search(pages, "kinetic energy").single().matchCount)
+        assertEquals(2, PdfSearch.search(listOf(PdfPageText(0, "kinetic energy kinetic energy")), "kinetic\u00a0energy").single().matchCount)
+    }
+
     @Test fun snippetsKeepOriginalCasingAndContextAroundTheFirstAcceptedMatch() {
         val text = "a".repeat(51) + " bobcat\n Cat " + "b".repeat(74)
         val hit = PdfSearch.search(listOf(PdfPageText(0, text)), "cat", wholeWord = true).single()

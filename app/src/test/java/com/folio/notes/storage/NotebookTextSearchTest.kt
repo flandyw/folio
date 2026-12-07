@@ -54,6 +54,11 @@ class NotebookTextSearchTest {
         assertEquals("Algebra revision", hit.snippet)
     }
 
+    @Test fun repeatedQueryWordsCountTheirMatchesOnce() {
+        val page = NotePage(texts = listOf(box("Energy and energy")))
+        assertEquals(2, NotebookTextSearch.search(listOf(page), "energy ENERGY energy").single().matchCount)
+    }
+
     @Test fun emptyQueriesAndUnloadedSummariesHaveNoHits() {
         val page = NotePage(texts = listOf(box("Algebra")))
         assertTrue(NotebookTextSearch.search(listOf(page), " \u00a0 ").isEmpty())
