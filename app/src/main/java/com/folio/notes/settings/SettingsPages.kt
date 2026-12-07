@@ -626,15 +626,15 @@ private fun paperLabel(paper: Paper): String = when (paper) {
     }
     val version = packageInfo?.versionName
     SettingsGroup("Updates") {
-        SettingsLinkRow("Version", "Folio ${SupportVersionText.displayName(version)}", trailing = {
-            TextButton(onClick = {
-                val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return@TextButton
-                val text = SupportVersionText.format(version, packageInfo?.let(PackageInfoCompat::getLongVersionCode), Build.VERSION.SDK_INT)
-                clipboard.setPrimaryClip(ClipData.newPlainText("Folio version info", text))
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    Toast.makeText(context, "Version info copied", Toast.LENGTH_SHORT).show()
-                }
-            }, shapes = ButtonDefaults.shapes()) { Text("Copy version info") }
+        SettingsLinkRow("Version", "Folio ${SupportVersionText.displayName(version)}")
+        SettingsDivider()
+        SettingsLinkRow("Copy version info", onClick = {
+            val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return@SettingsLinkRow
+            val text = SupportVersionText.format(version, packageInfo?.let(PackageInfoCompat::getLongVersionCode), Build.VERSION.SDK_INT)
+            clipboard.setPrimaryClip(ClipData.newPlainText("Folio version info", text))
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(context, "Version info copied", Toast.LENGTH_SHORT).show()
+            }
         })
         SettingsDivider()
         SettingsPrefSwitch(AppPrefs.AUTO_UPDATE, AppPrefs.DEFAULT_AUTO_UPDATE, "Check on launch", "Look for a newer signed version when Folio opens.")
