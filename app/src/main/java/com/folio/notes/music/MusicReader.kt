@@ -472,12 +472,14 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
 }
 
 @Composable private fun MarksPopover(score: MusicScore, page: Int, visible: IntRange, model: MusicViewModel, go: (Int) -> Unit) {
+    var query by remember(score.id) { mutableStateOf("") }
     var name by rememberSaveable(score.id, page) { mutableStateOf("") }
     var renameTarget by remember(score.id) { mutableStateOf<IndexedValue<MusicMark>?>(null) }
     var renameName by remember(score.id) { mutableStateOf("") }
     fun add() { if (name.isNotBlank()) { model.score(score.id) { it.copy(marks = it.marks + MusicMark(page, name.trim())) }; name = "" } }
     val previous = previousMark(page, score.marks)
     val following = nextMark(page, score.marks)
+    val matches = filterRehearsalMarks(score.marks, query)
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Icon(FolioIcons.Bookmarks, null, Modifier.size(20.dp))
         Text("Rehearsal marks", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -491,10 +493,20 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
             Icon(FolioIcons.ChevronRight, "Next rehearsal mark", Modifier.size(18.dp))
         }
     }
+    OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().semanticsLabel("Filter rehearsal marks"),
+        singleLine = true, shape = FolioShapes.medium, placeholder = { Text("Filter marks by name") },
+        leadingIcon = { Icon(FolioIcons.Search, null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) IconButton({ query = "" }, shapes = IconButtonDefaults.shapes()) {
+                Icon(FolioIcons.Close, "Clear mark filter")
+            }
+        })
     if (score.marks.isEmpty()) Text("Mark movements, codas and rehearsal letters to jump straight back to them.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    else if (matches.isEmpty()) Text("No rehearsal marks match your filter.",
+        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     else Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
-        score.marks.withIndex().sortedBy { it.value.page }.forEach { target ->
+        matches.forEach { target ->
             val mark = target.value
             val here = mark.page in visible
             Surface(selected = here, onClick = { go(mark.page) }, shape = FolioShapes.medium,
@@ -506,7 +518,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
                     IconButton({ renameName = mark.name; renameTarget = target }, Modifier.size(36.dp)) {
                         Icon(FolioIcons.Pencil, "Rename ${mark.name}", Modifier.size(18.dp))
                     }
-                    IconButton({ model.score(score.id) { it.copy(marks = it.marks - mark) } }, Modifier.size(36.dp)) {
+                    IconButton({ model.score(score.id) { it.withRemovedMark(target) } }, Modifier.size(36.dp)) {
                         Icon(FolioIcons.Close, "Remove ${mark.name}", Modifier.size(18.dp))
                     }
                 }
