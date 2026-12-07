@@ -1,12 +1,13 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
 package com.folio.notes.editor
 
+import android.content.ClipData
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.model.countOf
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -16,6 +17,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.ImeAction
@@ -43,6 +46,7 @@ import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Search hits with what they were computed for: the notebook, the query and the pages in order. */
@@ -111,6 +115,8 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
         val current = results.validFor(note.id, noteQuery, note.pages.map { it.id })
         val hits = current.orEmpty()
         val keyboard = LocalSoftwareKeyboardController.current
+        val clipboard = LocalClipboard.current
+        val scope = rememberCoroutineScope()
         Column(Modifier.fillMaxWidth().weight(1f, false).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             OutlinedTextField(noteQuery, { noteQuery = it }, Modifier.fillMaxWidth().focusRequester(searchFocus), label = { Text("PDF, typed notes and indexed handwriting") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -126,7 +132,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
             if (pages?.any { !it.loaded } == true) Text("Some pages are unavailable; results are incomplete.", color = MaterialTheme.colorScheme.error)
             Text(when { pages == null || searching -> "Searching…"; noteQuery.isBlank() -> "Enter a word or phrase. Results identify their source."; current == null -> "Searching…"; hits.isEmpty() -> "No matches."; else -> countOf(hits.size, "matching page source") }, style = MaterialTheme.typography.bodySmall)
             LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 16.dp)) {
-                itemsIndexed(hits) { index, (source, hit) ->
+                items(hits) { (source, hit) ->
                     Surface(onClick = {
                         overlays.searchMatches.value = hits.map { it.second.pageIndex }.distinct()
                         overlays.searchMatch.intValue = overlays.searchMatches.value.indexOf(hit.pageIndex).coerceAtLeast(0)
@@ -136,7 +142,12 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
                     }, shape = FolioShapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.fillMaxWidth().padding(12.dp)) {
                             Text("${note.pages[hit.pageIndex].displayTitle(hit.pageIndex)} · $source · ${countOf(hit.matchCount, "match", "matches")}", style = MaterialTheme.typography.titleSmall)
-                            Text(hit.snippet, style = MaterialTheme.typography.bodySmall, maxLines = 3)
+                            Text(hit.snippet, style = MaterialTheme.typography.bodySmall)
+                            TextButton(onClick = {
+                                scope.launch {
+                                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Search excerpt", hit.snippet)))
+                                }
+                            }, modifier = Modifier.align(Alignment.End)) { Text("Copy excerpt") }
                         }
                     }
                 }
