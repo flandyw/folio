@@ -15,7 +15,8 @@ object PdfSearch {
     const val SNIPPET_BEFORE = 42
     const val SNIPPET_AFTER = 72
 
-    private val whitespace = Regex("\\s+")
+    // \p{Z} too: Java's \s misses no-break spaces, which PDFs often extract between words.
+    private val whitespace = Regex("[\\s\\p{Z}]+")
 
     /**
      * Pages containing [query], most matches first and page order breaking ties. Matching treats

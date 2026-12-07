@@ -67,8 +67,12 @@ internal fun paperMarkWarning(subject: String, type: PaperType?, total: Double?)
     return if (expected.any { it.toDouble() == total }) null else "${type.label} is usually marked out of ${expected.joinToString(" or ")}."
 }
 
-fun examDate(value: String): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()
-    ?: runCatching { Instant.parse(value).atZone(ZoneId.systemDefault()).toLocalDate() }.getOrNull()
+fun examDate(value: String, zone: ZoneId = ZoneId.systemDefault()): LocalDate? = runCatching { LocalDate.parse(value) }.getOrNull()
+    ?: runCatching { Instant.parse(value).atZone(zone).toLocalDate() }.getOrNull()
+
+/** The `yyyy-MM` month a result falls in on the local calendar, as the completion filter sees it; blank when undated. */
+fun examMonth(completedAt: String, zone: ZoneId = ZoneId.systemDefault()): String =
+    examDate(completedAt, zone)?.toString()?.take(7).orEmpty()
 
 // Compiled once: comparisonName runs inside nested filters over every reference and logged exam.
 private val writtenWord = Regex("\\bwritten\\b")

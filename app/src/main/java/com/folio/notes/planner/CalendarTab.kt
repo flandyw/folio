@@ -365,10 +365,15 @@ private const val CELL_LINES = 3
             }
             Spacer(Modifier.weight(1f))
             if (wide && day.minutes > 0) Text(formatMinutes(day.minutes), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
+            if (!wide && done > 0) Text("✓$done", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
         }
         if (!wide) {
-            if (open.isNotEmpty()) Row(Modifier.padding(horizontal = FolioSpacing.dp4), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
-                open.take(4).forEach { Dot(kindColor(it.kind)) }
+            if (open.isNotEmpty()) Row(Modifier.padding(horizontal = FolioSpacing.dp4), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+                // Four dots fit a phone cell; past that, three and a count, so five items never pass for four.
+                val dots = if (open.size > 4) 3 else open.size
+                open.take(dots).forEach { Dot(kindColor(it.kind)) }
+                if (open.size > dots) Text("+${open.size - dots}", style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 1)
             }
         } else {
             open.take(CELL_LINES).forEach { item ->

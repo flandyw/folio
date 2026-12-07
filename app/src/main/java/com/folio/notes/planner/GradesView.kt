@@ -17,6 +17,10 @@ const val ALL_SUBJECTS = "All subjects"
 fun gradesSubjects(exams: List<LoggedExam>): List<String> =
     listOf(ALL_SUBJECTS) + exams.map { it.subject.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.sortedBy { it.lowercase() }
 
+/** The entry of [options] (from [gradesSubjects]) that [subject] names, ignoring case and spaces, else [ALL_SUBJECTS]. */
+fun gradesSubjectOption(options: List<String>, subject: String): String =
+    subject.trim().lowercase().let { key -> options.find { it.lowercase() == key } } ?: ALL_SUBJECTS
+
 /** Logged results in [subject] (case-insensitive; an unknown subject or [ALL_SUBJECTS] keeps everything), ordered by [sort], ties by id. */
 fun gradesResults(exams: List<LoggedExam>, subject: String, sort: GradesSort): List<LoggedExam> {
     val key = subject.trim().lowercase()

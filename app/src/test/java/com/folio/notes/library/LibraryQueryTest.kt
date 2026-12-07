@@ -16,6 +16,14 @@ class LibraryQueryTest {
         assertFalse(matchesQuery(note.copy(exam = ExamTags(unit = 3)), "\"3 unit\""))
     }
 
+    @Test fun onePreparedMatcherFiltersAWholeListLikeMatchesQuery() {
+        val notes = listOf(Notebook(title = "Unit 3 practice"), Notebook(title = "Unit 3 trial"), Notebook(title = "Unit notes 3"))
+        val query = "\"unit 3\" -trial"
+        val matches = libraryQueryMatcher(query)
+        assertTrue(notes.all { matches(it) == matchesQuery(it, query) })
+        assertTrue(listOf("Unit 3 practice") == notes.filter(matches).map { it.title })
+    }
+
     @Test fun exclusionsWorkWithoutPositiveTermsAndCheckOtherFields() {
         val note = Notebook(title = "Practice", pages = listOf(NotePage(title = "Trial exam")))
         assertFalse(matchesQuery(note, "-TRIAL"))

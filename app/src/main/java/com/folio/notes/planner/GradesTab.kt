@@ -69,7 +69,10 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
     var resultSubject by rememberSaveable { mutableStateOf(ALL_SUBJECTS) }
     var resultSort by rememberSaveable { mutableStateOf(GradesSort.NEWEST.label) }
     val resultSubjects = remember(exams) { gradesSubjects(exams) }
-    val results = remember(exams, resultSubject, resultSort) { gradesResults(exams, resultSubject, GradesSort.of(resultSort)) }
+    // One canonical option drives both the chip and the filter, whatever casing was saved or restored.
+    val shownSubject = gradesSubjectOption(resultSubjects, resultSubject)
+    val results = remember(exams, shownSubject, resultSort) { gradesResults(exams, shownSubject, GradesSort.of(resultSort)) }
+    var linkError by remember { mutableStateOf(false) }
     var copied by remember(results) { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val uri = LocalUriHandler.current
@@ -98,8 +101,9 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
             insights.mapNotNull { y -> y.aPlus?.let { "${y.reference.year}" to it } }.takeIf { it.size >= 2 }?.let { cut -> item(key = "aplus") {
                 com.folio.notes.progress.ScoreTrend("A+ cutoff", cut, "The official A+ boundary as a percentage of the paper")
             } }
+            if (linkError) item(key = "link-error") { Text("Could not open the VCAA report.", color = MaterialTheme.colorScheme.error) }
             items(insights.reversed(), key = { it.reference.id }) { y ->
-                Surface({ uri.openUri(y.reference.sourceUrl) }, Modifier.fillMaxWidth(), shape = com.folio.notes.ui.FolioShapes.shape,
+                Surface({ linkError = runCatching { uri.openUri(y.reference.sourceUrl) }.isFailure }, Modifier.fillMaxWidth(), shape = com.folio.notes.ui.FolioShapes.shape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                         Text("${y.reference.year} · ${y.grade ?: "ungraded"}${y.percentile?.let { " · ${ordinal(it)} percentile" } ?: ""}", style = MaterialTheme.typography.titleMedium)
@@ -114,7 +118,7 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
                 Text("Your results", style = MaterialTheme.typography.titleMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     if (exams.isNotEmpty()) {
-                        MenuChip("Subject", resultSubjects.find { it == resultSubject } ?: ALL_SUBJECTS, resultSubjects, { resultSubject = it })
+                        MenuChip("Subject", shownSubject, resultSubjects, { resultSubject = it })
                         MenuChip("Sort", resultSort, GradesSort.entries.map { it.label }, { resultSort = it })
                     }
                     AssistChip(onClick = {

@@ -28,7 +28,8 @@ object NotebookTextSearch {
         }
 
     fun search(pages: List<NotePage>, query: String): List<Hit> {
-        val terms = query.trim().split(whitespace).filter { it.isNotEmpty() }
+        // A repeated word ("energy Energy") is one term, so its matches count once.
+        val terms = query.trim().split(whitespace).filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
         if (terms.isEmpty()) return emptyList()
         val hits = mutableListOf<Hit>()
         pages.forEachIndexed { pageIndex, page ->

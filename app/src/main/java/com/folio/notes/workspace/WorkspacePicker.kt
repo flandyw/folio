@@ -1,6 +1,7 @@
 package com.folio.notes.workspace
 
 import com.folio.notes.model.Notebook
+import com.folio.notes.library.libraryQueryMatcher
 import com.folio.notes.library.matchesQuery
 import com.folio.notes.model.hiddenFromLibrary
 
@@ -40,7 +41,8 @@ object SplitChooser {
     fun matches(note: Notebook, query: String): Boolean = matchesQuery(note, query)
 
     fun choices(notes: List<Notebook>, tabs: List<EditorTab>, activeId: String?, query: String = ""): SplitChoices {
-        val usable = notes.filter { eligible(it) && matches(it, query) }
+        val matches = libraryQueryMatcher(query)
+        val usable = notes.filter { eligible(it) && matches(it) }
         val byId = usable.associateBy { it.id }
         val current = activeId?.let(byId::get)
         val open = tabs.map { it.notebookId }.distinct().filter { it != activeId }.mapNotNull(byId::get)

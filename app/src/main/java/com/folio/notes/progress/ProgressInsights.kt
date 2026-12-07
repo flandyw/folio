@@ -185,7 +185,7 @@ internal fun LazyGridScope.insightsItems(exams: List<LoggedExam>, allMistakes: L
     FolioPanel("Exam result", onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
             Text(exam.title, style = MaterialTheme.typography.titleLarge)
-            Text("${exam.paper} · ${exam.completedAt.take(10)} · ${exam.rawScore.display()}/${exam.rawMax.display()} (${exam.percentage.display()}%)")
+            Text("${exam.paper} · ${exam.date ?: exam.completedAt.take(10)} · ${exam.rawScore.display()}/${exam.rawMax.display()} (${exam.percentage.display()}%)")
             FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 OutlinedButton(onEdit) { Text("Edit") }; Button(onAddMistake) { Text("Add mistake") }
                 if (hasNotebook) IconButton(onOpenNotebook) { Icon(FolioIcons.Book, "Open linked notebook") }
@@ -196,7 +196,7 @@ internal fun LazyGridScope.insightsItems(exams: List<LoggedExam>, allMistakes: L
                 ChoiceField("Comparison year", year.toString(), references.map { it.year.toString() }, { year = it.toInt() })
                 if (reference != null) {
                     DistributionChart(exam, reference)
-                    TextButton({ try { uri.openUri(reference.sourceUrl) } catch (_: Exception) { linkError = true } }) { Text("Open official VCAA source") }
+                    TextButton({ linkError = runCatching { uri.openUri(reference.sourceUrl) }.isFailure }) { Text("Open official VCAA source") }
                     if (linkError) Text("Could not open the VCAA source.", color = MaterialTheme.colorScheme.error)
                 }
                 ProgressCard("Compare years", "The same raw percentage scaled to each year's official mark range.") {

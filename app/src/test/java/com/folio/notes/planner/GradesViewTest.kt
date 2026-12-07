@@ -28,6 +28,13 @@ class GradesViewTest {
         assertEquals("an unknown subject falls back to everything", 5, gradesResults(exams, "Biology", GradesSort.NEWEST).size)
     }
 
+    @Test fun subjectOptionResolvesSavedCasingToTheShownOption() {
+        val options = gradesSubjects(exams)
+        assertEquals("Mathematical Methods", gradesSubjectOption(options, " MATHEMATICAL methods"))
+        assertEquals(ALL_SUBJECTS, gradesSubjectOption(options, "Biology"))
+        assertEquals(setOf("a", "c"), gradesResults(exams, gradesSubjectOption(options, "mathematical methods"), GradesSort.NEWEST).map { it.id }.toSet())
+    }
+
     @Test fun sortsByDateThenTime() {
         // b and d share a day; d has a time so it is the later entry.
         assertEquals(listOf("d", "b", "c", "a", "e"), gradesResults(exams, ALL_SUBJECTS, GradesSort.NEWEST).map { it.id })

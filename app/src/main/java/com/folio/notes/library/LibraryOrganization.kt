@@ -20,9 +20,10 @@ fun organizeNotebooks(
     unfiled: Boolean = false, query: String = "", kind: LibraryKind = LibraryKind.ALL,
     sort: LibrarySort = LibrarySort.RECENT
 ): List<Notebook> {
+    val matches = libraryQueryMatcher(query)
     val filtered = notes.filter { note ->
         (folderId == null || note.folderId == folderId) && (!starred || note.starred) &&
-            (!unfiled || note.folderId == null) && matchesQuery(note, query) &&
+            (!unfiled || note.folderId == null) && matches(note) &&
             when (kind) {
                 LibraryKind.ALL -> true
                 LibraryKind.NOTEBOOKS -> note.pages.none { it.pdfIndex != null }

@@ -231,7 +231,7 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                             }
                         }
                         val byMonth = sort == "Newest first" || sort == "Oldest first"
-                        (if (byMonth) filtered.groupBy { it.completedAt.take(7) } else mapOf("" to filtered)).forEach { (month, group) ->
+                        (if (byMonth) filtered.groupBy { examMonth(it.completedAt) } else mapOf("" to filtered)).forEach { (month, group) ->
                             if (byMonth) wide("month:$month") { SectionHeader(monthLabel(month), "${group.size} ${if (group.size == 1) "paper" else "papers"}") }
                             items(group, key = { "exam:${it.id}" }) { exam ->
                                 ExamRow(exam, state.catalog.references, { detailId = exam.id }, note = exam.json.optString("comment")) {
