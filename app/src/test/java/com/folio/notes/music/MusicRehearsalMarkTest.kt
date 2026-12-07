@@ -11,6 +11,30 @@ class MusicRehearsalMarkTest {
     private val score = MusicScore("score", "Practice", pages = 3, page = 1, marks = listOf(first, duplicate, second))
     private val target = score.marks.withIndex().sortedBy { it.value.page }.last()
 
+    @Test fun filterTrimsAndIgnoresCaseWithoutLosingDuplicateIndicesOrPageOrder() {
+        val earlyCoda = MusicMark(0, "coda")
+        val marks = score.marks + earlyCoda
+
+        assertEquals(listOf(IndexedValue(3, earlyCoda), IndexedValue(0, first), IndexedValue(1, duplicate)),
+            filterRehearsalMarks(marks, " \tOdA \n"))
+        assertEquals(listOf(2, 3, 0, 1), filterRehearsalMarks(marks, " \t").map { it.index })
+        assertEquals(emptyList<IndexedValue<MusicMark>>(), filterRehearsalMarks(marks, "missing"))
+    }
+
+    @Test fun editingAFilteredDuplicateUsesItsOriginalIndex() {
+        val unsorted = score.copy(marks = listOf(second, first, duplicate))
+        val hit = filterRehearsalMarks(unsorted.marks, "coda")[1]
+
+        val renamed = unsorted.withRenamedMark(hit, "Finale")
+        assertEquals(listOf(second, first, MusicMark(2, "Finale")), renamed.marks)
+        assertSame(first, renamed.marks[1])
+
+        val removed = unsorted.withRemovedMark(hit)
+        assertEquals(listOf(second, first), removed.marks)
+        assertSame(first, removed.marks[1])
+        assertSame(renamed, renamed.withRemovedMark(hit))
+    }
+
     @Test fun renameTrimsAndChangesOnlyTheSelectedOccurrenceInOriginalOrder() {
         val renamed = score.withRenamedMark(target, " \tFinale  \n")
 
