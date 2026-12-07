@@ -228,6 +228,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
     fun showTag(label: String) { tag = if (section == LibrarySection.LIBRARY && tag.equals(label, true)) null else label; section = LibrarySection.LIBRARY; model.folder(null) }
     fun browse(id: String?) { section = LibrarySection.LIBRARY; tag = null; clearQuery(); model.folder(id); focusManager.clearFocus() }
     fun openContainingFolder(id: String) {
+        place = LibraryPlace.ALL
         kind = LibraryKind.ALL
         model.setExamFilter(ExamFilter())
         filtersExpanded = false
