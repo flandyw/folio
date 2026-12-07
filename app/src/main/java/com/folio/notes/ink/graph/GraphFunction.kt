@@ -6,7 +6,8 @@ import kotlin.math.E
 /**
  * A `y = f(x)` the graph tool plots over its axes, written the way a student types it:
  * `2x^2 - 3x + 1`, `sin 2x`, `e^-x`, `|x - 1|`, `ln(x)`, `sqrt x`. Juxtaposition multiplies, `^`
- * binds tighter than a leading minus (`-x^2` is `-(x^2)`), and a function without brackets takes
+ * binds tighter than a leading minus (`-x^2` is `-(x^2)`) and than juxtaposition (`x^2(x+1)` is
+ * `x²(x+1)`, so `e^2x` is `e²x`: write `e^(2x)`), and a function without brackets takes
  * the product that follows it (`sin 2x` is `sin(2x)`). Trigonometry is in radians; `log` is base
  * 10 and `ln` natural. Pure, so the smoke script runs it.
  */
@@ -32,11 +33,12 @@ class GraphFunction private constructor(private val f: (Double) -> Double) {
         private val CONSTANTS = mapOf("pi" to PI, "π" to PI, "e" to E)
         /** Longest first, so `asin` is never read as `a` + `sin` and `exp` never as `e` + `xp`. */
         private val NAMES = (FUNCTIONS.keys + CONSTANTS.keys + "x").sortedByDescending { it.length }
+        /** A pasted `y =` or `f(x) =`, spaced or not, before the expression itself. */
+        private val PREFIX = Regex("""^(y|f\s*\(\s*x\s*\))\s*=\s*""")
     }
 
     private class Parser(source: String) {
-        private val text = source.trim().lowercase()
-            .removePrefix("y=").removePrefix("f(x)=").removePrefix("y =").trim()
+        private val text = source.trim().lowercase().replaceFirst(PREFIX, "")
             .replace('×', '*').replace('÷', '/').replace('−', '-').replace('·', '*').replace("**", "^")
         private var at = 0
 
@@ -50,7 +52,7 @@ class GraphFunction private constructor(private val f: (Double) -> Double) {
         }
 
         private fun fail(why: String): Nothing = throw IllegalArgumentException(why)
-        private fun skip() { while (at < text.length && text[at] == ' ') at++ }
+        private fun skip() { while (at < text.length && text[at].isWhitespace()) at++ }
         private fun peek(): Char? { skip(); return text.getOrNull(at) }
         private fun eat(c: Char): Boolean = if (peek() == c) { at++; true } else false
 
@@ -99,8 +101,15 @@ class GraphFunction private constructor(private val f: (Double) -> Double) {
         private fun power(): (Double) -> Double {
             val base = primary()
             if (!eat('^')) return base
-            val exponent = unary()
+            val exponent = exponent()
             return { x -> Math.pow(base(x), exponent(x)) }
+        }
+
+        /** A signed power, not a whole product: `e^-x`, `x^2^3` (right to left), `x^(2x)`. */
+        private fun exponent(): (Double) -> Double = when {
+            eat('-') -> { val v = exponent(); { x -> -v(x) } }
+            eat('+') -> exponent()
+            else -> power()
         }
 
         private fun primary(): (Double) -> Double {
