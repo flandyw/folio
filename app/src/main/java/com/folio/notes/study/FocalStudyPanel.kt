@@ -81,7 +81,9 @@ internal fun FocalStudyContent(
     var historySearch by rememberSaveable(state.userId) { mutableStateOf("") }
     var historyFrom by rememberSaveable(state.userId) { mutableStateOf<Long?>(null) }
     var historyTo by rememberSaveable(state.userId) { mutableStateOf<Long?>(null) }
-    var historyLimit by rememberSaveable(state.userId, historySearch, historyFrom, historyTo) { mutableIntStateOf(20) }
+    var historyType by rememberSaveable(state.userId) { mutableStateOf(StudyHistoryType.ALL) }
+    val effectiveHistoryType = if (dedicated) historyType else StudyHistoryType.ALL
+    var historyLimit by rememberSaveable(state.userId, historySearch, historyFrom, historyTo, effectiveHistoryType) { mutableIntStateOf(20) }
     var manualLog by rememberSaveable { mutableStateOf(false) }
     var manualMinutes by rememberSaveable { mutableStateOf("") }
     var planEditorId by rememberSaveable(state.userId) { mutableStateOf<String?>(null) }
@@ -146,13 +148,14 @@ internal fun FocalStudyContent(
         }
     }
     val filtering = planSearch.isNotBlank() || planScope != PlanScope.ALL || planSubject != null
-    val historyPage = remember(history, state.subjects, historySearch, historyFrom, historyTo, historyLimit, dedicated, zone) {
+    val historyPage = remember(history, state.subjects, historySearch, historyFrom, historyTo, historyLimit, dedicated, zone, effectiveHistoryType) {
         focalFilterHistory(history, state.subjects.associate { it.id to it.name }, historySearch,
             historyFrom?.let(LocalDate::ofEpochDay), historyTo?.let(LocalDate::ofEpochDay), zone,
-            if (dedicated) historyLimit else 5)
+            if (dedicated) historyLimit else 5, type = effectiveHistoryType)
     }
     val historyDays = historyPage.days
-    val historyFiltering = historySearch.isNotBlank() || historyFrom != null || historyTo != null
+    val historyFiltering = historySearch.isNotBlank() || historyFrom != null || historyTo != null ||
+        effectiveHistoryType != StudyHistoryType.ALL
     val cardColor = if (dedicated) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.surfaceContainerHighest
     val anotherRunning = entries.any { it.active && !it.paused }
     val startBlocked = when {
@@ -550,10 +553,17 @@ internal fun FocalStudyContent(
                     Text("From date must be on or before To date.", color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall)
                 }
+                if (dedicated) FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                    StudyHistoryType.entries.forEach { option ->
+                        FilterChip(historyType == option, { historyType = option }, label = { Text(option.label) })
+                    }
+                }
                 val sessionLabel = if (historyPage.totalCount == 1) "session" else "sessions"
                 Text("${historyPage.totalCount} $sessionLabel · ${formatStudyMinutes(historyPage.totalStudyMinutes)} study time",
                     style = MaterialTheme.typography.bodySmall)
-                if (historyFiltering) TextButton({ historySearch = ""; historyFrom = null; historyTo = null }) {
+                if (historyFiltering) TextButton({
+                    historySearch = ""; historyFrom = null; historyTo = null; historyType = StudyHistoryType.ALL
+                }) {
                     Text("Clear filters")
                 }
             }

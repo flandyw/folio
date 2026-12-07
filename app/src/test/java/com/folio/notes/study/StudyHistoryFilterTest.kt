@@ -13,8 +13,8 @@ class StudyHistoryFilterTest {
         startedAt = date.minusDays(1).atStartOfDay(zone).toInstant().toEpochMilli(),
         endedAt = date.atStartOfDay(zone).toInstant().toEpochMilli(), activeMillis = minutes * 60_000)
     private fun filter(entries: List<FocalStudyEntry>, query: String = "", from: LocalDate? = null,
-                       to: LocalDate? = null, limit: Int = 20) = focalFilterHistory(
-        entries, mapOf("maths" to "Mathematics"), query, from, to, zone, limit)
+                       to: LocalDate? = null, limit: Int = 20, type: StudyHistoryType = StudyHistoryType.ALL) = focalFilterHistory(
+        entries, mapOf("maths" to "Mathematics"), query, from, to, zone, limit, type)
 
     @Test fun searchesTitleAndSubjectIgnoringCaseAndWhitespace() {
         val entries = listOf(entry("Algebra"), entry("Reading").copy(subjectId = null))
@@ -106,5 +106,42 @@ class StudyHistoryFilterTest {
         val result = filter(listOf(entry("Revision"), calendarBlock))
         assertEquals(1, result.totalCount)
         assertEquals(10L, result.totalStudyMinutes)
+    }
+
+    @Test fun typeCombinesWithSearchDatesAndEligibility() {
+        val study = entry("Revision")
+        val exam = entry("Practice paper", minutes = 60).copy(kind = "exam")
+        val sac = entry("Assessment", minutes = 45).copy(kind = "sac")
+        val other = entry("Other").copy(kind = "other")
+        val entries = listOf(study, exam, sac, other,
+            exam.copy(title = "Wrong subject", subjectId = null),
+            entry("Wrong date", day.plusDays(1)).copy(kind = "exam"),
+            exam.copy(deleted = true), sac.copy(completed = false))
+        val expected = mapOf(
+            StudyHistoryType.ALL to listOf(study, exam, sac, other),
+            StudyHistoryType.STUDY to listOf(study),
+            StudyHistoryType.EXAM to listOf(exam),
+            StudyHistoryType.SAC to listOf(sac),
+        )
+        expected.forEach { (type, matches) ->
+            val result = filter(entries, "mathematics", from = day, to = day, type = type)
+            val minutes = if (study in matches) 10L else 0L
+            assertEquals(matches, result.entries)
+            assertEquals(matches.size, result.totalCount)
+            assertEquals(matches, result.days.single().entries)
+            assertEquals(minutes, result.days.single().studyMinutes)
+            assertEquals(minutes, result.totalStudyMinutes)
+        }
+    }
+
+    @Test fun typeFiltersBeforePaginationAndStudyTotals() {
+        val study = (1..25).map { entry("Revision $it", minutes = 2) }
+        val exam = entry("Newer exam", day.plusDays(1)).copy(kind = "exam")
+        val sameDaySac = entry("Same day SAC").copy(kind = "sac", endedAt = study.first().endedAt + 1)
+        val result = filter(study + exam + sameDaySac, type = StudyHistoryType.STUDY)
+        assertEquals(25, result.totalCount)
+        assertEquals(study.take(20), result.entries)
+        assertEquals(50L, result.days.single().studyMinutes)
+        assertEquals(50L, result.totalStudyMinutes)
     }
 }
