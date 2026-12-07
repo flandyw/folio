@@ -1,6 +1,11 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.settings
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.pm.PackageManager
+import android.os.Build
+import android.widget.Toast
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -12,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
+import androidx.core.content.pm.PackageInfoCompat
 import com.folio.notes.FolioApplication
 import com.folio.notes.app.AppPrefs
 import com.folio.notes.app.SidebarItem
@@ -610,9 +616,26 @@ private fun paperLabel(paper: Paper): String = when (paper) {
             "Show Focal and sync study records. Turning this off keeps your records and sign-in.")
     }
     val context = LocalContext.current
-    val version = remember(context) { context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: "unknown" }
+    val packageInfo = remember(context) {
+        try {
+            @Suppress("DEPRECATION")
+            context.packageManager.getPackageInfo(context.packageName, 0)
+        } catch (_: PackageManager.NameNotFoundException) {
+            null
+        }
+    }
+    val version = packageInfo?.versionName
     SettingsGroup("Updates") {
-        SettingsLinkRow("Version", "Folio $version")
+        SettingsLinkRow("Version", "Folio ${SupportVersionText.displayName(version)}")
+        SettingsDivider()
+        SettingsLinkRow("Copy version info", onClick = {
+            val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return@SettingsLinkRow
+            val text = SupportVersionText.format(version, packageInfo?.let(PackageInfoCompat::getLongVersionCode), Build.VERSION.SDK_INT)
+            clipboard.setPrimaryClip(ClipData.newPlainText("Folio version info", text))
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                Toast.makeText(context, "Version info copied", Toast.LENGTH_SHORT).show()
+            }
+        })
         SettingsDivider()
         SettingsPrefSwitch(AppPrefs.AUTO_UPDATE, AppPrefs.DEFAULT_AUTO_UPDATE, "Check on launch", "Look for a newer signed version when Folio opens.")
         SettingsDivider()
