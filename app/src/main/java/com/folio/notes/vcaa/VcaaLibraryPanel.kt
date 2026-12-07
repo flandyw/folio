@@ -405,7 +405,7 @@ private fun SubjectList(studies: List<String>, counts: Map<String, Int>, total: 
     val visible = remember(studies, query) { VcaaIndex.matchingStudies(studies, query) }
     Column(modifier) {
         OutlinedTextField(query, { query = it },
-            Modifier.fillMaxWidth().padding(start = FolioDestinationInset, end = FolioSpacing.dp8, bottom = FolioSpacing.dp8),
+            Modifier.fillMaxWidth().padding(start = FolioDestinationInset, end = FolioSpacing.dp8, bottom = FolioSpacing.dp8).semanticsLabel("Find a subject"),
             singleLine = true, shape = FolioShapes.shape, placeholder = { Text("Find a subject", maxLines = 1, overflow = TextOverflow.Ellipsis) },
             leadingIcon = { Icon(FolioIcons.Search, null) },
             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear subject search") } },

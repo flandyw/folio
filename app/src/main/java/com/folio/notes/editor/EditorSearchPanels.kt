@@ -2,6 +2,7 @@
 package com.folio.notes.editor
 
 import android.content.ClipData
+import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.model.countOf
 import androidx.compose.foundation.*
@@ -120,7 +121,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
         val clipboard = LocalClipboard.current
         val scope = rememberCoroutineScope()
         Column(Modifier.fillMaxWidth().weight(1f, false).padding(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            OutlinedTextField(noteQuery, { noteQuery = it }, Modifier.fillMaxWidth().focusRequester(searchFocus), placeholder = { Text("Search PDF text, typed notes and handwriting", maxLines = 1) }, singleLine = true, shape = FolioShapes.shape,
+            OutlinedTextField(noteQuery, { noteQuery = it }, Modifier.fillMaxWidth().focusRequester(searchFocus).semanticsLabel("Search this document"), placeholder = { Text("Search PDF text, typed notes and handwriting", maxLines = 1) }, singleLine = true, shape = FolioShapes.shape,
                 leadingIcon = { Icon(FolioIcons.Search, null) },
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
