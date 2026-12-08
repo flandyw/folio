@@ -610,7 +610,10 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         name = ""; destination = ""
     }
     Text("Repeats and codas", Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
-    Text("Add a shortcut from page ${page + 1}. Tap its button when you reach a repeat, D.S. or coda; Return takes you back.",
+    // A shortcut must land on another page, so a one-page score has nowhere to send it.
+    val multiPage = score.pages > 1
+    Text(if (multiPage) "Add a shortcut from page ${page + 1}. Tap its button when you reach a repeat, D.S. or coda; Return takes you back."
+        else "Shortcuts jump to another page, so they need a score with more than one page. On a single page, every repeat and coda is already in view.",
         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     score.jumps.sortedBy { it.from }.forEach { jump ->
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -622,6 +625,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
             }
         }
     }
+    if (!multiPage) return
     OutlinedTextField(name, { name = it }, Modifier.fillMaxWidth(), singleLine = true,
         label = { Text("Label, e.g. D.S. al Coda") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next, capitalization = androidx.compose.ui.text.input.KeyboardCapitalization.Sentences))
     OutlinedTextField(destination, { destination = it }, Modifier.fillMaxWidth(), singleLine = true,
@@ -751,6 +755,15 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         TextButton({ go(0) }, enabled = visible.first > 0) { Text("First") }
         TextButton({ go(score.pages - 1) }, enabled = visible.last < score.pages - 1) { Text("Last") }
     }
+    // A scrubber for a long score: drag straight to a page instead of hunting for its tile,
+    // so it sits above the tiles rather than below a long grid of them.
+    // 1-based like the tiles; only go() takes the stored zero-based index.
+    if (score.pages > 1) Slider(visible.first + 1f, { scrub(it.roundToInt() - 1) }, valueRange = 1f..score.pages.toFloat(),
+        steps = score.pages - 2,
+        modifier = Modifier.semantics {
+            contentDescription = "Score page"
+            stateDescription = musicPagesState(visible, score.pages)
+        })
     FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         for (index in 0 until score.pages) {
             val here = index in visible
@@ -772,14 +785,6 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
             }
         }
     }
-    // A scrubber for a long score: drag straight to a page instead of hunting for its tile.
-    // 1-based like the tiles; only go() takes the stored zero-based index.
-    if (score.pages > 1) Slider(visible.first + 1f, { scrub(it.roundToInt() - 1) }, valueRange = 1f..score.pages.toFloat(),
-        steps = score.pages - 2,
-        modifier = Modifier.semantics {
-            contentDescription = "Score page"
-            stateDescription = musicPagesState(visible, score.pages)
-        })
     if (marked.isNotEmpty() || counts.isNotEmpty()) Text(
         listOfNotNull(if (marked.isNotEmpty()) "a dot marks a rehearsal mark" else null,
             if (counts.isNotEmpty()) "a blue number counts pencil notes" else null).joinToString("; ").replaceFirstChar { it.uppercase() } + ".",

@@ -23,7 +23,11 @@ import com.folio.notes.model.Notebook
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.TextButton
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -51,10 +55,13 @@ private class VcaaPreviewDocument(val file: File, private val descriptor: Parcel
         lock.withLock { renderer.openPage(index).use { it.height.toFloat() / it.width } }
     }
 
-    fun close() {
-        runCatching { renderer.close() }
-        runCatching { descriptor.close() }
-        file.delete()
+    /** Waits for a render already running on the renderer, so closing never pulls it out from under one. */
+    suspend fun close() = withContext(NonCancellable + Dispatchers.IO) {
+        lock.withLock {
+            runCatching { renderer.close() }
+            runCatching { descriptor.close() }
+            file.delete()
+        }
     }
 }
 
@@ -69,21 +76,30 @@ internal fun VcaaPreview(exam: VcaaExam, owned: Notebook?, canImport: Boolean, o
     var attempt by remember { mutableIntStateOf(0) }
     var failure by remember { mutableStateOf<String?>(null) }
     var document by remember { mutableStateOf<VcaaPreviewDocument?>(null) }
+    // This effect owns the open document for its whole life: the renderer is recorded the moment it exists, and
+    // closing the preview (or another paper or Retry) cancels the effect, whose finally closes whatever was opened,
+    // even when cancellation lands between opening and handing the document to the page list.
     LaunchedEffect(exam.url, attempt) {
         failure = null
         val file = File(File(context.cacheDir, "vcaa-preview"), "${UUID.randomUUID()}.pdf")
+        var opened: VcaaPreviewDocument? = null
         try {
-            val opened = withContext(Dispatchers.IO) {
+            withContext(Dispatchers.IO) {
                 check(file.parentFile!!.isDirectory || file.parentFile!!.mkdirs()) { "Could not prepare the preview folder" }
                 downloadVcaaPdf(exam.url, file)
+                ensureActive() // dismissed while downloading: do not open the renderer at all
                 val descriptor = ParcelFileDescriptor.open(file, ParcelFileDescriptor.MODE_READ_ONLY)
-                try { VcaaPreviewDocument(file, descriptor, PdfRenderer(descriptor)) } catch (e: Exception) { descriptor.close(); throw e }
+                opened = try { VcaaPreviewDocument(file, descriptor, PdfRenderer(descriptor)) } catch (e: Exception) { descriptor.close(); throw e }
             }
             document = opened
-        } catch (e: kotlinx.coroutines.CancellationException) { file.delete(); throw e }
-        catch (e: Exception) { file.delete(); failure = e.message ?: "Could not load the preview" }
+            awaitCancellation()
+        } catch (e: CancellationException) { throw e }
+        catch (e: Exception) { failure = e.message ?: "Could not load the preview" }
+        finally {
+            document = null
+            opened?.close() ?: file.delete()
+        }
     }
-    DisposableEffect(Unit) { onDispose { document?.close() } }
 
     FolioPanel(exam.title, onDismiss, actions = {
         if (owned != null) TextButton({ onDismiss(); onOpen() }) { Text("Open") }
