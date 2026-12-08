@@ -204,7 +204,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
             intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             intent.clipData = ClipData.newUri(context.contentResolver, file.name, uri)
             context.startActivity(Intent.createChooser(intent, if (share) "Share ${file.name}" else "Open ${file.name}"))
-        } catch (_: Exception) { model.reportError("No app could open this file") }
+        } catch (_: Exception) { model.reportError(if (share) "Couldn't share ${file.name}" else "Couldn't open ${file.name}") }
     }
     fun importFiles(selection: List<DeviceFile>) {
         if (state.busy || state.loading || state.loadFailed || changing) {
@@ -294,8 +294,15 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                 }
                 var revealedUri by remember(current) { mutableStateOf<String?>(null) }
                 val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
-                LaunchedEffect(current, query, sort, pdfOnly, showHiddenFolders) { scroll.scrollToItem(0) }
-                LazyColumn(state = scroll, modifier = Modifier.weight(1f), contentPadding = PaddingValues(FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                // Loading, error and the first frames after recreation measure against their own state: one placeholder
+                // item would clamp the saved position to the top before the folder's files arrive.
+                val placeholderScroll = androidx.compose.foundation.lazy.rememberLazyListState()
+                val ready = loadedFolder == current
+                // Saved with the list so a recreated screen keeps its scroll; only a real change of view returns to the top.
+                val scrollKey = "$current|$query|${sort.name}|$pdfOnly|$showHiddenFolders"
+                var scrolledFor by rememberSaveable { mutableStateOf(scrollKey) }
+                LaunchedEffect(scrollKey) { if (scrolledFor != scrollKey) { scrolledFor = scrollKey; scroll.scrollToItem(0) } }
+                LazyColumn(state = if (ready) scroll else placeholderScroll, modifier = Modifier.weight(1f), contentPadding = PaddingValues(FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     if (current == null) {
                         item { Text("Browse tablet storage or connect a cloud folder. Copy PDFs and Folio backups into your library; other files open in their default app.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         items(locations, key = { it.tree }) { location ->
@@ -328,12 +335,21 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                     else {
                         if (visible.isEmpty()) item {
                             val hiddenFolders = !showHiddenFolders && children.any { it.directory && it.name.startsWith('.') }
+                            val searching = query.isNotBlank()
                             ExplorerEmpty(FolioIcons.FolderOpen,
-                                if (query.isNotBlank() || pdfOnly) "No matching files" else if (hiddenFolders) "No visible files" else "This folder is empty",
-                                if (query.isNotBlank() || pdfOnly) "Try another name or turn off the file filter."
-                                else if (hiddenFolders) "Turn on Show hidden folders to include dot-prefixed folders."
-                                else "Create a folder here, or add files using your tablet's file manager.") {
-                                    if (query.isNotBlank() || pdfOnly) TextButton({ query = ""; pdfOnly = false }) { Text("Show all files") }
+                                if (searching || pdfOnly) "No matching files" else if (hiddenFolders) "No visible files" else "This folder is empty",
+                                when {
+                                    searching && pdfOnly -> "Nothing here matches your search among PDF, Folio and ZIP files."
+                                    searching -> "Nothing here matches your search."
+                                    pdfOnly -> "This folder has no PDF, Folio or ZIP files."
+                                    hiddenFolders -> "Turn on Show hidden folders to include dot-prefixed folders."
+                                    else -> "Create a folder here, or add files using your tablet's file manager."
+                                }) {
+                                    // Each button lifts only its own filter, so the other one stays as chosen.
+                                    FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                                        if (searching) TextButton({ query = "" }) { Text("Clear search") }
+                                        if (pdfOnly) TextButton({ pdfOnly = false }) { Text("Show all file types") }
+                                    }
                             }
                         }
                         items(visible, key = { it.uri.toString() }) { file ->

@@ -148,7 +148,8 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
     }
     val currentFilters = VcaaFilterSet(study, year, type, query, provider, availability, reportsOnly, sort)
     val hasFilters = !currentFilters.isEmpty
-    val paperCount = rows?.count { it is VcaaRow.Paper }
+    // The count and sort label describe only a finished search for the current inputs; stale cards stay meanwhile.
+    val paperCount = if (rowsCurrent) rows?.count { it is VcaaRow.Paper } else null
     val canImport = !state.busy && !state.loading && !state.loadFailed
     val pickedSet = remember(picked) { picked.toSet() }
     val selectable = remember(rows, owned, index) {
@@ -203,8 +204,9 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Column(Modifier.padding(horizontal = FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
-                            placeholder = { Text(if (study != null) "Search $study" else "Search every subject, year and paper", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        val searchLabel = if (study != null) "Search $study" else "Search every subject, year and paper"
+                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().semanticsLabel(searchLabel), singleLine = true, shape = FolioShapes.shape,
+                            placeholder = { Text(searchLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { Icon(FolioIcons.Search, null) },
                             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear search") } },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -241,7 +243,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                         }
                         linkError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                         if (index != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(paperCount?.let { "$it ${if (it == 1) "paper" else "papers"} · ${sort.label.lowercase()}" }.orEmpty(),
+                            Text(paperCount?.let { "$it ${if (it == 1) "paper" else "papers"} · ${sort.label.lowercase()}" } ?: if (rows != null) "Searching…" else "",
                                 Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (hasFilters) TextButton({ resetFilters() }) { Text("Clear all") }
                         }
