@@ -18,3 +18,12 @@ internal fun timetableWeekPreview(selected: LocalDate, timetable: JSONObject?): 
         TimetableWeekDay(date, school?.first, school?.second.orEmpty())
     }
 }
+
+/** "28 Sep – 4 Oct 2026", with both years shown when the week crosses New Year. */
+internal fun timetableWeekRange(week: List<TimetableWeekDay>): String {
+    val first = week.firstOrNull()?.date ?: return ""
+    val last = week.last().date
+    val day = java.time.format.DateTimeFormatter.ofPattern("d MMM", java.util.Locale.getDefault())
+    val full = java.time.format.DateTimeFormatter.ofPattern("d MMM yyyy", java.util.Locale.getDefault())
+    return "${first.format(if (first.year == last.year) day else full)} – ${last.format(full)}"
+}

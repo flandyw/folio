@@ -543,17 +543,19 @@ internal fun FocalStudyContent(
                     shape = FolioShapes.shape, leadingIcon = { Icon(FolioIcons.Search, null) },
                     trailingIcon = if (historySearch.isNotEmpty()) { { IconButton({ historySearch = "" }) { Icon(FolioIcons.Close, "Clear history search") } } } else null,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }))
-                Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                    OutlinedButton({ pickDate(historyFrom) { historyFrom = it } }, modifier = Modifier.weight(1f)) {
-                        Icon(FolioIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
-                        Text("From: " + (historyFrom?.let { LocalDate.ofEpochDay(it).toString() } ?: "Any"))
-                    }
-                    if (historyFrom != null) IconButton({ historyFrom = null }) { Icon(FolioIcons.Close, "Clear From date") }
-                    OutlinedButton({ pickDate(historyTo) { historyTo = it } }, modifier = Modifier.weight(1f)) {
-                        Icon(FolioIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
-                        Text("To: " + (historyTo?.let { LocalDate.ofEpochDay(it).toString() } ?: "Any"))
-                    }
-                    if (historyTo != null) IconButton({ historyTo = null }) { Icon(FolioIcons.Close, "Clear To date") }
+                // Each date keeps its clear button beside it; the pair wraps onto its own line when the pane is narrow.
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+                    verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+                    listOf(Triple("From", historyFrom) { v: Long? -> historyFrom = v }, Triple("To", historyTo) { v: Long? -> historyTo = v })
+                        .forEach { (label, value, set) ->
+                            Row(Modifier.weight(1f).widthIn(min = 200.dp), verticalAlignment = Alignment.CenterVertically) {
+                                OutlinedButton({ pickDate(value) { set(it) } }, modifier = Modifier.weight(1f)) {
+                                    Icon(FolioIcons.Calendar, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
+                                    Text("$label: " + (value?.let { LocalDate.ofEpochDay(it).toString() } ?: "Any"))
+                                }
+                                if (value != null) IconButton({ set(null) }) { Icon(FolioIcons.Close, "Clear $label date") }
+                            }
+                        }
                 }
                 if (historyFrom != null && historyTo != null && historyFrom!! > historyTo!!) {
                     Text("From date must be on or before To date.", color = MaterialTheme.colorScheme.error,
