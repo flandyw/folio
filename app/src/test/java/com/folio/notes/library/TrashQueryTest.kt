@@ -58,3 +58,31 @@ class TrashQueryTest {
         assertEquals(setOf("b"), selectedTrashIds(narrowed, queryTrash(entries), available))
     }
 }
+
+class TrashDeleteTargetsTest {
+    private val entries = listOf(
+        TrashedNotebook(Notebook(id = "a", title = "algebra", pages = emptyList()), 30),
+        TrashedNotebook(Notebook(id = "b", title = "Biology", pages = emptyList()), 10),
+        TrashedNotebook(Notebook(id = "c", title = "Chemistry", pages = emptyList()), 20)
+    )
+
+    @Test fun countsOnlyRequestedNotebooksStillInTrashAndNotBusy() {
+        val targets = trashDeleteTargets(setOf("a", "b", "gone"), entries, busy = setOf("b"), visible = entries)
+        assertEquals(listOf("a"), targets.entries.map { it.notebook.id })
+        assertEquals(0, targets.hidden)
+    }
+
+    @Test fun hiddenCountsOnlyTargetsTheSearchHides() {
+        val visible = queryTrash(entries, "bio")
+        assertEquals(2, trashDeleteTargets(setOf("a", "b", "c"), entries, emptySet(), visible).hidden)
+        // A search alone does not imply hidden targets: deleting the one visible notebook hides nothing.
+        assertEquals(0, trashDeleteTargets(setOf("b"), entries, emptySet(), visible).hidden)
+        // Hidden but busy is not a target.
+        assertEquals(1, trashDeleteTargets(setOf("a", "b", "c"), entries, setOf("c"), visible).hidden)
+    }
+
+    @Test fun nothingLeftToDeleteIsEmpty() {
+        val targets = trashDeleteTargets(setOf("a"), entries, setOf("a"), entries)
+        assertEquals(0, targets.entries.size)
+    }
+}

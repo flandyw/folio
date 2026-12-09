@@ -73,4 +73,24 @@ class TimetableWeekPreviewTest {
         assertNull(week.first().cycleDay)
         assertEquals(1, week.single { it.date == selected }.cycleDay)
     }
+
+    @Test fun steppingWeeksCrossesNewYearAndKeepsNoClassDays() {
+        val timetable = config()
+        val week = timetableWeekPreview(LocalDate.of(2026, 12, 31), timetable)
+        assertEquals(LocalDate.of(2026, 12, 28), week.first().date)
+        assertEquals(LocalDate.of(2027, 1, 3), week.last().date)
+        assertEquals(7, week.size)
+        assertTrue(week.takeLast(2).all { it.periods.isEmpty() })
+        val next = timetableWeekPreview(LocalDate.of(2026, 12, 31).plusWeeks(1), timetable)
+        assertEquals(LocalDate.of(2027, 1, 4), next.first().date)
+        val previous = timetableWeekPreview(LocalDate.of(2027, 1, 4).minusWeeks(1), timetable)
+        assertEquals(week.map { it.date }, previous.map { it.date })
+        val locale = java.util.Locale.getDefault()
+        java.util.Locale.setDefault(java.util.Locale.UK)
+        try {
+            assertEquals("28 Dec 2026 – 3 Jan 2027", timetableWeekRange(week))
+            assertEquals("4 Jan – 10 Jan 2027", timetableWeekRange(next))
+            assertEquals("", timetableWeekRange(emptyList()))
+        } finally { java.util.Locale.setDefault(locale) }
+    }
 }

@@ -52,15 +52,26 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Search hits with what they were computed for: the notebook, the query and the pages in order. */
-internal class NoteSearchResults(val noteId: String, val query: String, val pageIds: List<String>, val hits: List<Pair<String, PdfSearchHit>>)
+/** What a search read: each page's id and revision in order, and whether handwriting was included. */
+internal data class NoteSearchSource(val pages: List<Pair<String, Int>>, val handwriting: Boolean) {
+    /**
+     * Whether a loaded [snapshot] (id, revision per page) can stand for this source: the same pages in order, none older.
+     * A page loaded from disk can report a newer revision than its summary, so newer is accepted; an edit the
+     * composition has not seen yet changes the source and restarts the read anyway.
+     */
+    fun describes(snapshot: List<Pair<String, Int>>): Boolean =
+        snapshot.map { it.first } == pages.map { it.first } && snapshot.zip(pages).all { (loaded, known) -> loaded.second >= known.second }
+}
+
+/** Search hits with what they were computed for: the notebook, the query and the source pages. */
+internal class NoteSearchResults(val noteId: String, val query: String, val source: NoteSearchSource, val hits: List<Pair<String, PdfSearchHit>>)
 
 /**
- * The hits only while they still describe [query] over [noteId]'s current [pageIds]; otherwise none,
- * so a result from an older query or page list never shows under the new one or opens the wrong page.
+ * The hits only while they still describe [query] over [noteId]'s current [source]; otherwise none, so a
+ * result from an older query, page list, page revision or handwriting choice never shows or opens the wrong page.
  */
-internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds: List<String>): List<Pair<String, PdfSearchHit>>? =
-    this?.takeIf { it.noteId == noteId && it.query == query && it.pageIds == pageIds }?.hits?.filter { it.second.pageIndex in pageIds.indices }
+internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: NoteSearchSource): List<Pair<String, PdfSearchHit>>? =
+    this?.takeIf { it.noteId == noteId && it.query == query && it.source == source }?.hits?.filter { it.second.pageIndex in source.pages.indices }
 
 @Composable internal fun EditorSearchPanels(state: FolioState, model: FolioViewModel, overlays: EditorOverlayState,
     query: MutableState<String>, pdfOutline: List<PdfOutlineEntry>?, jumpTo: (Int) -> Unit) {
@@ -77,15 +88,23 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
         val searchFocus = remember { FocusRequester() }
         LaunchedEffect(Unit) { searchFocus.requestFocus() }
         var pages by remember(note.id) { mutableStateOf<List<NotePage>?>(null) }
+        // The source the loaded snapshot describes; results computed from it carry it.
+        var pagesSource by remember(note.id) { mutableStateOf<NoteSearchSource?>(null) }
+        var loadFailed by remember(note.id) { mutableStateOf(false) }
         var pdf by remember(note.id) { mutableStateOf<List<PdfPageText>>(emptyList()) }
         var ocr by remember(note.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
         var indexProgress by remember { mutableStateOf<String?>(null) }
         var searchError by remember { mutableStateOf<String?>(null) }
-        LaunchedEffect(note.id, note.pages.map { it.id to it.revision }, handwriting) {
-            pages = null; pdf = emptyList(); ocr = emptyMap(); searchError = null
+        val currentSource = NoteSearchSource(note.pages.map { it.id to it.revision }, handwriting)
+        LaunchedEffect(note.id, currentSource) {
+            pages = null; pagesSource = null; loadFailed = false; pdf = emptyList(); ocr = emptyMap(); searchError = null
+            val source = currentSource
             try {
-                val snapshot = model.pagesForSearch(note.id)
-                pages = snapshot
+                val snapshot = try { model.pagesForSearch(note.id) } catch (e: kotlinx.coroutines.CancellationException) { throw e }
+                    catch (e: Exception) { loadFailed = true; throw e }
+                // The engine reads its own state, so a snapshot of another page list waits for the restart that follows.
+                if (!source.describes(snapshot.map { it.id to it.revision })) return@LaunchedEffect
+                pages = snapshot; pagesSource = source
                 val embedded = model.repository.pdfs.pdfPageTexts(note.id).associate { it.pageIndex to it.text }
                 pdf = snapshot.mapIndexedNotNull { index, page -> page.pdfIndex?.let { PdfPageText(index, embedded[it].orEmpty()) } }
                 if (handwriting) snapshot.forEachIndexed { index, page ->
@@ -102,20 +121,24 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
         var results by remember { mutableStateOf<NoteSearchResults?>(null) }
         var searching by remember { mutableStateOf(false) }
         LaunchedEffect(noteQuery, pages, pdf, ocr) {
+            if (noteQuery.isBlank()) { searching = false; return@LaunchedEffect }
             searching = true
             try {
                 delay(180)
                 val snapshot = pages ?: return@LaunchedEffect
+                val source = pagesSource ?: return@LaunchedEffect
                 val query = noteQuery
-                results = NoteSearchResults(note.id, query, snapshot.map { it.id }, withContext(Dispatchers.Default) {
+                val pdfTexts = pdf
+                val handwritten = ocr.map { PdfPageText(it.key, it.value) }
+                results = NoteSearchResults(note.id, query, source, withContext(Dispatchers.Default) {
                     val typed = NotebookTextSearch.search(snapshot, query).map { "Typed note" to PdfSearchHit(it.pageIndex, it.matchCount, it.snippet) }
-                    val embedded = PdfSearch.search(pdf, query).map { "PDF" to it }
-                    val written = PdfSearch.search(ocr.map { PdfPageText(it.key, it.value) }, query).map { "Handwriting" to it }
+                    val embedded = PdfSearch.search(pdfTexts, query).map { "PDF" to it }
+                    val written = PdfSearch.search(handwritten, query).map { "Handwriting" to it }
                     (typed + embedded + written).sortedWith(compareBy<Pair<String, PdfSearchHit>> { it.second.pageIndex }.thenBy { it.first })
                 })
             } finally { searching = false }
         }
-        val current = results.validFor(note.id, noteQuery, note.pages.map { it.id })
+        val current = results.validFor(note.id, noteQuery, currentSource)
         val hits = current.orEmpty()
         val keyboard = LocalSoftwareKeyboardController.current
         val clipboard = LocalClipboard.current
@@ -135,7 +158,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, pageIds:
             if (indexProgress != null) Text(indexProgress!!, style = MaterialTheme.typography.bodySmall)
             if (searchError != null) Text(searchError!!, color = MaterialTheme.colorScheme.error)
             if (pages?.any { !it.loaded } == true) Text("Some pages are unavailable; results are incomplete.", color = MaterialTheme.colorScheme.error)
-            Text(when { pages == null || searching -> "Searching…"; noteQuery.isBlank() -> "Enter a word or phrase. Results identify their source."; current == null -> "Searching…"; hits.isEmpty() -> "No matches."; else -> countOf(hits.size, "matching page source") }, style = MaterialTheme.typography.bodySmall)
+            Text(when { loadFailed -> "Not searched: the document couldn't be read."; noteQuery.isBlank() -> "Enter a word or phrase. Results identify their source."; pages == null || searching -> "Searching…"; current == null -> "Searching…"; hits.isEmpty() -> "No matches."; else -> countOf(hits.size, "matching page source") }, style = MaterialTheme.typography.bodySmall)
             LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), contentPadding = PaddingValues(bottom = FolioSpacing.dp16)) {
                 items(hits) { (source, hit) ->
                     Surface(onClick = {
