@@ -3,6 +3,7 @@ package com.folio.notes.progress
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ProgressInsightsTest {
@@ -74,5 +75,22 @@ class ProgressInsightsTest {
             exam("3", "Methods", "2026-03-01", 50.0),
         )).map { it.subject }
         assertEquals(listOf("Biology", "Methods", "physics"), subjects)
+    }
+
+    @Test fun reportUsesLocalCompletionDaysAndOrder() {
+        val zone = java.util.TimeZone.getDefault()
+        java.util.TimeZone.setDefault(java.util.TimeZone.getTimeZone("America/Los_Angeles"))
+        try {
+            // 07:30 UTC on 2 March is 23:30 on 1 March in Los Angeles, the day before the date-only result.
+            val html = progressReport(listOf(
+                exam("legacy", "Physics <SL>", "2026-03-02T07:30:00Z", 50.0),
+                exam("dated", "Chemistry", "2026-03-02", 60.0),
+            ), emptyList(), null)
+            assertTrue(html.contains("<td>Physics &lt;SL&gt;</td>"))
+            assertTrue(html.contains("<td>2026-03-01</td>"))
+            assertTrue(html.indexOf("Chemistry") < html.indexOf("Physics &lt;SL&gt;"))
+            assertEquals(listOf("dated", "legacy"), listOf(exam("legacy", "P", "2026-03-02T07:30:00Z", 1.0), exam("dated", "P", "2026-03-02", 1.0))
+                .sortedWith(completionOrder.reversed()).map { it.id })
+        } finally { java.util.TimeZone.setDefault(zone) }
     }
 }
