@@ -13,7 +13,10 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.OutlinedButton
@@ -82,12 +85,12 @@ internal fun LazyGridScope.insightsItems(exams: List<LoggedExam>, allMistakes: L
         subjectBests(exams).forEach { SubjectBestRow(it) }
     } }
     exams.groupBy { it.subject }.forEach { (subject, attempts) ->
-        val ordered = attempts.sortedBy { it.completedAt }
-        item("trend:$subject") { ScoreTrend(subject, ordered.map { "${it.completedAt.take(10)} · ${it.paper}" to it.percentage },
+        val ordered = attempts.sortedWith(completionOrder)
+        item("trend:$subject") { ScoreTrend(subject, ordered.map { "${completionDay(it)} · ${it.paper}" to it.percentage },
             "${ordered.size} ${if (ordered.size == 1) "result" else "results"} · provider alignment is an estimate", ordered.map { performance(it, settings).aligned },
             FolioIcons.Chart) }
         val linked = ordered.mapNotNull { exam -> referenceFor(exam, references)?.let { ref ->
-            analyseExam(exam, ref).percentile?.let { percentile -> exam.completedAt.take(10) to percentile } } }
+            analyseExam(exam, ref).percentile?.let { percentile -> completionDay(exam) to percentile } } }
         if (linked.isNotEmpty()) item("percentile:$subject") { ScoreTrend("$subject · VCAA percentile", linked,
             "Estimated against each attempt's exam-year official distribution.", icon = FolioIcons.BarChart) }
         val papers = attempts.groupBy { it.paper }
@@ -181,7 +184,8 @@ internal fun LazyGridScope.insightsItems(exams: List<LoggedExam>, allMistakes: L
     var year by rememberSaveable(exam.id) { mutableIntStateOf(references.firstOrNull { it.year == exam.examYear }?.year ?: references.firstOrNull()?.year ?: exam.examYear) }
     val reference = references.find { it.year == year }
     val uri = androidx.compose.ui.platform.LocalUriHandler.current
-    var linkError by remember { mutableStateOf(false) }
+    // The reference whose source failed to open, so another year's link never inherits the message.
+    var linkError by remember(exam.id) { mutableStateOf<String?>(null) }
     FolioPanel("Exam result", onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
             Text(exam.title, style = MaterialTheme.typography.titleLarge)
@@ -196,8 +200,9 @@ internal fun LazyGridScope.insightsItems(exams: List<LoggedExam>, allMistakes: L
                 ChoiceField("Comparison year", year.toString(), references.map { it.year.toString() }, { year = it.toInt() })
                 if (reference != null) {
                     DistributionChart(exam, reference)
-                    TextButton({ linkError = runCatching { uri.openUri(reference.sourceUrl) }.isFailure }) { Text("Open official VCAA source") }
-                    if (linkError) Text("Could not open the VCAA source.", color = MaterialTheme.colorScheme.error)
+                    TextButton({ linkError = reference.id.takeIf { runCatching { uri.openUri(reference.sourceUrl) }.isFailure } }) { Text("Open official VCAA source") }
+                    if (linkError == reference.id) Text("Could not open the VCAA source.", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        color = MaterialTheme.colorScheme.error)
                 }
                 ProgressCard("Compare years", "The same raw percentage scaled to each year's official mark range.") {
                     references.forEach { ref -> val a = analyseExam(exam, ref)
@@ -268,12 +273,18 @@ internal fun LazyGridScope.insightsItems(exams: List<LoggedExam>, allMistakes: L
     }
 }
 
+/** Local completion day first, so legacy UTC timestamps and date-only rows interleave by the day the student sees. */
+internal val completionOrder = compareBy<LoggedExam>({ it.date }, { it.completedAt }, { it.id })
+
+/** The local calendar day a result was completed, as shown everywhere else in Progress. */
+internal fun completionDay(exam: LoggedExam) = exam.date?.toString() ?: exam.completedAt.take(10)
+
 /** One subject's best raw mark and how its latest attempt compares with the one before it. */
 data class SubjectBest(val subject: String, val attempts: Int, val best: LoggedExam, val latest: LoggedExam, val change: Double?)
 
 /** Attempts are ordered by completion date (then timestamp, then id); a tied best keeps the first attempt that reached it. */
 fun subjectBests(exams: List<LoggedExam>): List<SubjectBest> = exams.groupBy { it.subject }.map { (subject, attempts) ->
-    val ordered = attempts.sortedWith(compareBy<LoggedExam>({ it.date }, { it.completedAt }, { it.id }))
+    val ordered = attempts.sortedWith(completionOrder)
     val best = ordered.reduce { kept, next -> if (next.percentage > kept.percentage) next else kept }
     val change = if (ordered.size < 2) null else ordered.last().percentage - ordered[ordered.lastIndex - 1].percentage
     SubjectBest(subject, ordered.size, best, ordered.last(), change)
@@ -282,9 +293,9 @@ fun subjectBests(exams: List<LoggedExam>): List<SubjectBest> = exams.groupBy { i
 /** Standalone HTML opens in a browser and can be printed or saved as a PDF by the recipient. */
 internal fun progressReport(exams: List<LoggedExam>, references: List<ExamReference>, settings: JSONObject?): String {
     fun escape(value: String) = value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;")
-    val rows = exams.sortedByDescending { it.completedAt }.joinToString("") { exam ->
+    val rows = exams.sortedWith(completionOrder.reversed()).joinToString("") { exam ->
         val analysis = referenceFor(exam, references)?.let { analyseExam(exam, it) }
-        "<tr><td>${escape(exam.subject)}</td><td>${escape(exam.provider)} ${exam.examYear} · ${escape(exam.paper)}</td><td>${escape(exam.completedAt.take(10))}</td><td>${exam.rawScore.display()}/${exam.rawMax.display()} (${exam.percentage.display()}%)</td><td>${escape(analysis?.grade ?: "—")}</td><td>${analysis?.percentile?.display() ?: "—"}</td></tr>"
+        "<tr><td>${escape(exam.subject)}</td><td>${escape(exam.provider)} ${exam.examYear} · ${escape(exam.paper)}</td><td>${escape(completionDay(exam))}</td><td>${exam.rawScore.display()}/${exam.rawMax.display()} (${exam.percentage.display()}%)</td><td>${escape(analysis?.grade ?: "—")}</td><td>${analysis?.percentile?.display() ?: "—"}</td></tr>"
     }
     val topics = focusPriorities(exams, emptyList()).joinToString("") { "<tr><td>${escape(it.subject)}</td><td>${escape(it.topic)}</td><td>${it.mastery?.display() ?: "—"}%</td><td>${it.lost.display()}</td></tr>" }
     return """<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Folio progress report</title>

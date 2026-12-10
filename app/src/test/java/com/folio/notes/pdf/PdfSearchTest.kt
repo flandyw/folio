@@ -1,6 +1,7 @@
 package com.folio.notes.pdf
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PdfSearchTest {
@@ -49,5 +50,18 @@ class PdfSearchTest {
         val pages = listOf(PdfPageText(3, "cat"), PdfPageText(2, "cat, CAT"), PdfPageText(1, "cat"))
 
         assertEquals(listOf(2, 1, 3), PdfSearch.search(pages, "cat", wholeWord = true).map { it.pageIndex })
+    }
+
+    private fun noLoneSurrogates(text: String) = text.codePoints().noneMatch { Character.isSurrogate(it.toChar()) }
+
+    @Test fun snippetEdgesNeverSplitSupplementaryCharacters() {
+        // Both fixed offsets (start 19, end 136) fall between the halves of an emoji.
+        val text = "😀".repeat(30) + " cat " + "😀".repeat(50)
+        val snippet = PdfSearch.search(listOf(PdfPageText(0, text)), "cat").single().snippet
+
+        assertTrue(noLoneSurrogates(snippet))
+        assertTrue(snippet.startsWith("… 😀"))
+        assertTrue(snippet.endsWith("😀 …"))
+        assertTrue(snippet.contains(" cat "))
     }
 }

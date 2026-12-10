@@ -64,4 +64,21 @@ class NotebookTextSearchTest {
         assertTrue(NotebookTextSearch.search(listOf(page), " \u00a0 ").isEmpty())
         assertTrue(NotebookTextSearch.search(listOf(page.copy(loaded = false, texts = emptyList())), "Algebra").isEmpty())
     }
+
+    @Test fun caseVariantsThatMatchEachOtherAreOneTerm() {
+        // Greek final sigma: lowercase strings differ, but ignoreCase matching treats σ and ς as equal.
+        val page = NotePage(texts = listOf(box("σ")))
+        assertEquals(1, NotebookTextSearch.search(listOf(page), "σ ς").single().matchCount)
+    }
+
+    @Test fun excerptWindowAndCapKeepWholeCodePoints() {
+        val term = "b".repeat(100)
+        // The 160-character cap lands between the halves of an emoji.
+        val snippet = NotebookTextSearch.search(listOf(NotePage(texts = listOf(box("a".repeat(60) + term + "😀".repeat(40))))), term).single().snippet
+        assertTrue(snippet.codePoints().noneMatch { Character.isSurrogate(it.toChar()) })
+        assertEquals(159, snippet.length)
+        assertTrue(snippet.startsWith("…a") && snippet.endsWith("😀"))
+        // A window that starts inside a pair drops the half character.
+        assertEquals("…" + "😀".repeat(20) + " x", NotebookTextSearch.excerpt("😀".repeat(30) + " x", 61, 1))
+    }
 }

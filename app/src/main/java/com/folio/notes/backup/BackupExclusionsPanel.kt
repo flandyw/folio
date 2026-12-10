@@ -79,11 +79,11 @@ import com.folio.notes.ui.TextButton
                                 else -> "No notebooks match “${query.trim()}”."
                             }
                             Text(emptyMessage, Modifier.padding(vertical = FolioSpacing.dp12))
-                            if (filter != BackupExclusionFilter.ALL || query.isNotBlank()) TextButton({
-                                filter = BackupExclusionFilter.ALL
-                                query = ""
-                                keyboard?.hide()
-                            }) { Text("Show all notebooks") }
+                            // Each recovery clears one criterion and keeps the other; with no notebooks there is nothing to recover.
+                            if (notes.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                                if (query.isNotBlank()) TextButton({ query = ""; keyboard?.hide() }) { Text("Clear search") }
+                                if (filter != BackupExclusionFilter.ALL) TextButton({ filter = BackupExclusionFilter.ALL }) { Text("Show all notebooks") }
+                            }
                         } else {
                             if (query.isNotBlank()) Text("${visible.size} matching notebook${if (visible.size == 1) "" else "s"}", style = MaterialTheme.typography.labelMedium)
                             val visibleIds = visible.map { it.id }.toSet()

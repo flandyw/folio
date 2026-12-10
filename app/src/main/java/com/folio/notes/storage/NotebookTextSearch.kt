@@ -2,6 +2,7 @@ package com.folio.notes.storage
 
 import com.folio.notes.model.NotePage
 import com.folio.notes.model.withLoadedContent
+import com.folio.notes.pdf.PdfSearch
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -29,7 +30,9 @@ object NotebookTextSearch {
 
     fun search(pages: List<NotePage>, query: String): List<Hit> {
         // A repeated word ("energy Energy") is one term, so its matches count once.
-        val terms = query.trim().split(whitespace).filter { it.isNotEmpty() }.distinctBy { it.lowercase() }
+        // Same equivalence as the ignoreCase matching below (σ and ς are one term there, though their lowercase differs).
+        val terms = mutableListOf<String>()
+        query.trim().split(whitespace).filter { it.isNotEmpty() }.forEach { term -> if (terms.none { it.equals(term, ignoreCase = true) }) terms += term }
         if (terms.isEmpty()) return emptyList()
         val hits = mutableListOf<Hit>()
         pages.forEachIndexed { pageIndex, page ->
@@ -87,9 +90,9 @@ object NotebookTextSearch {
     internal fun excerpt(text: String, at: Int, length: Int): String {
         val start = (at - SNIPPET_RADIUS).coerceAtLeast(0)
         val end = (at + length + SNIPPET_RADIUS).coerceAtMost(text.length)
-        var snippet = text.substring(start, end).replace(whitespace, " ").trim()
+        var snippet = PdfSearch.clip(text, start, end).replace(whitespace, " ").trim()
         if (start > 0) snippet = "…$snippet"
         if (end < text.length) snippet = "$snippet…"
-        return snippet.take(160)
+        return PdfSearch.clip(snippet, 0, minOf(snippet.length, 160))
     }
 }
