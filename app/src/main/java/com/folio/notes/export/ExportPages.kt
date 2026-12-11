@@ -48,6 +48,18 @@ fun shouldShowPdfQuality(note: Notebook): Boolean = hasPdfPages(note)
 fun pageHasAnnotations(page: NotePage): Boolean =
     page.strokes.isNotEmpty() || page.images.isNotEmpty() || page.texts.any { it.isSticky || it.text.isNotBlank() }
 
+/**
+ * Positions in [pages] whose loaded copy holds ink, text or pictures, matched by page id. Null
+ * while [loaded] is missing a page or holds an older revision of one, i.e. a reload is pending.
+ */
+internal fun annotatedPageIndices(pages: List<NotePage>, loaded: List<NotePage>?): Set<Int>? {
+    val byId = loaded?.associateBy { it.id } ?: return null
+    return pages.indices.filterTo(mutableSetOf()) { index ->
+        val page = byId[pages[index].id]?.takeIf { it.revision >= pages[index].revision } ?: return null
+        page.strokes.isNotEmpty() || page.texts.isNotEmpty() || page.images.isNotEmpty()
+    }
+}
+
 /** Large canvases must shrink below half scale to keep PDF working bitmaps bounded. */
 internal fun exportBitmapScale(page: NotePage, preferred: Float): Float {
     require(page.width.isFinite() && page.height.isFinite() && page.width > 0f && page.height > 0f)

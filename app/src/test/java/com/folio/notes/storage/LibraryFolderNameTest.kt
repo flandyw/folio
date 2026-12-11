@@ -31,4 +31,10 @@ class LibraryFolderNameTest {
         assertNull(LibraryFolders.nameError(folders, "  " + "x".repeat(120) + " ", null))
         assertNull(LibraryFolders.nameError(folders, "代数 📚", null))
     }
+
+    @Test fun labelsMatchEachFolderPathAndSurviveCycles() {
+        val tree = folders + Folder("week", "Week 2", "term") + Folder("x", "X", "y") + Folder("y", "Y", "x")
+        assertEquals(tree.associate { it.id to LibraryFolders.label(tree, it.id) }, LibraryFolders.labels(tree))
+        assertEquals("Maths / Term 1 / Week 2", LibraryFolders.labels(tree)["week"])
+    }
 }

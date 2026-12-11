@@ -40,7 +40,7 @@ import com.folio.notes.editor.dialogs.EditorPageDialogs
 import com.folio.notes.model.PageFilter
 import com.folio.notes.model.countOf
 import com.folio.notes.model.displayTitle
-import com.folio.notes.model.organizePages
+import com.folio.notes.model.browsePages
 import com.folio.notes.model.resolvePageLabel
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
@@ -72,8 +72,7 @@ import kotlin.math.roundToInt
     if (batching) BatchPagesPanel(note, model, onExport) { batching = false }
     if (pageBrowser) FolioPanel(title = "Notebook pages", onDismissRequest = { pageBrowser = false }) {
         val visiblePages = remember(note.pages, pageQuery, pageFilter, pdfLabels) {
-            val labelled = resolvePageLabel(note.pages, pdfLabels, pageQuery)
-            organizePages(note.pages, if (labelled != null && pageQuery.toIntOrNull() == null) (labelled + 1).toString() else pageQuery, pageFilter)
+            browsePages(note.pages, pdfLabels, pageQuery, pageFilter)
         }
         val canDrag = !pageBrowserGrid && pageQuery.isBlank() && pageFilter == PageFilter.ALL
         val browserPages = rememberLazyListState()
@@ -150,10 +149,16 @@ import kotlin.math.roundToInt
         ) {
             gridItems(visiblePages, key = { it.value.id }) { (index, item) ->
                 var menu by remember(item.id) { mutableStateOf(false) }
+                val current = index == state.pageIndex
                 Surface(onClick = { jumpTo(index); pageBrowser = false }, shape = FolioShapes.shape,
-                    color = if (index == state.pageIndex) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
+                    modifier = Modifier.currentPageSemantics(current),
+                    color = if (current) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                    border = if (current) BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)) else null) {
                     Column(Modifier.padding(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                        PageThumbnail(note.id, item, model.thumbnails, Modifier.fillMaxWidth().height(152.dp), previewWidth = 144.dp)
+                        Box {
+                            PageThumbnail(note.id, item, model.thumbnails, Modifier.fillMaxWidth().height(152.dp), previewWidth = 144.dp)
+                            if (current) Box(Modifier.align(Alignment.TopStart).padding(FolioSpacing.dp4)) { CurrentPageBadge() }
+                        }
                         Text(item.displayTitle(index), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Text("${index + 1}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)

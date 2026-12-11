@@ -70,4 +70,20 @@ class ExportPageRangeTest {
             assertEquals(TypedPageRange.Valid(emptyList()), parseTypedPageRange(draft, 6))
         }
     }
+
+    @Test fun annotatedPagesFollowPageIdsAndWaitForCurrentRevisions() {
+        val ink = listOf(com.folio.notes.model.Stroke(com.folio.notes.model.Tool.PEN, 0, 2f, listOf(com.folio.notes.model.InkPoint(1f, 1f))))
+        val a = com.folio.notes.model.NotePage(id = "a", revision = 2)
+        val b = com.folio.notes.model.NotePage(id = "b", revision = 5)
+        val loaded = listOf(a.copy(loaded = true), b.copy(loaded = true, strokes = ink))
+        assertEquals(setOf(1), annotatedPageIndices(listOf(a, b), loaded))
+        // Reordered since the load: the annotated page is found at its new position.
+        assertEquals(setOf(0), annotatedPageIndices(listOf(b, a), loaded))
+        // A newer revision, an added page, or no load yet means the load is stale.
+        assertNull(annotatedPageIndices(listOf(a, b.copy(revision = 6)), loaded))
+        assertNull(annotatedPageIndices(listOf(a, b, com.folio.notes.model.NotePage(id = "c")), loaded))
+        assertNull(annotatedPageIndices(listOf(a, b), null))
+        // A loaded copy may already carry a newer revision than an unloaded summary.
+        assertEquals(setOf(1), annotatedPageIndices(listOf(a, b.copy(revision = 4)), loaded))
+    }
 }

@@ -83,7 +83,8 @@ import com.folio.notes.ui.folioSelected
     var pdfMode by remember(note.id) { mutableStateOf(initialPdfMode) }
     var rangeDraft by remember(note.id) { mutableStateOf<String?>(null) }
     val typedRange = remember(rangeDraft, note.pages.size) {
-        rangeDraft?.let { parseTypedPageRange(it, note.pages.size) }
+        // Backspacing the field to blank hands the selection back to the chips and tiles.
+        rangeDraft?.takeIf { it.isNotBlank() }?.let { parseTypedPageRange(it, note.pages.size) }
     }
     val rangeError = typedRange as? TypedPageRange.Invalid
     val selected = when (typedRange) {
@@ -180,8 +181,10 @@ import com.folio.notes.ui.folioSelected
                     { pick(bookmarks) }, { Text("Bookmarks (${bookmarks.size})") }, enabled = bookmarks.isNotEmpty())
                 val flagged = note.pages.indices.filter { note.pages[it].redoFlag }.toSet()
                 FilterChip(selected == flagged && flagged.isNotEmpty(), { pick(flagged) }, { Text("Flagged (${flagged.size})") }, enabled = flagged.isNotEmpty())
-                val annotated = annotatedPages.orEmpty().indices.filter { index -> annotatedPages!![index].let { it.strokes.isNotEmpty() || it.texts.isNotEmpty() || it.images.isNotEmpty() } }.toSet()
-                FilterChip(selected == annotated && annotated.isNotEmpty(), { pick(annotated) }, { Text("Annotated (${annotated.size})") }, enabled = annotated.isNotEmpty())
+                // Null while a reload is pending, so a stale load never picks pages by an old order.
+                val annotated = remember(note.pages, annotatedPages) { annotatedPageIndices(note.pages, annotatedPages) }
+                FilterChip(annotated != null && selected == annotated && annotated.isNotEmpty(), { annotated?.let(::pick) },
+                    { Text(if (annotated == null) "Annotated" else "Annotated (${annotated.size})") }, enabled = !annotated.isNullOrEmpty())
                 val odd = remember(note.pages.size) { note.pages.indices.filter { it % 2 == 0 }.toSet() }
                 val even = remember(note.pages.size) { note.pages.indices.filter { it % 2 == 1 }.toSet() }
                 FilterChip(selected == odd && odd.isNotEmpty(), { pick(odd) }, { Text("Odd pages") }, enabled = note.pages.size > 1)
