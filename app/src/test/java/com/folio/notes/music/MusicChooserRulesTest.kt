@@ -62,4 +62,21 @@ class MusicChooserRulesTest {
         assertTrue(score.detailsEdited("Concerto", "Elgar", "Cello", ""))
         assertTrue(score.detailsEdited("", "Elgar", "Cello", "Watch the cue"))
     }
+
+    @Test fun pastedRangesWithUnicodeSpacesParseButStayStrict() {
+        assertEquals(listOf(2, 3, 4, 5, 8), MusicParts.parsePages("3\u2009–\u20096,\u00a09", 10))
+        assertEquals(listOf(2, 3, 4, 5, 8), MusicParts.parsePages("3 \u2013 6, 9", 10))
+        for (bad in listOf("3\u00a06", "3 – 11", "6 – 3", "3,,6", "3 –", "a")) {
+            assertTrue(bad, runCatching { MusicParts.parsePages(bad, 10) }.isFailure)
+        }
+    }
+
+    @Test fun oneShelfMatcherAgreesWithTheSingleScoreSearch() {
+        val scores = listOf(MusicScore("a", "Concerto", 4, composer = "Elgar", part = "Cello"),
+            MusicScore("b", "Aria", 2, composer = "Handel", marks = listOf(MusicMark(0, "Da capo"))))
+        for (query in listOf("elgar\u00a0cello", "capo", "", "nothing")) {
+            assertEquals(query, scores.filter { it.matchesQuery(query) }, scores.filter(musicQueryMatcher(query)))
+        }
+        assertEquals(listOf("b"), organizeScores(scores, "handel capo", MusicSort.TITLE).map { it.id })
+    }
 }

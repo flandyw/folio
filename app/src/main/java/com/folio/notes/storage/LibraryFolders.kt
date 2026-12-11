@@ -17,8 +17,9 @@ object LibraryFolders {
         else -> null
     }
 
-    fun path(folders: List<Folder>, id: String?): List<Folder> {
-        val byId = folders.associateBy { it.id }
+    fun path(folders: List<Folder>, id: String?): List<Folder> = path(folders.associateBy { it.id }, id)
+
+    private fun path(byId: Map<String, Folder>, id: String?): List<Folder> {
         val seen = mutableSetOf<String>()
         val path = mutableListOf<Folder>()
         var next = id
@@ -31,6 +32,12 @@ object LibraryFolders {
     }
 
     fun label(folders: List<Folder>, id: String?) = path(folders, id).joinToString(" / ") { it.name }
+
+    /** Every folder's [label] from one id lookup, for pickers that filter as the user types. */
+    fun labels(folders: List<Folder>): Map<String, String> {
+        val byId = folders.associateBy { it.id }
+        return folders.associate { folder -> folder.id to path(byId, folder.id).joinToString(" / ") { it.name } }
+    }
 
     fun descendants(folders: List<Folder>, id: String): Set<String> {
         val children = folders.groupBy { it.parentId }

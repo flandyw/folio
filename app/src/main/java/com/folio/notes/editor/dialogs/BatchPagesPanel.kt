@@ -22,7 +22,8 @@ import com.folio.notes.ui.TextButton
     var selected by remember(note.id) { mutableStateOf<Set<String>>(emptySet()) }
     var target by remember { mutableStateOf("1") }
     val ids = note.pages.map { it.id }.filter { it in selected }
-    val destination = target.toIntOrNull()?.takeIf { it in 1..note.pages.size }
+    val lastStart = com.folio.notes.model.lastPageBlockStart(note.pages.size, ids.size)
+    val destination = target.toIntOrNull()?.takeIf { it in 1..lastStart }
     // Shared by the button and the keyboard's Done, so Done never moves what the disabled button would refuse.
     fun move() {
         if (ids.isEmpty() || destination == null) return
@@ -43,7 +44,7 @@ import com.folio.notes.ui.TextButton
                 TextButton({ ids.asReversed().forEach { id -> model.state.value.active?.pages?.indexOfFirst { it.id == id }?.takeIf { it >= 0 }?.let(model::deletePage) }; model.reportNotice("${com.folio.notes.model.countOf(ids.size, "page")} deleted · Undo brings ${if (ids.size == 1) "it" else "them"} back"); onDismiss() }, enabled = ids.isNotEmpty() && ids.size < note.pages.size) { Text("Delete pages") }
             }
             Row {
-                OutlinedTextField(target, { target = it.filter(Char::isDigit).take(8) }, Modifier.weight(1f), label = { Text("Destination page position") }, isError = target.isNotEmpty() && destination == null, supportingText = { Text("Enter a position from 1 to ${note.pages.size}. At least one page must remain in the notebook.") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
+                OutlinedTextField(target, { target = it.filter(Char::isDigit).take(8) }, Modifier.weight(1f), label = { Text("Destination page position") }, isError = target.isNotEmpty() && destination == null, supportingText = { Text(if (ids.isEmpty()) "Select pages, then enter where the first one should go." else "The first selected page lands at a position from 1 to $lastStart.") }, keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(keyboardType = androidx.compose.ui.text.input.KeyboardType.Number, imeAction = androidx.compose.ui.text.input.ImeAction.Done),
                     keyboardActions = androidx.compose.foundation.text.KeyboardActions(onDone = { move() }), singleLine = true)
                 TextButton(::move, enabled = ids.isNotEmpty() && destination != null) { Text("Move") }
             }

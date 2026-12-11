@@ -60,4 +60,11 @@ class MusicRehearsalMarkTest {
         val removed = score.copy(marks = listOf(first))
         assertSame(removed, removed.withRenamedMark(target, "Finale"))
     }
+
+    @Test fun filterTreatsAnyRunOfSpacesAsOneButKeepsThePhraseTogether() {
+        val marks = listOf(MusicMark(3, "First\u00a0 Coda"), MusicMark(1, "First Coda"), MusicMark(2, "Coda First"))
+        for (query in listOf("first coda", "First  Coda", " first\u2009coda ")) {
+            assertEquals(query, listOf(1, 0), filterRehearsalMarks(marks, query).map { it.index })
+        }
+    }
 }

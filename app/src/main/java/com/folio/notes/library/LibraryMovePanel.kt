@@ -41,7 +41,10 @@ import com.folio.notes.ui.TextButton
         if (nameError != null) return
         if (onCreateAndMove(newFolder.trim())) onDismiss() else createFailed = true
     }
-    val visible = remember(folders, query, excluded) { val words = query.trim().split(Regex("[\\s\\p{Z}]+")); folders.filter { folder -> folder.id !in excluded && LibraryFolders.label(folders, folder.id).let { label -> words.all { label.contains(it, ignoreCase = true) } } }.sortedBy { LibraryFolders.label(folders, it.id).lowercase() } }
+    // Paths are built once per folder list; typing only filters these rows.
+    val labels = remember(folders) { LibraryFolders.labels(folders) }
+    val destinations = remember(folders, labels, excluded) { folders.filter { it.id !in excluded }.sortedBy { labels.getValue(it.id).lowercase() } }
+    val visible = remember(destinations, labels, query) { val words = query.trim().split(Regex("[\\s\\p{Z}]+")); destinations.filter { folder -> labels.getValue(folder.id).let { label -> words.all { label.contains(it, ignoreCase = true) } } } }
     FolioPanel(title, onDismiss) {
         Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, label = { Text("Find a folder") },
@@ -63,7 +66,7 @@ import com.folio.notes.ui.TextButton
                 val here = single && currentFolder == folder.id
                 ListItem(modifier = Modifier.clickable(enabled = !here, onClickLabel = "Move to ${folder.name}") { onMove(folder.id) },
                     headlineContent = { Text(folder.name, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis) },
-                    supportingContent = { if (folder.parentId != null) Text(LibraryFolders.label(folders, folder.parentId)) },
+                    supportingContent = { folder.parentId?.let(labels::get)?.let { Text(it) } },
                     leadingContent = { Icon(if (here) FolioIcons.Check else FolioIcons.FolderOpen, null, tint = if (here) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) },
                     trailingContent = { if (here) Text("Current", style = MaterialTheme.typography.labelMedium) })
             }

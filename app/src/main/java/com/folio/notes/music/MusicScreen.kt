@@ -182,7 +182,7 @@ import com.folio.notes.ui.FolioSpacing
             }
             val shown = remember(library, selectedSet, trimmed, sort, filter, folderId) {
                 // A set list keeps its running order; a plain shelf obeys the chosen sort and filters.
-                if (selectedSet != null) selectedSet.scoresIn(library).filter { it.matchesQuery(trimmed) }
+                if (selectedSet != null) selectedSet.scoresIn(library).filter(musicQueryMatcher(trimmed))
                 else organizeScores(library.scores, trimmed, sort, filter, folderId)
             }
             val selectedFolder = library.folders.find { it.id == folderId }

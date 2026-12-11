@@ -17,6 +17,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -131,6 +132,17 @@ import com.folio.notes.ui.SwipeAction
     }
 }
 
+/** The visible "Open" cue on the page the editor shows, in both the list and the grid. */
+@Composable internal fun CurrentPageBadge() {
+    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
+        Text("Open", Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall)
+    }
+}
+
+/** Says "Current page" to screen readers; the card's own buttons stay separate targets. */
+internal fun Modifier.currentPageSemantics(current: Boolean): Modifier =
+    if (current) semantics { stateDescription = "Current page" } else this
+
 /** One row of the page browser: a rendered thumbnail, its details, and reorder/duplicate/delete. */
 @Composable internal fun PageRow(
     page: NotePage, index: Int, current: Boolean, dragging: Boolean, modifier: Modifier = Modifier,
@@ -144,7 +156,7 @@ import com.folio.notes.ui.SwipeAction
     FolioSwipeRow(modifier.fillMaxWidth(), shape = FolioShapes.shape,
         startToEnd = SwipeAction(if (page.bookmarked) FolioIcons.BookmarkFilled else FolioIcons.Bookmark, if (page.bookmarked) "Remove bookmark" else "Bookmark page", perform = onBookmark),
         endToStart = if (canDelete) SwipeAction(FolioIcons.Delete, "Delete page", destructive = true, perform = onDelete) else null) {
-    Surface(onClick = onOpen, shape = FolioShapes.shape, modifier = Modifier.fillMaxSize(),
+    Surface(onClick = onOpen, shape = FolioShapes.shape, modifier = Modifier.fillMaxSize().currentPageSemantics(current),
         color = if (current) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         shadowElevation = if (dragging) 6.dp else 1.dp, tonalElevation = if (current) 1.dp else 0.dp,
         border = BorderStroke(
@@ -156,9 +168,7 @@ import com.folio.notes.ui.SwipeAction
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     Text(page.displayTitle(index), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (current) Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary) {
-                        Text("Open", Modifier.padding(horizontal = FolioSpacing.dp8, vertical = FolioSpacing.dp2), style = MaterialTheme.typography.labelSmall)
-                    }
+                    if (current) CurrentPageBadge()
                 }
                 // A page that has not been read yet cannot say how much ink it holds.
                 val detail = "Page ${index + 1} · " + (if (page.pdfIndex != null) "Imported PDF" else editorPaperLabel(page.paper))
