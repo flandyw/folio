@@ -53,7 +53,7 @@ Folio has a single Android module, `:app`, written in Kotlin and Jetpack Compose
 - **Canonical local check:** `./build.sh -p` builds a signed experimental APK and **publishes it to the Folio server without prompting**. It requires `.signing/folio-release.p12`, `.signing/password`, server credentials, and Android build-tools 36.0.0 (or `FOLIO_BUILD_TOOLS`).
 - **Signed build without publishing:** `./build.sh -n` (still reserves an experimental version number).
 - **Debug build (Windows):** `.\build.ps1 -Tasks ':app:assembleDebug'`.
-- **Unit tests:** `./gradlew :app:testDebugUnitTest` (pass `--tests <Class>` to focus).
+- `./gradlew :app:testDebugUnitTest` runs five checks covering journal replay, grouped undo and redo, snapshot corruption, and ink rendering.
 - **Smoke checks:** Run `./gradlew :app:prepareBackupSmoke` followed by the relevant `node tools/<feature>-smoke.cjs` script. `node tools/katex-smoke.cjs` runs offline with no Gradle step.
 - **Skip routine lint:** Do not run `:app:lintDebug` unless explicitly asked; it is slow. Keep `app/build` and Gradle caches between builds; avoid `clean` unless diagnosing a build issue.
 - **CI:** `.github/workflows/release.yml` publishes signed R8 releases on pushes to `main` or manual dispatch.

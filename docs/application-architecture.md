@@ -35,7 +35,7 @@ New native mutations flow through `EditorPageMutations` (`InkViewHost` takes no 
 
 ## Verification and benchmarks
 
-- **Unit tests:** `./gradlew :app:testDebugUnitTest` covers indexed snapshots, traversal, multi-replacement equality, metadata reuse, observer consistency, reader isolation, randomised edit inversion, binary journal replay, revision conflicts, batching, failure ordering, retry, barriers, cancellation, grouped replay, history availability, and layer projection.
+- `./gradlew :app:testDebugUnitTest` runs five checks covering journal replay, grouped undo and redo, snapshot corruption, and ink rendering.
 - **Build & smoke:** `./build.sh -p -- :app:bundleReleaseClassesToCompileJar :app:prepareBackupSmoke` (or `-n`), plus `backup-smoke.cjs`, `palm-rejection-smoke.cjs`, and `page-navigation-smoke.cjs`. Storage changes still require the device round-trip in [Document transactions](document-transactions.md).
 - **Synthetic JVM benchmark (`node tools/document-engine-benchmark.cjs`):** Runs 256 notebooks, a 1,024-page active notebook (1,000 warmups, 5,000 ops), and 4,096 strokes across 12 layers. Reference measurements (October 12–13, 2026):
   - List rewrite → indexed replacement → full engine publication: median 15,480 → 840 → 5,561 ns; 5,383 → 975 → 2,770 B/edit.
