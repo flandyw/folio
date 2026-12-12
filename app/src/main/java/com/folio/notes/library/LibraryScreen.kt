@@ -5,7 +5,6 @@ import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledIconButton
 import com.folio.notes.ui.FilledTonalButton
-import com.folio.notes.ui.FilledTonalIconButton
 import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.OutlinedButton
 import com.folio.notes.ui.TextButton
@@ -15,9 +14,7 @@ import com.folio.notes.ui.FolioIcons
 import kotlinx.coroutines.flow.first
 import com.folio.notes.model.countOf
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
@@ -385,12 +382,22 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (showSidebar) LibraryNavPanel(destinations, footer, { setSidebar(false) },
                     create = {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                            Button(onNew, modifier = Modifier.weight(1f)) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New notebook", maxLines = 1) }
-                            Box {
-                                FilledTonalIconButton({ newButtonMenu = true }) { Icon(FolioIcons.ChevronDown, "More ways to create") }
-                                CreateMenu()
-                            }
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            SplitButtonLayout(
+                                leadingButton = {
+                                    SplitButtonDefaults.LeadingButton(onNew) {
+                                        Icon(FolioIcons.Plus, null)
+                                        Spacer(Modifier.width(FolioSpacing.dp8))
+                                        Text("New notebook", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                },
+                                trailingButton = {
+                                    SplitButtonDefaults.TrailingButton({ newButtonMenu = true }) {
+                                        Icon(FolioIcons.ChevronDown, "More ways to create", Modifier.folioDisclosure(newButtonMenu))
+                                    }
+                                },
+                            )
+                            CreateMenu()
                         }
                     },
                     browsing = onShelf, state.folders, state.folderId, place, tag, allTags, expandedFolders.toSet(), counts, drag,
@@ -452,7 +459,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                 else IconButton({ sortMenu = true }) { Icon(FolioIcons.Sort, "Sort: ${sort.label}") }
                                 if (sortMenu) FolioActionPopover("Sort notebooks", { sortMenu = false }) {
                                     LibrarySort.entries.forEach { option ->
-                                        PopoverRow(if (sort == option) FolioIcons.Check else null, option.label, selected = sort == option) { sort = option; sortMenu = false }
+                                        PopoverRow(null, option.label, selected = sort == option) { sort = option; sortMenu = false }
                                     }
                                 }
                             }
@@ -690,52 +697,30 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                             notebookFolderTarget(note.folderId, state.folderId, state.folders, selecting, pickingNotebook)?.let { id ->
                                 { openContainingFolder(id) }
                             }
-                        val selectionColor by animateColorAsState(
-                            if (note.id in selection) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow,
-                            animationSpec = folioSpring(), label = "notebookSelection",
-                        )
+                        val excluded = note.id in state.backupExcludedNotebookIds
+                        val itemModifier = dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring()))
+                            .semantics { if (selecting) this.selected = note.id in selection }
+                        val menu: @Composable () -> Unit = {
+                            if (!selecting) NotebookMenu(
+                                title = note.title, rename = { rename = note }, move = { move = note }, delete = { delete = note },
+                                examDetails = { examDetails = note }, recordMark = if (note.exam.isTagged) ({ pendingMark = note }) else null,
+                                duplicate = { model.duplicateNotebook(note) }, createLike = { model.createLike(note) },
+                                onChangeCover = { coverFor = note.id }, onTags = { notebookTags = setOf(note.id) },
+                                starred = note.starred, star = star, pinned = pinned, pin = pin,
+                                openContainingFolder = openFolderAction, backupExcluded = excluded,
+                                onBackupToggle = { model.setBackupExcluded(setOf(note.id), !excluded) },
+                            )
+                        }
+                        val entry = NotebookEntry(note, folder, pinned, excluded, selecting, note.id in selection)
                         if (listView) FolioSwipeRow(
-                            dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring())).semantics { if (selecting) this.selected = note.id in selection },
-                            shape = FolioShapes.shape,
+                            itemModifier, shape = FolioShapes.shape,
                             startToEnd = if (selecting || pickingNotebook) null else swipe(note, swipeRight),
                             endToStart = if (selecting || pickingNotebook) null else swipe(note, swipeLeft),
-                        ) { Surface(
-                            shape = FolioShapes.shape,
-                            color = selectionColor,
-                            modifier = Modifier.fillMaxWidth().combinedClickable(onClickLabel = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}", onClick = open, onLongClick = longPress)
                         ) {
-                                Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                                    if (selecting) {
-                                        Checkbox(note.id in selection, { toggleSelection(note.id) }, Modifier.semanticsLabel(if (note.id in selection) "Deselect ${note.title}" else "Select ${note.title}"))
-                                    }
-                                    NotebookListThumbnail(note, model.thumbnails, Modifier.width(38.dp).height(50.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                                            if (pinned) Icon(FolioIcons.Pin, "Pinned", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                            if (note.starred) Icon(FolioIcons.StarFilled, "Favorite", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                            Text(note.title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                                        }
-                                        Text(listOfNotNull(folder, "${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"}", libraryLastEditedLabel(note.updated)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (note.id in state.backupExcludedNotebookIds) Text("Excluded from library backups", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    if (!selecting) NotebookMenu({ rename = note }, { move = note }, { delete = note }, { examDetails = note }, if (note.exam.isTagged) ({ pendingMark = note }) else null, { model.duplicateNotebook(note) }, note.id in state.backupExcludedNotebookIds, { model.setBackupExcluded(setOf(note.id), note.id !in state.backupExcludedNotebookIds) }, { coverFor = note.id }, onTags = { notebookTags = setOf(note.id) }, title = note.title, pinned = pinned, pin = pin, createLike = { model.createLike(note) }, starred = note.starred, star = star, openContainingFolder = openFolderAction)
-                                }
-                            } } else NotebookCard(
-                                note, model.thumbnails, folder, open, star,
-                                { rename = note }, { move = note }, { delete = note }, { examDetails = note }, if (note.exam.isTagged) ({ pendingMark = note }) else null,
-                                selecting, note.pages.count { it.redoFlag },
-                                selected = note.id in selection, onLongPress = longPress,
-                                onChangeCover = { coverFor = note.id },
-                                onTags = { notebookTags = setOf(note.id) },
-                                pinned = pinned, pin = pin,
-                                duplicate = { model.duplicateNotebook(note) }, createLike = { model.createLike(note) },
-                                openContainingFolder = openFolderAction,
-                                backupExcluded = note.id in state.backupExcludedNotebookIds,
-                                onBackupToggle = { model.setBackupExcluded(setOf(note.id), note.id !in state.backupExcludedNotebookIds) },
-                                modifier = dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring())).semantics { if (selecting) this.selected = note.id in selection }
-                            )
+                            NotebookRow(entry, model.thumbnails, open, longPress, menu)
+                        } else {
+                            NotebookCard(entry, model.thumbnails, open, longPress, star, itemModifier, menu)
+                        }
                     }
 
                 }

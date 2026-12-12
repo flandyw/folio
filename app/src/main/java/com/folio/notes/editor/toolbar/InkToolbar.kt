@@ -209,8 +209,12 @@ private enum class ToolSub { PRESETS }
     var paletteFromQuickBar by remember { mutableStateOf(false) }
     LaunchedEffect(palette) { if (!palette) paletteFromQuickBar = false }
     @Composable fun ToolSettingsPopover(fromQuickBar: Boolean = false) {
-        if (palette && paletteFromQuickBar == fromQuickBar) FolioPopover(onDismiss = { onPalette(false) }, width = 344.dp) {
-            ToolOptionsPanel(tool, options, onOptions, quick, toolPresetsState, onApplyPreset)
+        if (!palette || paletteFromQuickBar != fromQuickBar) return
+        // On short screens let the entire panel scroll so the header cannot crowd out controls.
+        val pinned = tool.hasSettingsTabs && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >=
+            460 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        FolioPopover(onDismiss = { onPalette(false) }, width = 368.dp, scrollContent = !pinned) {
+            ToolOptionsPanel(tool, options, onOptions, quick, toolPresetsState, onApplyPreset, pinned)
         }
     }
     @Composable fun ShapePicker() {
@@ -404,7 +408,13 @@ private enum class ToolSub { PRESETS }
     @Composable fun QuickBar() = BoxWithConstraints {
         // In a narrow pane, widths/shapes and colours get their own row so neither
         // group disappears behind the other. Each row can still scroll in tiny panes.
-        val splitGroups = tool != Tool.TEXT && tool != Tool.ERASER && maxWidth < 440.dp
+        val hasBrush = StrokeStyle.brushes(tool).isNotEmpty()
+        val splitGroups = tool != Tool.TEXT && tool != Tool.ERASER && maxWidth.value < quickBarWidth(
+            button = ToolbarButton.value,
+            widths = if (isShape) 0 else widthPresetState.widths(tool, options.style).size,
+            shapes = if (isShape) recentShapes.size else 0,
+            colors = InkColors.SLOT_COUNT, brush = hasBrush,
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
             EditorGlassSurface(Modifier.widthIn(max = 640.dp)) {
                 Row(Modifier.padding(horizontal = EditorGroupInset).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
@@ -416,7 +426,7 @@ private enum class ToolSub { PRESETS }
                             StripDivider(height = 18.dp)
                             Text("Text colour", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         } else {
-                            if (StrokeStyle.brushes(tool).isNotEmpty()) BrushSwitch()
+                            if (hasBrush) BrushSwitch()
                             if (isShape) RecentShapes() else WidthDots()
                             if (tool == Tool.ERASER) EraserShortcuts()
                             if (tool != Tool.ERASER && !splitGroups) { StripDivider(height = 18.dp); QuickColors() }
@@ -425,8 +435,8 @@ private enum class ToolSub { PRESETS }
                     // Settings stay reachable even when the colours and widths need scrolling: width,
                     // opacity, colour and the tool's own options all live in that one popover.
                     Box {
-                        IconButton({ paletteFromQuickBar = !palette; onPalette(!palette) }, modifier = Modifier.size(ToolbarButton)) {
-                            Icon(FolioIcons.Tune, "Tool settings", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        com.folio.notes.ui.FilledTonalIconButton({ paletteFromQuickBar = !palette; onPalette(!palette) }, modifier = Modifier.size(ToolbarButton)) {
+                            Icon(FolioIcons.Tune, "Tool settings", Modifier.size(20.dp))
                         }
                         ToolSettingsPopover(fromQuickBar = true)
                     }

@@ -2,7 +2,6 @@
 package com.folio.notes.editor.toolbar
 
 import com.folio.notes.ui.FolioIcons
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -47,16 +46,15 @@ internal val DockGap = FolioSpacing.dp4
 private val ToolsNeed = 400.dp
 private val BarGap = FolioSpacing.dp12
 
-/** The floating capsule for controls that sit over the page: one flat tone, a hairline and a soft shadow. */
+/** A raised tonal surface keeps controls distinct from white paper and dark PDFs. */
 @Composable internal fun EditorGlassSurface(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     val colors = MaterialTheme.colorScheme
     Surface(
         modifier = modifier.height(EditorFloatingGroupHeight).guardUiTouches(),
         shape = FolioShapes.shape,
-        color = colors.surface,
+        color = colors.surfaceContainerHigh,
         contentColor = colors.onSurface,
         shadowElevation = 3.dp,
-        border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))
     ) { Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { content() } }
 }
 

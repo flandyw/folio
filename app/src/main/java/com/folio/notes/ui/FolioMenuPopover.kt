@@ -51,7 +51,7 @@ import com.folio.notes.input.guardUiTouches
             transformOrigin = TransformOrigin(.5f, 0f)
         },
         shape = FolioShapes.shape,
-        color = scheme.surface,
+        color = scheme.surfaceContainerHigh,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = .5f)),
         shadowElevation = 6.dp,
         content = content,

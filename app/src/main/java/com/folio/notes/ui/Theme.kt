@@ -317,9 +317,9 @@ fun ColorScheme.withAmoled(): ColorScheme = copy(
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale)) {
         val type = remember(interfaceFont) {
             Typography(
-                displaySmall = TextStyle(fontSize = 38.sp, lineHeight = 44.sp),
+                displaySmall = TextStyle(fontWeight = FontWeight.Bold, letterSpacing = (-.8).sp, fontSize = 38.sp, lineHeight = 44.sp),
                 headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 39.sp),
-                headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 34.sp),
+                headlineMedium = TextStyle(fontWeight = FontWeight.Bold, letterSpacing = (-.5).sp, fontSize = 28.sp, lineHeight = 34.sp),
                 headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-.6).sp),
                 titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp, fontSize = 20.sp, lineHeight = 28.sp),
                 titleSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
@@ -327,6 +327,6 @@ fun ColorScheme.withAmoled(): ColorScheme = copy(
                 labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
             ).withFontFamily(interfaceFont.family)
         }
-        MaterialExpressiveTheme(colorScheme = colors, shapes = FolioMaterialShapes, motionScheme = MotionScheme.standard(), typography = type, content = content)
+        MaterialExpressiveTheme(colorScheme = colors, shapes = FolioMaterialShapes, motionScheme = MotionScheme.expressive(), typography = type, content = content)
     }
 }

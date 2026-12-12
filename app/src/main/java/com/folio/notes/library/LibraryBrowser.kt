@@ -95,7 +95,7 @@ internal val LibraryNavWidth = 280.dp
             Row(Modifier.padding(top = LocalDestinationTopGap.current + FolioDestinationVerticalInset, bottom = FolioDestinationVerticalInset).height(FolioHeadingHeight).padding(start = FolioSpacing.dp4),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                 FolioLogo(Modifier.size(36.dp))
-                Text("Folio", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                Text("Folio", Modifier.weight(1f), style = MaterialTheme.typography.headlineSmall)
                 IconButton(onCollapse) { Icon(FolioIcons.MenuOpen, "Fold sidebar") }
             }
             create()
@@ -157,13 +157,13 @@ internal val LibraryNavWidth = 280.dp
     iconTint: Color? = null, depth: Int? = null, expanded: Boolean? = null, strong: Boolean = false, onExpand: () -> Unit = {}, onClick: () -> Unit,
 ) {
     Surface(onClick = onClick, shape = FolioShapes.shape,
-        color = if (!active) Color.Transparent else if (strong) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (active && strong) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+        color = if (!active) Color.Transparent else if (strong) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = if (active && strong) MaterialTheme.colorScheme.onPrimary else if (active) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.fillMaxWidth().semantics { selected = active }) {
         Row(Modifier.heightIn(min = FolioTouch.target).padding(start = FolioSpacing.dp12 + FolioSpacing.dp16 * (depth ?: 0), end = if (expanded != null) FolioSpacing.dp4 else FolioSpacing.dp12),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             if (iconTint != null) Icon(icon, null, Modifier.size(20.dp), tint = iconTint) else Icon(icon, null, Modifier.size(20.dp))
-            Text(label, Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(label, Modifier.weight(1f), style = if (strong) MaterialTheme.typography.titleSmall else MaterialTheme.typography.labelLarge, fontWeight = if (active) FontWeight.SemiBold else null, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (count != null && count > 0) Text("$count", style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             if (expanded != null) {

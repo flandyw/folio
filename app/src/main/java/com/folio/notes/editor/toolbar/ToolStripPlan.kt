@@ -28,3 +28,12 @@ internal fun ToolbarLayout.planStrip(
     if (count > 0 && active != null && active !in primary) primary[count - 1] = active
     return ToolStripPlan(primary, undo, redo, count == slots.size && space >= count * pitch + presetCount * 106f)
 }
+
+/** Width of both quick groups in one row, including the fixed settings button. */
+internal fun quickBarWidth(button: Float, widths: Int, shapes: Int, colors: Int, brush: Boolean): Float {
+    val compact = button - 4f
+    val tools = widths * compact + (shapes + if (brush) 1 else 0) * button
+    val palette = colors * compact + (colors - 1).coerceAtLeast(0) * 2f + 4f
+    val gaps = widths + shapes + (if (brush) 1 else 0) + 1 // divider and colour row
+    return 8f + button + 4f + tools + 1f + palette + gaps * 4f
+}

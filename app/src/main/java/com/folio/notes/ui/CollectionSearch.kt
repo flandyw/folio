@@ -30,7 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
         } },
         singleLine = true, shape = FolioShapes.shape,
         colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent,
-            unfocusedContainerColor = colors.surfaceContainerLow, focusedContainerColor = colors.surface),
+            unfocusedContainerColor = colors.surfaceContainerHigh, focusedContainerColor = colors.surfaceContainerLowest),
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
         keyboardActions = KeyboardActions(onSearch = { onSubmit(); focus.clearFocus() }),
     )

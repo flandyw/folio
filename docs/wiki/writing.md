@@ -8,6 +8,10 @@ The toolbar includes pen, highlighter, eraser, lines, shapes, graph, text, lasso
 
 Tap the active pen, highlighter or eraser to preview changes. Release the width or opacity slider to use the new setting. The eraser preview shows the area the tip covers. Expand the eraser controls with the down arrow to choose **Whole strokes** or **Return after one**. The second option switches back to your previous tool after one eraser stroke.
 
+Choose **Try it** in the pen, highlighter or eraser settings to practise without editing the notebook. Switch between **Style** (or **Size**), **Behaviour** and **Try it** to compare strokes. The eraser starts with three sample lines. Practice has its own Undo and clears when you close the panel.
+
+Quick colour sliders preview the colour as you drag and save on release. Pen pressure and laser size sliders also apply on release.
+
 Pen strokes support pressure sensitivity and corner-preserving smoothing; tip prediction is temporary visual feedback and is never saved. On Android 10 (API 29) and later, opaque ballpoint stylus strokes also draw their leading edge on a front-buffer overlay (`input.lowLatencyInk`, on by default). Finger ink, other tools and brushes, translucent ink, ruler-locked strokes, and strokes starting on a sticky note use the standard page path. The front-buffer path has not yet been device-verified.
 
 Folio rejects palms while allowing deliberate pinch navigation and respects Android-cancelled contacts. Finger drawing can be toggled in Settings. Because digitiser behaviour varies across devices, see [Palm rejection](../palm-rejection.md), [Pen feel](../pen-feel.md), and [Low-latency ink device checks](../low-latency-ink-device-checks.md).

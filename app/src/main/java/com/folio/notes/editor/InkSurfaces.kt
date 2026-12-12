@@ -15,18 +15,26 @@ internal fun EditorPreferences.inkSurface(
     eraserWholeStroke = eraserWholeStroke, shapeMeasurements = shapeMeasurements,
     multiTouchUndo = multiTouchUndo, graphStyle = graphStyle,
     palmRejectMs = palmRejectMs, panMultiplier = panMultiplier,
-    inkStyle = options.style, inputBlocked = inputBlocked,
+    inputBlocked = inputBlocked,
 )
 
-/** Applies the pen, eraser and input settings every editing page shares; page-specific wiring stays with the host. */
-internal fun InkView.applySurface(surface: InkSurfaceConfig, penSmoothing: Float, shapeHoldMs: Long) {
-    val options = surface.options
-    tool = surface.tool
-    if (tool == Tool.LASER && (inkColor != options.color || inkWidth != options.width || laserDuration != options.laserDuration)) invalidate()
-    inkColor = options.color; inkWidth = options.width; inkOpacity = options.opacity; inkStyle = surface.inkStyle
+/** Apply the entire brush atomically, including on a stylus shortcut before the next composition. */
+internal fun InkView.applyTool(next: Tool, options: ToolOptions) {
+    tool = next
+    if (next == Tool.LASER && (inkColor != options.color || inkWidth != options.width || laserDuration != options.laserDuration)) invalidate()
+    inkColor = options.color
+    inkWidth = options.width
+    inkOpacity = options.opacity
+    inkStyle = options.style
     laserDuration = options.laserDuration
-    pressureEnabled = options.pressure; pressureSensitivity = options.pressureSensitivity
-    pressureVariation = options.pressureVariation; pressureCurve = options.pressureCurve
+    pressureEnabled = options.pressure
+    pressureSensitivity = options.pressureSensitivity
+    pressureVariation = options.pressureVariation
+    pressureCurve = options.pressureCurve
+}
+
+internal fun InkView.applySurface(surface: InkSurfaceConfig, penSmoothing: Float, shapeHoldMs: Long) {
+    applyTool(surface.tool, surface.options)
     penStartOptionsFor = surface.toolOptionsFor
     this.penSmoothing = penSmoothing
     fingerDrawing = surface.finger

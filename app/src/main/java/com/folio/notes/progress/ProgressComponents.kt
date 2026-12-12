@@ -1,12 +1,11 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.progress
 
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
+import com.folio.notes.ui.ExpressiveMark
+import com.folio.notes.ui.MarkTone
 import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
@@ -43,26 +42,21 @@ internal fun ProgressState.syncStatus(): Pair<ImageVector, String> = when {
     else -> FolioIcons.CloudDone to "Synced${cache.lastSynced?.let { " · ${friendlyDate(it)}" } ?: ""}"
 }
 
-/** The gradient surface behind the Overview headline; the halo is decoration only. */
+/** The summary and all its children share a matched foreground and container. */
 @Composable internal fun ProgressHero(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     val scheme = MaterialTheme.colorScheme
-    Surface(modifier, shape = FolioShapes.shape, color = Color.Transparent, contentColor = scheme.onPrimaryContainer) {
-        Box(Modifier.background(Brush.linearGradient(listOf(scheme.primaryContainer, scheme.tertiaryContainer)))) {
-            // Drawn, not laid out, so the decoration never sets the hero's height.
-            Box(Modifier.matchParentSize().clipToBounds().drawBehind {
-                drawCircle(scheme.primary.copy(alpha = .10f), 110.dp.toPx(), Offset(size.width - 54.dp.toPx(), 46.dp.toPx()))
-            })
-            Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), content = content)
-        }
+    Surface(modifier, shape = FolioShapes.shape, color = scheme.primaryContainer, contentColor = scheme.onPrimaryContainer) {
+        Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), content = content)
     }
 }
 
 internal data class StatTileData(val icon: ImageVector, val value: String, val label: String, val onClick: (() -> Unit)? = null)
 
-/** Two tiles a row on phones, four on wider panes. */
+/** Honour the available width and the user’s reading size. */
 @Composable internal fun StatTiles(tiles: List<StatTileData>, color: Color = MaterialTheme.colorScheme.surfaceContainerLow) {
+    if (tiles.isEmpty()) return
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val columns = if (maxWidth >= 600.dp) tiles.size.coerceAtMost(4) else 2
+        val columns = statColumns(tiles.size, maxWidth.value, androidx.compose.ui.platform.LocalDensity.current.fontScale)
         Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             tiles.chunked(columns).forEach { row ->
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -77,7 +71,7 @@ internal data class StatTileData(val icon: ImageVector, val value: String, val l
 @Composable private fun StatTile(tile: StatTileData, color: Color, modifier: Modifier) {
     val body: @Composable () -> Unit = {
         Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            Icon(tile.icon, null, Modifier.size(20.dp), tint = MaterialTheme.colorScheme.primary)
+            ExpressiveMark(tile.icon, 36.dp, MarkTone.Secondary)
             Text(tile.value, style = MaterialTheme.typography.headlineSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(tile.label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2)
         }
@@ -188,9 +182,7 @@ internal fun friendlyDate(value: String): String = examDate(value)?.let { date -
 @Composable internal fun EmptyState(icon: ImageVector, title: String, body: String, action: (@Composable () -> Unit)? = null) {
     Column(Modifier.fillMaxWidth().padding(vertical = FolioSpacing.dp32, horizontal = FolioSpacing.dp24),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-        Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer, contentColor = MaterialTheme.colorScheme.onSecondaryContainer) {
-            Icon(icon, null, Modifier.padding(FolioSpacing.dp16).size(32.dp))
-        }
+        ExpressiveMark(icon, 72.dp, MarkTone.Tertiary)
         Text(title, style = MaterialTheme.typography.titleMedium)
         Text(body, Modifier.widthIn(max = 520.dp), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center)

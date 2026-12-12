@@ -1,13 +1,13 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.material3.ExperimentalMaterial3Api::class)
 package com.folio.notes.settings
 
+import com.folio.notes.ui.ExpressiveMark
+import com.folio.notes.ui.CollectionSearch
 import com.folio.notes.ui.FolioIcons
 import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -17,8 +17,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.folio.notes.backup.LibraryAutoBackup
@@ -172,22 +170,10 @@ internal val LocalOpenWritingFollowSettings = staticCompositionLocalOf<(() -> Un
 }
 
 @Composable private fun SearchField(query: String, onQuery: (String) -> Unit, modifier: Modifier = Modifier) {
-    val keyboard = LocalSoftwareKeyboardController.current
-    OutlinedTextField(
-        value = query, onValueChange = onQuery, modifier = modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
-        placeholder = { Text("Search settings") },
-        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-        keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-        leadingIcon = { Icon(FolioIcons.Search, null) },
-        trailingIcon = if (query.isNotEmpty()) ({ IconButton({ onQuery(""); keyboard?.hide() }) { Icon(FolioIcons.Close, "Clear search") } }) else null,
-    )
+    CollectionSearch(query, "Search settings", modifier.fillMaxWidth(), onQuery, onClear = { onQuery("") })
 }
 
-@Composable private fun PageIcon(icon: ImageVector) {
-    Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
-        Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer) }
-    }
-}
+@Composable private fun PageIcon(icon: ImageVector) = ExpressiveMark(icon)
 
 @Composable private fun SearchResults(query: String, onOpen: (SettingsIndex.Hit) -> Unit, onClear: () -> Unit) {
     val hits = remember(query) { SettingsIndex.search(query) }

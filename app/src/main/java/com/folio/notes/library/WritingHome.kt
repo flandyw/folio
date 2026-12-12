@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.library
 
+import com.folio.notes.ui.ExpressiveMark
+import com.folio.notes.ui.MarkTone
 import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.Image
@@ -29,22 +31,10 @@ import com.folio.notes.workspace.NotebookPositionCodec
 ) {
     val recent = remember(notes) { notes.maxByOrNull { it.updated } }
     @Composable fun Actions(modifier: Modifier) {
-        Row(modifier, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            @Composable fun Action(title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, primary: Boolean, run: () -> Unit) {
-                val colors = MaterialTheme.colorScheme
-                Surface(run, Modifier.weight(1f).heightIn(min = 92.dp), enabled = enabled,
-                    shape = FolioShapes.shape, color = if (primary) colors.primary else colors.surfaceContainerLow,
-                    contentColor = if (primary) colors.onPrimary else colors.onSurface) {
-                    Column(Modifier.padding(FolioSpacing.dp8), horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.CenterVertically)) {
-                        Icon(icon, null, Modifier.size(24.dp), tint = if (primary) colors.onPrimary else colors.primary)
-                        Text(title, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
-                    }
-                }
-            }
-            Action("Quick note", FolioIcons.EditNote, true, quickNote)
-            Action("Canvas", FolioIcons.Infinity, false, canvas)
-            Action("Import PDF", FolioIcons.Pdf, false, importPdf)
+        Row(modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+            HomeAction("Quick note", FolioIcons.EditNote, MarkTone.Primary, enabled, quickNote)
+            HomeAction("Canvas", FolioIcons.Infinity, MarkTone.Secondary, enabled, canvas)
+            HomeAction("Import PDF", FolioIcons.Pdf, MarkTone.Tertiary, enabled, importPdf)
         }
     }
     if (roomy && recent != null) {
@@ -55,6 +45,23 @@ import com.folio.notes.workspace.NotebookPositionCodec
     } else {
         Actions(Modifier.fillMaxWidth())
         if (recent != null) ResumeNotebook(recent, thumbnails, open, Modifier.fillMaxWidth())
+    }
+}
+
+@Composable private fun RowScope.HomeAction(
+    title: String, icon: androidx.compose.ui.graphics.vector.ImageVector, tone: MarkTone,
+    enabled: Boolean, run: () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val primary = tone == MarkTone.Primary
+    Surface(run, Modifier.weight(1f).fillMaxHeight().heightIn(min = 104.dp), enabled = enabled,
+        shape = FolioShapes.shape, color = if (primary) colors.primary else colors.surfaceContainer,
+        contentColor = if (primary) colors.onPrimary else colors.onSurface) {
+        Column(Modifier.padding(FolioSpacing.dp8), horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4, Alignment.CenterVertically)) {
+            ExpressiveMark(icon, 48.dp, tone)
+            Text(title, style = MaterialTheme.typography.labelLarge, textAlign = androidx.compose.ui.text.style.TextAlign.Center)
+        }
     }
 }
 
@@ -70,18 +77,18 @@ import com.folio.notes.workspace.NotebookPositionCodec
     var preview by remember(note.id, page?.id, page?.revision, widthPx) { mutableStateOf<android.graphics.Bitmap?>(null) }
     LaunchedEffect(note.id, page?.id, page?.revision, widthPx) { page?.let { preview = thumbnails.thumbnail(note.id, it, widthPx) } }
     val image = remember(preview) { preview?.asImageBitmap() }
-    Surface({ onOpen(note.id) }, modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Row(Modifier.padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically) {
+    Surface({ onOpen(note.id) }, modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.primaryContainer, contentColor = MaterialTheme.colorScheme.onPrimaryContainer) {
+        Row(Modifier.heightIn(min = 104.dp).padding(FolioSpacing.dp12), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.width(48.dp).height(64.dp).clip(FolioShapes.shape).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.shape), contentAlignment = Alignment.Center) {
                 if (image != null) Image(image, "Preview of page ${index + 1} of ${note.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
                 else Icon(FolioIcons.Book, null, tint = Color.DarkGray)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                Text("Continue writing", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                Text("Continue writing", style = MaterialTheme.typography.labelLarge)
                 Text(note.title, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text("Page ${index + 1} of ${note.pages.size} · ${libraryLastEditedLabel(note.updated)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
-            Icon(FolioIcons.Forward, null, tint = MaterialTheme.colorScheme.primary)
+            Icon(FolioIcons.Forward, null)
         }
     }
 }
