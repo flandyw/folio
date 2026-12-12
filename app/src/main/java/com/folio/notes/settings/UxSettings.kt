@@ -40,10 +40,24 @@ internal fun Modifier.settingsTarget(title: String): Modifier = composed {
     bringIntoViewRequester(requester).then(if (highlighted) Modifier.background(MaterialTheme.colorScheme.secondaryContainer, FolioShapes.shape) else Modifier)
 }
 
-@Composable internal fun largeEditorControls(): Boolean {
-    val p = rememberPrefs()
-    val large by rememberPref(p, AppPrefs.UX_LARGE_CONTROLS) { it.getBoolean(AppPrefs.UX_LARGE_CONTROLS, AppPrefs.DEFAULT_UX_LARGE_CONTROLS) }
-    return large
+/** One listener for the whole window, including split panes, popovers and selection actions. */
+internal data class EditorControls(
+    val large: Boolean = AppPrefs.DEFAULT_UX_LARGE_CONTROLS,
+    val labels: Boolean = AppPrefs.DEFAULT_UX_LABELS,
+) {
+    val button = if (large) 48.dp else 40.dp
+    val slot = if (labels) 76.dp else button
+    val height = button + if (labels) 20.dp else 0.dp
+}
+
+internal val LocalEditorControls = compositionLocalOf { EditorControls() }
+
+@Composable internal fun rememberEditorControls(): EditorControls {
+    val controls by rememberPref(rememberPrefs(), AppPrefs.UX_LARGE_CONTROLS, AppPrefs.UX_LABELS) {
+        EditorControls(it.getBoolean(AppPrefs.UX_LARGE_CONTROLS, AppPrefs.DEFAULT_UX_LARGE_CONTROLS),
+            it.getBoolean(AppPrefs.UX_LABELS, AppPrefs.DEFAULT_UX_LABELS))
+    }
+    return controls
 }
 
 @Composable internal fun ToolKeySettings() {
@@ -66,10 +80,4 @@ internal fun Modifier.settingsTarget(title: String): Modifier = composed {
             }
         }
     }
-}
-
-@Composable internal fun showEditorToolNames(): Boolean {
-    val p = rememberPrefs()
-    val labels by rememberPref(p, AppPrefs.UX_LABELS) { it.getBoolean(AppPrefs.UX_LABELS, AppPrefs.DEFAULT_UX_LABELS) }
-    return labels
 }

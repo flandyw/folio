@@ -1,15 +1,14 @@
 # Interface icons
 
-`app/src/main/java/com/folio/notes/ui/FolioIcons.kt` is the shared Compose icon catalogue. It vendors path data from [Lucide 1.73.0](https://github.com/lucide-icons/lucide/tree/1.73.0/icons) (commit `55782beff3a0133df79c417eb68f96e8f19e2404`), with each declaration naming its upstream SVG. The full Lucide/Feather licence ships in `app/src/main/assets/licenses/lucide.txt`; there are no runtime downloads or extra Android dependencies.
+`ui/FolioIcons.kt` contains the Folio vector catalogue. All glyphs use a 24 × 24 viewport, 2-unit strokes and round caps and joins. The app builds each vector on first use. There are no runtime asset downloads.
 
 ## Authoring rules
 
-- Express SVG primitives as path data with explicit arc flags for Compose's parser, and preserve curves when closing paths.
-- Keep Lucide's 24 × 24 viewport, 2-unit strokes, round caps, and round joins; never rescale individual glyphs to their visible bounds.
-- Call sites control displayed size, tint, and accessibility labels.
-- Preserve RTL mirroring on directional icons, and keep filled states (stars, bookmarks, flags) on the exact contour of their outline counterparts.
-- Folio custom glyphs (marker, laser pointer, handwriting, PDF, stoplight) follow the same grid and stroke rules. Add a custom glyph only when Lucide has no suitable symbol. The Folio brand mark remains separate.
+- Use path data with explicit arc flags for Compose. Keep the viewport fixed so related icons line up.
+- Preserve mirroring for directional icons. Use the same contour for filled and outlined states of stars, bookmarks and flags.
+- Set size, tint and accessibility labels at the call site. Use aliases when two actions share a symbol.
+- Keep the launcher and splash artwork in sync with [the brand master](../brand/README.md).
 
 ## Verification
 
-Run `node tools/icons-smoke.cjs` to check catalogue coverage, stroke style, state contours, and RTL rules, then run `./build.sh -p`. Inspect new glyphs at toolbar size in both light and dark themes on a device.
+Run `node tools/icons-smoke.cjs` to check references, stroke style, duplicate glyphs, state contours and RTL rules. The JVM test `FolioIconsTest` builds each vector with the Compose parser. Inspect new glyphs at toolbar size on light and dark backgrounds on a device.

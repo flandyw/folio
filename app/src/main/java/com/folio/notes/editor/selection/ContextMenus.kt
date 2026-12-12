@@ -37,7 +37,7 @@ import com.folio.notes.input.guardUiTouches
 import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.NotePage
-import com.folio.notes.settings.largeEditorControls
+import com.folio.notes.settings.LocalEditorControls
 import com.folio.notes.ui.FolioPopoverSurface
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
@@ -54,7 +54,7 @@ internal class MenuAction(
 )
 
 /** One touch target in a context bar; the bar budgets its buttons from this. */
-private val BarButton: Dp @Composable get() = if (largeEditorControls()) 48.dp else 40.dp
+private val BarButton: Dp @Composable get() = if (LocalEditorControls.current.large) 48.dp else 40.dp
 
 private fun Rect.menuRect() = SelectionMenuRect(left, top, right, bottom)
 

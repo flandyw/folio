@@ -51,9 +51,9 @@ import com.folio.notes.input.guardUiTouches
             transformOrigin = TransformOrigin(.5f, 0f)
         },
         shape = FolioShapes.shape,
-        color = scheme.surfaceContainer,
+        color = scheme.surface,
         border = BorderStroke(1.dp, scheme.outlineVariant.copy(alpha = .5f)),
-        shadowElevation = 12.dp,
+        shadowElevation = 6.dp,
         content = content,
     )
 }
@@ -126,29 +126,21 @@ import com.folio.notes.input.guardUiTouches
     val foreground = when {
         !enabled -> scheme.onSurface.copy(alpha = .38f)
         destructive -> scheme.error
-        active -> scheme.onSecondaryContainer
+        active -> scheme.onPrimaryContainer
         else -> scheme.onSurface
     }
     val interaction = if (selected != null) Modifier.selectable(selected, enabled = enabled, role = Role.RadioButton, onClick = onClick)
         else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick)
     Row(
         modifier.fillMaxWidth().clip(FolioShapes.shape)
-            .background(if (active && enabled) scheme.secondaryContainer else Color.Transparent)
-            .then(interaction).heightIn(min = 52.dp).padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
+            .background(if (active && enabled) scheme.primaryContainer else Color.Transparent)
+            .then(interaction).heightIn(min = 48.dp).padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12),
     ) {
         CompositionLocalProvider(LocalContentColor provides foreground) {
             if (leadingIcon != null) {
-                val tileColor = when {
-                    !enabled -> scheme.surfaceContainerHighest.copy(alpha = .4f)
-                    destructive -> scheme.errorContainer
-                    active -> scheme.secondaryContainer
-                    else -> scheme.surfaceContainerHighest
-                }
-                Box(Modifier.size(32.dp).background(tileColor, FolioShapes.shape), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(20.dp), contentAlignment = Alignment.Center) { leadingIcon() }
-                }
+                Box(Modifier.size(22.dp), contentAlignment = Alignment.Center) { leadingIcon() }
             }
             Box(Modifier.weight(1f)) {
                 ProvideTextStyle(MaterialTheme.typography.bodyLarge.copy(fontWeight = if (active) FontWeight.SemiBold else FontWeight.Medium)) { text() }

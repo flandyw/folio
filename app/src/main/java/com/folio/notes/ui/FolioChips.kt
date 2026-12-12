@@ -13,7 +13,7 @@ import androidx.compose.ui.unit.dp
 
 /**
  * Folio's filter chip. Material's selected fill is nearly the tone of a raised panel, so the choice was hard to
- * pick out in dialogs; a selected chip keeps an outline in the secondary colour and an idle one a readable edge.
+ * pick out in dialogs; a selected chip keeps an outline in the primary colour and an idle one a readable edge.
  * Same parameters as Material's, so a file only swaps its import.
  */
 @Composable
@@ -25,13 +25,18 @@ fun FilterChip(
     enabled: Boolean = true,
     leadingIcon: @Composable (() -> Unit)? = null,
     trailingIcon: @Composable (() -> Unit)? = null,
-    shape: Shape = FilterChipDefaults.shape,
-    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(),
+    shape: Shape = FolioShapes.shape,
+    colors: SelectableChipColors = FilterChipDefaults.filterChipColors(
+        selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedLeadingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+        selectedTrailingIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ),
     elevation: SelectableChipElevation? = FilterChipDefaults.filterChipElevation(),
     border: BorderStroke? = FilterChipDefaults.filterChipBorder(
         enabled, selected,
-        borderColor = MaterialTheme.colorScheme.outline,
-        selectedBorderColor = MaterialTheme.colorScheme.secondary,
+        borderColor = MaterialTheme.colorScheme.outlineVariant,
+        selectedBorderColor = MaterialTheme.colorScheme.primary,
         selectedBorderWidth = 1.dp,
     ),
     interactionSource: MutableInteractionSource? = null,

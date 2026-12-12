@@ -284,10 +284,18 @@ internal fun ToolOptions.withBrush(tool: Tool, brush: StrokeStyle, widths: Width
     }
 }
 
-/** A thick/thin sample stroke in the tool's own colour and opacity, so a slider change is visible at once. */
-@Composable internal fun StrokeSample(width: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(56.dp).background(inkPreviewPaper(color), FolioShapes.shape), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth(0.8f).height(width.coerceIn(1f, 48f).dp).background(color, FolioShapes.shape))
+/** Show the actual circular footprint on ruled paper, including the largest 72 pt eraser. */
+@Composable internal fun EraserSample(width: Float) {
+    val colors = MaterialTheme.colorScheme
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(80.dp).background(colors.surfaceContainerLow, FolioShapes.shape)) {
+        val inset = 16.dp.toPx()
+        for (i in -2..2) {
+            val y = center.y + i * 14.dp.toPx()
+            drawLine(colors.outlineVariant, center.copy(x = inset, y = y), center.copy(x = size.width - inset, y = y), 1.dp.toPx())
+        }
+        val radius = width.dp.toPx() / 2
+        drawCircle(colors.surface, radius)
+        drawCircle(colors.primary, radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
 }
 
@@ -343,7 +351,7 @@ private val ExtraInks: List<Int> = listOf(
     }
 }
 
-/** Edits one of the three width dots: a slider with a live sample, applied as you drag. */
+/** Edits one of the three width dots: a slider with a live sample, saved on release. */
 @Composable internal fun WidthSlotPopover(
     tool: Tool, slot: Int, width: Float, options: ToolOptions, onPick: (Float) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit
 ) {
@@ -351,12 +359,14 @@ private val ExtraInks: List<Int> = listOf(
     val range = WidthPresets.range(group)
     val label = if (tool == Tool.ERASER) "Eraser size" else "Stroke width"
     FolioPopover(onDismiss, width = 300.dp) {
+        var preview by remember(tool, slot, width) { mutableFloatStateOf(width) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$label ${slot + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onReset) { Text("Reset") }
         }
-        if (tool == Tool.ERASER) StrokeSample(4f, MaterialTheme.colorScheme.outline)
-        else InkSample(tool, options.color, width, options.opacity, options.style)
-        PopoverSlider(label, String.format(Locale.ROOT, "%.1f pt", width), width, range, { onPick(WidthPresets.clamp(group, it)) })
+        if (tool == Tool.ERASER) EraserSample(preview)
+        else InkSample(tool, options.color, preview, options.opacity, options.style)
+        PopoverSlider(label, String.format(Locale.ROOT, "%.1f pt", preview), preview, range,
+            { preview = WidthPresets.clamp(group, it) }, onFinished = { onPick(preview) })
     }
 }

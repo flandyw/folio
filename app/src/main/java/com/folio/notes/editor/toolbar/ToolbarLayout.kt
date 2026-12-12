@@ -12,30 +12,20 @@ import com.folio.notes.app.AppPrefs
 import com.folio.notes.model.ShapePickerTools
 import com.folio.notes.model.Tool
 
-/**
- * One customizable slot on the drawing toolbar. The three shape tools share a
- * single [SHAPES] slot (matching the toolbar's shapes button), so hiding or
- * moving shapes always moves line, rectangle and ellipse together. [RULER] is a
- * switch rather than a tool: the straightedge stays out while any tool is in hand.
- */
-enum class ToolbarSlot {
-    PEN, SHAPES, HIGHLIGHTER, ERASER, TEXT, LASSO, HAND, MARK_AREA, STICKY_NOTE, LASER, RULER, IMAGE;
-
-    /** Tools behind this slot; [SHAPES] expands to the last-used shape tool, [RULER] holds none. */
-    val tools: List<Tool> get() = when (this) {
-        PEN -> listOf(Tool.PEN)
-        SHAPES -> ShapePickerTools.toList()
-        HIGHLIGHTER -> listOf(Tool.HIGHLIGHTER)
-        ERASER -> listOf(Tool.ERASER)
-        TEXT -> listOf(Tool.TEXT)
-        LASSO -> listOf(Tool.LASSO)
-        HAND -> listOf(Tool.HAND)
-        MARK_AREA -> listOf(Tool.MARK_AREA)
-        STICKY_NOTE -> listOf(Tool.STICKY_NOTE)
-        LASER -> listOf(Tool.LASER)
-        RULER -> emptyList()
-        IMAGE -> listOf(Tool.IMAGE)
-    }
+/** Each tool has one home. Ruler is independent and shapes share one picker. */
+enum class ToolbarSlot(val tools: List<Tool>) {
+    PEN(listOf(Tool.PEN)),
+    SHAPES(ShapePickerTools.toList()),
+    HIGHLIGHTER(listOf(Tool.HIGHLIGHTER)),
+    ERASER(listOf(Tool.ERASER)),
+    TEXT(listOf(Tool.TEXT)),
+    LASSO(listOf(Tool.LASSO)),
+    HAND(listOf(Tool.HAND)),
+    MARK_AREA(listOf(Tool.MARK_AREA)),
+    STICKY_NOTE(listOf(Tool.STICKY_NOTE)),
+    LASER(listOf(Tool.LASER)),
+    RULER(emptyList()),
+    IMAGE(listOf(Tool.IMAGE));
 
     companion object {
         fun safeValueOf(name: String?): ToolbarSlot? =

@@ -68,7 +68,7 @@ internal class EditorToolState(private val prefs: SharedPreferences, initial: To
     }
     fun finishEraser(singleStroke: Boolean) {
         if (!singleStroke) return
-        tool.value = eraserReturn.value ?: Tool.PEN
+        tool.value = eraserReturn.value ?: previousTool.value.takeUnless { it == Tool.ERASER } ?: Tool.PEN
         eraserReturn.value = null
     }
     fun apply(preset: ToolPreset) {

@@ -6,7 +6,9 @@ Folio runs on Android 8.0 and newer, and core notebooks work completely offline.
 
 ## Create or import a notebook
 
-1. Open **Library** and tap **Create or import**.
+For a blank page, tap **Quick note** on the Library home screen. **Canvas** opens an infinite dotted workspace. **Import PDF** starts a notebook from a file. **Continue writing** takes you back to the most recently edited notebook.
+
+1. For more choices, open **Library** and tap **Create or import**.
 2. Choose **New notebook**, **Quick note**, or **Infinite canvas** (you can also create a folder here).
 3. To annotate a PDF, choose **Import PDF document** and pick the file. To open a portable notebook, choose **Import Folio backup** and pick its `.folio` file.
 4. Open the notebook from the Library, pick a tool in the toolbar, and start writing, or switch to the hand tool to pan.
@@ -34,5 +36,5 @@ These options serve different purposes; read [Data, accounts, and settings](data
 
 - **VCAA:** Search and import exam papers directly as PDF notebooks.
 - **Mistakes, Study, Progress, and Planner:** Review questions, time study sessions, track exam scores, and plan your week (account-synced features use Focal). See [Study and exams](study.md).
-- **Music:** A separate library for sheet-music PDFs with a dedicated reader and metronome. See [Music](music.md).
+- **Sheet music** lives inside Library. Open it from the sidebar or the **…** menu. See [Sheet music](music.md).
 - **Settings:** Customise appearance, writing feel, stylus and touch, backups, AI review, and accounts. Use the search bar to jump straight to any setting.

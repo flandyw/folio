@@ -8,11 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
-/**
- * Lucide 1.73.0 glyphs, with Folio-specific drawings marked below.
- * Keep the original 24 dp viewport and 2 dp round strokes; never fit individual bounds.
- * Source names follow each glyph. License: assets/licenses/lucide.txt.
- */
+/** Folio's 24 dp glyphs share a 2 dp round stroke. Paired states keep the same silhouette. */
 internal object FolioIcons {
     private val ink = SolidColor(Color.Black)
     private fun icon(line: String, solid: String = "", mirror: Boolean = false): Lazy<ImageVector> = lazy {
@@ -24,241 +20,243 @@ internal object FolioIcons {
         }.build()
     }
 
+    val Library by icon("M3 5v15M7 4v16M11 4h4v16h-4zM18 5l3 14") // Folio custom
+
     // Tools
-    val Pen by icon("M19.798 7.59 A2.396 2.396 0 0 0 16.41 4.201 L5.066 15.548 A1.7 1.7 0 0 0 4.641 16.253 L3.518 19.953 A0.425 0.425 0 0 0 4.047 20.481 L7.747 19.359 A1.7 1.7 0 0 0 8.453 18.937 L19.798 7.59 Z M6.475 14.125 L9.875 17.525") // Folio custom: Lucide pen at 85% with a tip line, to sit inside the selected circle
-    val Pencil by icon("M 21.174,6.812 A 2.81888,2.81888 0 0,0 17.188,2.825 L 3.842,16.174 A 2,2 0 0,0 3.342,17.004 L 2.021,21.356 A 0.5,0.5 0 0,0 2.644,21.978 L 6.997,20.658 A 2,2 0 0,0 7.827,20.161 L 21.174,6.812 Z M 15,5 L 19,9") // pencil
-    val Fountain by icon("M 18,13 L 17.346,8.264 A 4,4 0 0,0 14.59,4.998 L 5.427,2.098 A 2,2 0 0,0 3.41,2.591 L 2.59,3.41 A 2,2 0 0,0 2.098,5.427 L 4.998,14.59 A 4,4 0 0,0 8.264,17.346 L 13,18 M 18.648,12.352 A 1.205,1.205 0 0,1 20.352,12.352 L 21.648,13.648 A 1.205,1.205 0 0,1 21.648,15.352 L 15.352,21.648 A 1.205,1.205 0 0,1 13.648,21.648 L 12.352,20.352 A 1.205,1.205 0 0,1 12.352,18.648 L 18.648,12.352 Z M 3,3 L 9.586,9.586 M9 11a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z") // pen-tool
-    val Marker by icon("M9 2h6a1 1 0 0 1 1 1v11l-2 3h-4l-2-3V3a1 1 0 0 1 1-1Z M8 7h8 M10 17v3l4 2v-5") // Folio custom
-    val Brush by icon("M 11,10 L 14,13 M 6.5,21 A 3.5,3.5 0 1,0 3,17.5 A 2.62,2.62 0 0,1 2.292,19.292 A 1,1 0 0,0 3,21 L 6.5,21 Z M 9.969,17.031 L 21.378,5.624 A 2.12273,2.12273 0 0,0 18.376,2.622 L 6.967,14.031") // brush
-    val Highlighter by icon("M 9,11 L 3,17 L 3,20 L 12,20 L 15,17 M 22,12 L 17.4,16.6 A 2,2 0 0,1 14.6,16.6 L 9.4,11.4 A 2,2 0 0,1 9.4,8.6 L 14,4") // highlighter
-    val Eraser by icon("M 21,21 L 8,21 A 2,2 0 0,1 6.58,20.413 L 2.586,16.414 A 2,2 0 0,1 2.586,13.586 L 12.586,3.586 A 2,2 0 0,1 15.415,3.586 L 21.414,9.586 A 2,2 0 0,1 21.414,12.414 L 12.834,21 M 5.082,11.09 L 13.91,19.918") // eraser
-    val Lasso by icon("M 3.704,14.467 A 10,8 0 1,1 6.819,16.842 M 7,22 A 5,5 0 0,1 5,18.006 M3 16a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z") // lasso
-    val Text by icon("M 12,4 L 12,20 M 4,7 L 4,5 A 1,1 0 0,1 5,4 L 19,4 A 1,1 0 0,1 20,5 L 20,7 M 9,20 L 15,20") // type
-    val Hand by icon("M 18,11 L 18,6 A 2,2 0 0,0 16,4 A 2,2 0 0,0 14,6 M 14,10 L 14,4 A 2,2 0 0,0 12,2 A 2,2 0 0,0 10,4 L 10,6 M 10,10.5 L 10,6 A 2,2 0 0,0 8,4 A 2,2 0 0,0 6,6 L 6,14 M 18,8 A 2,2 0 1,1 22,8 L 22,14 A 8,8 0 0,1 14,22 L 12,22 C 9.2,22 7.5,21.14 6.01,19.66 L 2.41,16.06 A 2,2 0 0,1 5.24,13.24 L 7,15") // hand
-    val Sticky by icon("M 21,9 A 2.4,2.4 0 0,0 20.294,7.294 L 16.706,3.706 A 2.4,2.4 0 0,0 15,3 L 5,3 A 2,2 0 0,0 3,5 L 3,19 A 2,2 0 0,0 5,21 L 19,21 A 2,2 0 0,0 21,19 L 21,9 Z M 15,3 L 15,8 A 1,1 0 0,0 16,9 L 21,9") // sticky-note
-    val Laser by icon("M4 17l6-6 3 3-6 6H4Z M14 9a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z M15 4V2 M20 9h2 M18.5 5.5 20 4 M11.5 5.5 10 4 M18.5 12.5 20 14") // Folio custom
-    val Ruler by icon("M 21.3,15.3 A 2.4,2.4 0 0,1 21.3,18.7 L 18.7,21.3 A 2.4,2.4 0 0,1 15.3,21.3 L 2.7,8.7 A 2.41,2.41 0 0,1 2.7,5.3 L 5.3,2.7 A 2.41,2.41 0 0,1 8.7,2.7 L 21.3,15.3 Z M 14.5,12.5 L 16.5,10.5 M 11.5,9.5 L 13.5,7.5 M 8.5,6.5 L 10.5,4.5 M 17.5,15.5 L 19.5,13.5") // ruler
-    val MarkArea by icon("M 3,7 L 3,5 A 2,2 0 0,1 5,3 L 7,3 M 17,3 L 19,3 A 2,2 0 0,1 21,5 L 21,7 M 21,17 L 21,19 A 2,2 0 0,1 19,21 L 17,21 M 7,21 L 5,21 A 2,2 0 0,1 3,19 L 3,17 M 7,12 L 17,12") // scan-line
+    val Pen by icon("M4 20l1-5L16 4q2-2 4 0t0 4L9 19zM13 7l4 4M5 15l4 4M12 21h8") // Folio custom
+    val Pencil by icon("M3 21l2-7L16 3q1-1 2 0l3 3q1 1 0 2L10 19zM5 14l5 5M14 5l5 5M8 16l8-8") // Folio custom
+    val Fountain by icon("M3 21l4-12 8-3 3 3-3 8zM12 5l2-2 7 7-2 2M3 21l7-7M10 13a1 1 0 1 1 2 0a1 1 0 1 1-2 0") // Folio custom
+    val Marker by icon("M8 3h8v11l-2 3h-4l-2-3zM8 12h8M10 17v4l4-1v-3M11 6h2") // Folio custom
+    val Brush by icon("M9 14L18 3q1-1 2 0t0 2L12 16M10 13l3 2M3 21q2-1 2-4c0-5 8-4 6 1q-1 4-8 3z") // Folio custom
+    val Highlighter by icon("M10 16l-3-3 9-10 5 5-9 10zM8 14l-4 4h6l1-1M3 21h15M13 7l5 5") // Folio custom
+    val Eraser by icon("M8 20l-5-5q-1-1 0-2L13 3q1-1 2 0l6 6q1 1 0 2l-9 9zM7 9l8 8M12 20h9") // Folio custom
+    val Lasso by icon("M6 16C-3 7 13-1 20 7c6 8-8 14-13 10M7 17q-2 4 3 5t6-2M4 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0") // Folio custom
+    val Text by icon("M4 8V4h16v4M12 4v16M8 20h8") // Folio custom
+    val Hand by icon("M7 13V6a1.75 1.75 0 0 1 3.5 0v5M10.5 6V4a1.75 1.75 0 0 1 3.5 0v7M14 6a1.75 1.75 0 0 1 3.5 0v6M17.5 9a1.75 1.75 0 0 1 3.5 0v5a8 8 0 0 1-14 5l-4-5q-1-3 2-2l2 1") // Folio custom
+    val Sticky by icon("M6 3h12q3 0 3 3v8l-7 7H6q-3 0-3-3V6q0-3 3-3zM14 21v-5q0-2 2-2h5M7 8h9M7 12h4") // Folio custom
+    val Laser by icon("M3 18l7-7 3 3-7 7H3zM15 9h.2M15 3v2M19 9h2M18 6l2-2M10 4l1 1M19 13l1 1") // Folio custom
+    val Ruler by icon("M2 15L15 2l7 7L9 22zM6 11l3 3M9 8l2 2M12 5l3 3") // Folio custom
+    val MarkArea by icon("M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3 M7 12h10M12 7v10") // Folio custom
 
     // Shapes: outlines, because that is what the tools draw
-    val Line by icon("M 22,2 L 2,22") // slash
-    val Rectangle by icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z") // square
-    val Ellipse by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z") // circle
-    val Triangle by icon("M 13.73,4 A 2,2 0 0,0 10.27,4 L 2.27,18 A 2,2 0 0,0 4,21 L 20,21 A 2,2 0 0,0 21.73,18 L 13.73,4 Z") // triangle
-    val Diamond by icon("M 2.7,10.3 A 2.41,2.41 0 0,0 2.7,13.71 L 10.29,21.3 A 2.41,2.41 0 0,0 13.7,21.3 L 21.29,13.71 A 2.41,2.41 0 0,0 21.29,10.3 L 13.7,2.71 A 2.41,2.41 0 0,0 10.29,2.71 L 2.7,10.3 Z") // diamond
-    val Pentagon by icon("M 10.83,2.38 A 2,2 0 0,1 13.17,2.38 L 21.17,8.12 A 2,2 0 0,1 21.9,10.37 L 18.86,19.63 A 2,2 0 0,1 16.96,21 L 7.04,21 A 2,2 0 0,1 5.14,19.63 L 2.1,10.37 A 2,2 0 0,1 2.83,8.12 L 10.83,2.38 Z") // pentagon
-    val Hexagon by icon("M 21,16 L 21,8 A 2,2 0 0,0 20,6.27 L 13,2.27 A 2,2 0 0,0 11,2.27 L 4,6.27 A 2,2 0 0,0 3,8 L 3,16 A 2,2 0 0,0 4,17.73 L 11,21.73 A 2,2 0 0,0 13,21.73 L 20,17.73 A 2,2 0 0,0 21,16 Z") // hexagon
-    val Star by icon("M 11.525,2.295 A 0.53,0.53 0 0,1 12.475,2.295 L 14.785,6.974 A 2.123,2.123 0 0,0 16.38,8.134 L 21.546,8.89 A 0.53,0.53 0 0,1 21.84,9.794 L 18.104,13.432 A 2.123,2.123 0 0,0 17.493,15.31 L 18.375,20.45 A 0.53,0.53 0 0,1 17.604,21.01 L 12.986,18.582 A 2.122,2.122 0 0,0 11.013,18.582 L 6.396,21.01 A 0.53,0.53 0 0,1 5.626,20.45 L 6.507,15.311 A 2.122,2.122 0 0,0 5.896,13.432 L 2.16,9.795 A 0.53,0.53 0 0,1 2.454,8.889 L 7.619,8.134 A 2.122,2.122 0 0,0 9.216,6.974 L 11.525,2.295 Z") // star
-    val StarFilled by icon("M 11.525,2.295 A 0.53,0.53 0 0,1 12.475,2.295 L 14.785,6.974 A 2.123,2.123 0 0,0 16.38,8.134 L 21.546,8.89 A 0.53,0.53 0 0,1 21.84,9.794 L 18.104,13.432 A 2.123,2.123 0 0,0 17.493,15.31 L 18.375,20.45 A 0.53,0.53 0 0,1 17.604,21.01 L 12.986,18.582 A 2.122,2.122 0 0,0 11.013,18.582 L 6.396,21.01 A 0.53,0.53 0 0,1 5.626,20.45 L 6.507,15.311 A 2.122,2.122 0 0,0 5.896,13.432 L 2.16,9.795 A 0.53,0.53 0 0,1 2.454,8.889 L 7.619,8.134 A 2.122,2.122 0 0,0 9.216,6.974 L 11.525,2.295 Z", "M 11.525,2.295 A 0.53,0.53 0 0,1 12.475,2.295 L 14.785,6.974 A 2.123,2.123 0 0,0 16.38,8.134 L 21.546,8.89 A 0.53,0.53 0 0,1 21.84,9.794 L 18.104,13.432 A 2.123,2.123 0 0,0 17.493,15.31 L 18.375,20.45 A 0.53,0.53 0 0,1 17.604,21.01 L 12.986,18.582 A 2.122,2.122 0 0,0 11.013,18.582 L 6.396,21.01 A 0.53,0.53 0 0,1 5.626,20.45 L 6.507,15.311 A 2.122,2.122 0 0,0 5.896,13.432 L 2.16,9.795 A 0.53,0.53 0 0,1 2.454,8.889 L 7.619,8.134 A 2.122,2.122 0 0,0 9.216,6.974 L 11.525,2.295 Z") // star
-    val Graph by icon("M3 3v16a2 2 0 0 0 2 2h16 M7 16c.5-2 1.5-7 4-7 2 0 2 3 4 3 2.5 0 4.5-5 5-7") // chart-spline
-    val Move by icon("M 12,2 L 12,22 M 15,19 L 12,22 L 9,19 M 19,9 L 22,12 L 19,15 M 2,12 L 22,12 M 5,9 L 2,12 L 5,15 M 9,5 L 12,2 L 15,5") // move
+    val Line by icon("M4 20L20 4M3 18v3h3M18 3h3v3") // Folio custom
+    val Rectangle by icon("M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3z") // Folio custom
+    val Ellipse by icon("M2 12a10 8 0 1 0 20 0a10 8 0 1 0-20 0z") // Folio custom
+    val Triangle by icon("M12 3l10 17H2z") // Folio custom
+    val Diamond by icon("M12 2l10 10-10 10L2 12z") // Folio custom
+    val Pentagon by icon("M12 2l10 8-4 11H6L2 10z") // Folio custom
+    val Hexagon by icon("M12 2l9 5v10l-9 5-9-5V7z") // Folio custom
+    val Star by icon("M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z") // Folio custom
+    val StarFilled by icon("M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z", "M12 2l3 6 7 1-5 5 1 7-6-3-6 3 1-7-5-5 7-1z") // Folio custom
+    val Graph by icon("M4 3v17h17M7 15q4-12 7-6t7-5") // Folio custom
+    val Move by icon("M12 2v20M2 12h20M9 5l3-3 3 3M9 19l3 3 3-3M5 9l-3 3 3 3M19 9l3 3-3 3") // Folio custom
 
     // Bar
-    val Undo by icon("M 9,14 L 4,9 L 9,4 M 4,9 L 14.5,9 A 5.5,5.5 0 0,1 20,14.5 A 5.5,5.5 0 0,1 14.5,20 L 11,20", mirror = true) // undo-2
-    val Redo by icon("M 15,14 L 20,9 L 15,4 M 20,9 L 9.5,9 A 5.5,5.5 0 0,0 4,14.5 A 5.5,5.5 0 0,0 9.5,20 L 13,20", mirror = true) // redo-2
-    val More by icon("M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M18 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M4 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z") // ellipsis
-    val MoreVertical by icon("M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M11 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M11 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z") // ellipsis-vertical
-    val ChevronDown by icon("M 6,9 L 12,15 L 18,9") // chevron-down
-    val ChevronUp by icon("M 18,15 L 12,9 L 6,15") // chevron-up
-    val ChevronRight by icon("M 9,18 L 15,12 L 9,6", mirror = true) // chevron-right
-    val Tune by icon("M 10,5 L 3,5 M 12,19 L 3,19 M 14,3 L 14,7 M 16,17 L 16,21 M 21,12 L 12,12 M 21,19 L 16,19 M 21,5 L 14,5 M 8,10 L 8,14 M 8,12 L 3,12") // sliders-horizontal
-    val Pages by icon("M4 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z M15 3h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z M15 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z M4 14h5a1 1 0 0 1 1 1v5a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-5a1 1 0 0 1 1 -1Z") // layout-grid
-    val Grid by icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 3,9 L 21,9 M 3,15 L 21,15 M 9,3 L 9,21 M 15,3 L 15,21") // grid-3x3
-    val Search by icon("M 21,21 L 16.66,16.66 M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z") // search
-    val Layers by icon("M 12.83,2.18 A 2,2 0 0,0 11.17,2.18 L 2.6,6.08 A 1,1 0 0,0 2.6,7.91 L 11.18,11.82 A 2,2 0 0,0 12.84,11.82 L 21.42,7.92 A 1,1 0 0,0 21.42,6.09 L 12.83,2.18 Z M 2,12 A 1,1 0 0,0 2.58,12.91 L 11.18,16.82 A 2,2 0 0,0 12.83,16.82 L 21.41,12.92 A 1,1 0 0,0 22,12 M 2,17 A 1,1 0 0,0 2.58,17.91 L 11.18,21.82 A 2,2 0 0,0 12.83,21.82 L 21.41,17.92 A 1,1 0 0,0 22,17") // layers
-    val AddPage by icon("M 11.35,22 L 6,22 A 2,2 0 0,1 4,20 L 4,4 A 2,2 0 0,1 6,2 L 14,2 A 2.4,2.4 0 0,1 15.706,2.706 L 19.294,6.294 A 2.4,2.4 0 0,1 20,8 L 20,13.35 M 14,2 L 14,7 A 1,1 0 0,0 15,8 L 20,8 M 14,19 L 20,19 M 17,16 L 17,22") // file-plus-corner
-    val Bookmark by icon("M 17,3 A 2,2 0 0,1 19,5 L 19,20 A 1,1 0 0,1 17.504,20.868 L 12.992,18.29 A 2,2 0 0,0 11.008,18.29 L 6.496,20.868 A 1,1 0 0,1 5,20 L 5,5 A 2,2 0 0,1 7,3 L 17,3 Z") // bookmark
-    val BookmarkFilled by icon("M 17,3 A 2,2 0 0,1 19,5 L 19,20 A 1,1 0 0,1 17.504,20.868 L 12.992,18.29 A 2,2 0 0,0 11.008,18.29 L 6.496,20.868 A 1,1 0 0,1 5,20 L 5,5 A 2,2 0 0,1 7,3 L 17,3 Z", "M 17,3 A 2,2 0 0,1 19,5 L 19,20 A 1,1 0 0,1 17.504,20.868 L 12.992,18.29 A 2,2 0 0,0 11.008,18.29 L 6.496,20.868 A 1,1 0 0,1 5,20 L 5,5 A 2,2 0 0,1 7,3 L 17,3 Z") // bookmark
-    val Image by icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z M 21,15 L 17.914,11.914 A 2,2 0 0,0 15.086,11.914 L 6,21") // image
-    val Fit by icon("M 3,7 L 3,5 A 2,2 0 0,1 5,3 L 7,3 M 17,3 L 19,3 A 2,2 0 0,1 21,5 L 21,7 M 21,17 L 21,19 A 2,2 0 0,1 19,21 L 17,21 M 7,21 L 5,21 A 2,2 0 0,1 3,19 L 3,17") // scan
-    val FitAll by icon("M 3,7 L 3,5 A 2,2 0 0,1 5,3 L 7,3 M 17,3 L 19,3 A 2,2 0 0,1 21,5 L 21,7 M 21,17 L 21,19 A 2,2 0 0,1 19,21 L 17,21 M 7,21 L 5,21 A 2,2 0 0,1 3,19 L 3,17 M11 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M 18.944,12.33 A 1,1 0 0,0 18.944,11.67 A 7.5,7.5 0 0,0 5.056,11.67 A 1,1 0 0,0 5.056,12.33 A 7.5,7.5 0 0,0 18.944,12.33 Z") // scan-eye
-    val Sparkle by icon("M 11.017,2.814 A 1,1 0 0,1 12.983,2.814 L 14.034,8.372 A 2,2 0 0,0 15.628,9.966 L 21.186,11.017 A 1,1 0 0,1 21.186,12.983 L 15.628,14.034 A 2,2 0 0,0 14.034,15.628 L 12.983,21.186 A 1,1 0 0,1 11.017,21.186 L 9.966,15.628 A 2,2 0 0,0 8.372,14.034 L 2.814,12.983 A 1,1 0 0,1 2.814,11.017 L 8.372,9.966 A 2,2 0 0,0 9.966,8.372 L 11.017,2.814 Z M 20,2 L 20,6 M 22,4 L 18,4 M2 20a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z") // sparkles
-    val Split by icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 12,3 L 12,21") // columns-2
-    val Share by icon("M 12,2 L 12,15 M 16,6 L 12,2 L 8,6 M 4,12 L 4,20 A 2,2 0 0,0 6,22 L 18,22 A 2,2 0 0,0 20,20 L 20,12") // share
-    val Back by icon("M 12,19 L 5,12 L 12,5 M 19,12 L 5,12", mirror = true) // arrow-left
-    val Alert by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M12 8L12 12 M12 16L12.01 16") // circle-exclamation-point
-    val Keyboard by icon("M 10,8 L 10.01,8 M 12,12 L 12.01,12 M 14,8 L 14.01,8 M 16,12 L 16.01,12 M 18,8 L 18.01,8 M 6,8 L 6.01,8 M 7,16 L 17,16 M 8,12 L 8.01,12 M4 4h16a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-16a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2Z") // keyboard
-    val Lock by icon("M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z M 7,10 L 7,7 A 5,5 0 0,1 17,7 L 17,10") // lock-keyhole
-    val Unlock by icon("M11 16a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M5 10h14a2 2 0 0 1 2 2v8a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-8a2 2 0 0 1 2 -2Z M 7,10 L 7,7 A 5,5 0 0,1 16.33,4.5") // lock-keyhole-open
-    val Visible by icon("M 2.062,12.348 A 1,1 0 0,1 2.062,11.652 A 10.75,10.75 0 0,1 21.938,11.652 A 1,1 0 0,1 21.938,12.348 A 10.75,10.75 0 0,1 2.062,12.348 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z") // eye
-    val Hidden by icon("M 10.733,5.076 A 10.744,10.744 0 0,1 21.938,11.651 A 1,1 0 0,1 21.938,12.347 A 10.747,10.747 0 0,1 20.494,14.837 M 14.084,14.158 A 3,3 0 0,1 9.842,9.916 M 17.479,17.499 A 10.75,10.75 0 0,1 2.062,12.348 A 1,1 0 0,1 2.062,11.652 A 10.75,10.75 0 0,1 6.508,6.509 M 2,2 L 22,22") // eye-off
-    val Pause by icon("M15 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-16a1 1 0 0 1 1 -1Z M6 3h3a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-3a1 1 0 0 1 -1 -1v-16a1 1 0 0 1 1 -1Z") // pause
-    val Book by icon("M 12,5 L 12,21 M 20.001,19 A 2,2 0 0,0 22,17 L 22,5 A 2,2 0 0,0 20.001,3 L 16,3.002 A 5,5 0 0,0 12,5 A 5,5 0 0,0 8,3 L 4,3 A 2,2 0 0,0 2,5 L 2,17 A 2,2 0 0,0 3.999,19 L 8,19 A 5,5 0 0,1 12,21 A 5,5 0 0,1 16,19 L 20.001,19 Z") // book-open
+    val Undo by icon("M9 4L3 10l6 6M4 10h9q8 0 8 9", mirror = true) // Folio custom
+    val Redo by icon("M15 4l6 6-6 6M20 10h-9q-8 0-8 9", mirror = true) // Folio custom
+    val More by icon("M4 12h1M11.5 12h1M19 12h1") // Folio custom
+    val MoreVertical by icon("M12 4v1M12 11.5v1M12 19v1") // Folio custom
+    val ChevronDown by icon("M5 9l7 7 7-7") // Folio custom
+    val ChevronUp by icon("M5 15l7-7 7 7") // Folio custom
+    val ChevronRight by icon("M9 5l7 7-7 7", mirror = true) // Folio custom
+    val Tune by icon("M3 7h4m5 0h9M3 17h9m5 0h4M7 7a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0M12 17a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0") // Folio custom
+    val Pages by icon("M3 4h7v7H3zM14 4h7v7h-7zM3 15h7v5H3zM14 15h7v5h-7z") // Folio custom
+    val Grid by icon("M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4z M9 3v18M15 3v18M3 9h18M3 15h18") // Folio custom
+    val Search by icon("M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15 15l6 6") // Folio custom
+    val Layers by icon("M2 8l10-5 10 5-10 5zM3 12l9 5 9-5M3 16l9 5 9-5") // Folio custom
+    val AddPage by icon("M10 21H6q-2 0-2-2V5q0-2 2-2h8l6 6v1M14 3v6h6 M13 17h9M17.5 12.5v9") // Folio custom
+    val Bookmark by icon("M5 21V6q0-3 3-3h8q3 0 3 3v15l-7-5z") // Folio custom
+    val BookmarkFilled by icon("M5 21V6q0-3 3-3h8q3 0 3 3v15l-7-5z", "M5 21V6q0-3 3-3h8q3 0 3 3v15l-7-5z") // Folio custom
+    val Image by icon("M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4z M4 18l5-5 3 3 4-5 5 5M8 8h.3") // Folio custom
+    val Fit by icon("M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3") // Folio custom
+    val FitAll by icon("M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3 M7 12q5-8 10 0-5 8-10 0M12 12h.1") // Folio custom
+    val Sparkle by icon("M10 3Q10 12 2 13q8 1 8 9 1-8 9-9-8-1-9-10zM19 2v6M16 5h6") // Folio custom
+    val Split by icon("M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4z M12 3v18M6 12h2M16 12h2") // Folio custom
+    val Share by icon("M12 15V3M7 8l5-5 5 5M4 12v6q0 3 3 3h10q3 0 3-3v-6") // Folio custom
+    val Back by icon("M21 12H3l7-7M3 12l7 7", mirror = true) // Folio custom
+    val Alert by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M12 7v6m0 4h.1") // Folio custom
+    val Keyboard by icon("M5 5h14q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V8q0-3 3-3z M6 10h.2M10 10h.2M14 10h.2M18 10h.2M8 15h8") // Folio custom
+    val Lock by icon("M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2zM12 14v3 M7 10V8a5 5 0 0 1 10 0v2") // Folio custom
+    val Unlock by icon("M6 10h12q2 0 2 2v7q0 2-2 2H6q-2 0-2-2v-7q0-2 2-2zM12 14v3 M7 10V8a5 5 0 0 1 9.5-2") // Folio custom
+    val Visible by icon("M2 12Q12-3 22 12 12 27 2 12zM9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0") // Folio custom
+    val Hidden by icon("M3 3l18 18M9 6q8-3 13 6l-3 4M5 8l-3 4q5 9 14 6") // Folio custom
+    val Pause by icon("M7 5h3v14H7zM14 5h3v14h-3z") // Folio custom
+    val Book by icon("M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5q-6-2-10 1v14") // Folio custom
 
     // Actions
-    val Copy by icon("M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z M 4,16 C 2.9,16 2,15.1 2,14 L 2,4 C 2,2.9 2.9,2 4,2 L 14,2 C 15.1,2 16,2.9 16,4") // copy
-    val Duplicate by icon("M15 12L15 18 M12 15L18 15 M10 8h10a2 2 0 0 1 2 2v10a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-10a2 2 0 0 1 2 -2Z M 4,16 C 2.9,16 2,15.1 2,14 L 2,4 C 2,2.9 2.9,2 4,2 L 14,2 C 15.1,2 16,2.9 16,4") // copy-plus
-    val Cut by icon("M3 6a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z M 8.12,8.12 L 12,12 M 20,4 L 8.12,15.88 M3 18a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z M 14.8,14.8 L 20,20") // scissors
-    val Paste by icon("M 11,14 L 21,14 M 16,4 L 18,4 A 2,2 0 0,1 20,6 L 20,7.344 M 17,18 L 21,14 L 17,10 M 8,4 L 6,4 A 2,2 0 0,0 4,6 L 4,20 A 2,2 0 0,0 6,22 L 18,22 A 2,2 0 0,0 19.793,20.887 M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1Z") // clipboard-paste
-    val Style by icon("M 12,22 A 7,7 0 0,0 19,15 C 19,13 18,11.1 16,9.5 C 14,7.9 12.5,5.5 12,3 C 11.5,5.5 10,7.9 8,9.5 C 6,11.1 5,13 5,15 A 7,7 0 0,0 12,22 Z") // droplet
-    val Delete by icon("M 10,11 L 10,17 M 14,11 L 14,17 M 19,6 L 19,20 A 2,2 0 0,1 17,22 L 7,22 A 2,2 0 0,1 5,20 L 5,6 M 3,6 L 21,6 M 8,6 L 8,4 A 2,2 0 0,1 10,2 L 14,2 A 2,2 0 0,1 16,4 L 16,6") // trash
-    val MoveToPage by icon("M 4.226,20.925 A 2,2 0 0,0 6,22 L 18,22 A 2,2 0 0,0 20,20 L 20,8 A 2.4,2.4 0 0,0 19.294,6.294 L 15.706,2.706 A 2.4,2.4 0 0,0 14,2 L 6,2 A 2,2 0 0,0 4,4 L 4,7.127 M 14,2 L 14,7 A 1,1 0 0,0 15,8 L 20,8 M 5,11 L 2,14 M 5,17 L 2,14 L 12,14", mirror = true) // file-output
-    val Tidy by icon("M 21.64,3.64 L 20.36,2.36 A 1.21,1.21 0 0,0 18.64,2.36 L 2.36,18.64 A 1.21,1.21 0 0,0 2.36,20.36 L 3.64,21.64 A 1.2,1.2 0 0,0 5.36,21.64 L 21.64,5.36 A 1.2,1.2 0 0,0 21.64,3.64 M 14,7 L 17,10 M 5,6 L 5,10 M 19,14 L 19,18 M 10,2 L 10,4 M 7,8 L 3,8 M 21,16 L 17,16 M 11,3 L 9,3") // wand-sparkles
-    val Handwriting by icon("M3 15C6 8 7 5 9 5c3 0 0 10 3 10 2 0 2-5 4-5s1 6 5 2 M3 21h18") // Folio custom
-    val ToText by icon("M 3,7 L 3,5 A 2,2 0 0,1 5,3 L 7,3 M 17,3 L 19,3 A 2,2 0 0,1 21,5 L 21,7 M 21,17 L 21,19 A 2,2 0 0,1 19,21 L 17,21 M 7,21 L 5,21 A 2,2 0 0,1 3,19 L 3,17 M 7,8 L 15,8 M 7,12 L 17,12 M 7,16 L 13,16") // scan-text
-    val Align by icon("M8 14h5a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-5a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2Z M8 4h12a2 2 0 0 1 2 2v2a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-2a2 2 0 0 1 2 -2Z M 2,2 L 2,22") // align-start-vertical
-    val Snippet by icon("M 14,13 L 14,8.5 C 14,7 15,7 15,5 A 3,3 0 0,0 9,5 C 9,7 10,7 10,8.5 L 10,13 M 20,15.5 A 2.5,2.5 0 0,0 17.5,13 L 6.5,13 A 2.5,2.5 0 0,0 4,15.5 L 4,17 A 1,1 0 0,0 5,18 L 19,18 A 1,1 0 0,0 20,17 L 20,15.5 Z M 5,22 L 19,22") // stamp
-    val SelectAll by icon("M 5,3 A 2,2 0 0,0 3,5 M 19,3 A 2,2 0 0,1 21,5 M 21,19 A 2,2 0 0,1 19,21 M 5,21 A 2,2 0 0,1 3,19 M 9,3 L 10,3 M 9,21 L 10,21 M 14,3 L 15,3 M 14,21 L 15,21 M 3,9 L 3,10 M 21,9 L 21,10 M 3,14 L 3,15 M 21,14 L 21,15") // square-dashed
-    val Close by icon("M 18,6 L 6,18 M 6,6 L 18,18") // x
-    val Check by icon("M 20,6 L 9,17 L 4,12") // check
-    val RotateLeft by icon("M 3,12 A 9,9 0 1,0 12,3 A 9.75,9.75 0 0,0 5.26,5.74 L 3,8 M 3,3 L 3,8 L 8,8") // rotate-ccw
-    val RotateRight by icon("M 21,12 A 9,9 0 1,1 12,3 C 14.52,3 16.93,4 18.74,5.74 L 21,8 M 21,3 L 21,8 L 16,8") // rotate-cw
-    val Crop by icon("M 6,2 L 6,16 A 2,2 0 0,0 8,18 L 22,18 M 18,22 L 18,8 A 2,2 0 0,0 16,6 L 2,6") // crop
-    val Expand by icon("M 15,15 L 21,21 M 15,9 L 21,3 M 21,16 L 21,21 L 16,21 M 21,8 L 21,3 L 16,3 M 3,16 L 3,21 L 8,21 M 3,21 L 9,15 M 3,8 L 3,3 L 8,3 M 9,9 L 3,3") // expand
-    val ToFront by icon("M10 8h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2Z M 4,10 A 2,2 0 0,1 2,8 L 2,4 A 2,2 0 0,1 4,2 L 8,2 A 2,2 0 0,1 10,4 M 14,20 A 2,2 0 0,0 16,22 L 20,22 A 2,2 0 0,0 22,20 L 22,16 A 2,2 0 0,0 20,14") // bring-to-front
-    val ToBack by icon("M16 14h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2Z M4 2h4a2 2 0 0 1 2 2v4a2 2 0 0 1 -2 2h-4a2 2 0 0 1 -2 -2v-4a2 2 0 0 1 2 -2Z M 7,14 L 7,15 A 2,2 0 0,0 9,17 L 10,17 M 14,7 L 15,7 A 2,2 0 0,1 17,9 L 17,10") // send-to-back
-    val Rename by icon("M 12,20 L 11,20 A 2,2 0 0,1 9,18 A 2,2 0 0,1 7,20 L 6,20 M 13,8 L 20,8 A 2,2 0 0,1 22,10 L 22,14 A 2,2 0 0,1 20,16 L 13,16 M 5,16 L 4,16 A 2,2 0 0,1 2,14 L 2,10 A 2,2 0 0,1 4,8 L 5,8 M 6,4 L 7,4 A 2,2 0 0,1 9,6 A 2,2 0 0,1 11,4 L 12,4 M 9,6 L 9,18") // text-cursor-input
-    val Reorder by icon("M8 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M8 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M8 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M14 12a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M14 5a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z M14 19a1 1 0 1 0 2 0a1 1 0 1 0 -2 0Z") // grip-vertical
-    val Up by icon("M 5,12 L 12,5 L 19,12 M 12,19 L 12,5") // arrow-up
-    val Down by icon("M 12,5 L 12,19 M 19,12 L 12,19 L 5,12") // arrow-down
-    val Plus by icon("M 5,12 L 19,12 M 12,5 L 12,19") // plus
-    val Minus by icon("M 5,12 L 19,12") // minus
-    val Flag by icon("M 4,22 L 4,4 A 1,1 0 0,1 4.4,3.2 A 6,6 0 0,1 8,2 C 11,2 13,4 15.333,4 Q 17.333,4 18.4,3.2 A 1,1 0 0,1 20,4 L 20,14 A 1,1 0 0,1 19.6,14.8 A 6,6 0 0,1 16,16 C 13,16 11,14 8,14 A 6,6 0 0,0 4,15.528", "M 4,22 L 4,4 A 1,1 0 0,1 4.4,3.2 A 6,6 0 0,1 8,2 C 11,2 13,4 15.333,4 Q 17.333,4 18.4,3.2 A 1,1 0 0,1 20,4 L 20,14 A 1,1 0 0,1 19.6,14.8 A 6,6 0 0,1 16,16 C 13,16 11,14 8,14 A 6,6 0 0,0 4,15.528") // flag
-    val FlagOutline by icon("M 4,22 L 4,4 A 1,1 0 0,1 4.4,3.2 A 6,6 0 0,1 8,2 C 11,2 13,4 15.333,4 Q 17.333,4 18.4,3.2 A 1,1 0 0,1 20,4 L 20,14 A 1,1 0 0,1 19.6,14.8 A 6,6 0 0,1 16,16 C 13,16 11,14 8,14 A 6,6 0 0,0 4,15.528") // flag
-    val TextSize by icon("M 15,16 L 17.536,8.672 A 1.02,1.02 1 0,1 19.464,8.672 L 22,16 M 15.697,14 L 21.303,14 M 2,16 L 6.039,6.31 A 0.5,0.5 0 0,1 6.962,6.31 L 11,16 M 3.304,13 L 9.696,13") // a-large-small
-    val ClearInk by icon("M 21,21 L 8,21 A 2,2 0 0,1 6.58,20.413 L 2.586,16.414 A 2,2 0 0,1 2.586,13.586 L 12.586,3.586 A 2,2 0 0,1 15.415,3.586 L 21.414,9.586 A 2,2 0 0,1 21.414,12.414 L 12.834,21 M 5.082,11.09 L 13.91,19.918") // eraser
-    val Paper by icon("M 6,22 A 2,2 0 0,1 4,20 L 4,4 A 2,2 0 0,1 6,2 L 14,2 A 2.4,2.4 0 0,1 15.704,2.706 L 19.292,6.294 A 2.4,2.4 0 0,1 20,8 L 20,20 A 2,2 0 0,1 18,22 L 6,22 Z M 14,2 L 14,7 A 1,1 0 0,0 15,8 L 20,8") // file
-    val ClearPage by icon("M 11,22 L 6,22 A 2,2 0 0,1 4,20 L 4,4 A 2,2 0 0,1 6,2 L 14,2 A 2.4,2.4 0 0,1 15.706,2.706 L 19.294,6.294 A 2.4,2.4 0 0,1 20,8 L 20,13 M 14,2 L 14,7 A 1,1 0 0,0 15,8 L 20,8 M 15,17 L 20,22 M 20,17 L 15,22") // file-x-corner
-    val Lines by icon("M 21,5 L 3,5 M 15,12 L 3,12 M 17,19 L 3,19") // text-align-start
-    val Resize by icon("M 12,3 L 5,3 A 2,2 0 0,0 3,5 L 3,19 A 2,2 0 0,0 5,21 L 19,21 A 2,2 0 0,0 21,19 L 21,12 M 14,15 L 9,15 L 9,10 M 16,3 L 21,3 L 21,8 M 21,3 L 9,15") // scaling
-    val Timer by icon("M10 2L14 2 M12 14L15 11 M4 14a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z") // timer
-    val Home by icon("M 15,21 L 15,13 A 1,1 0 0,0 14,12 L 10,12 A 1,1 0 0,0 9,13 L 9,21 M 3,10 A 2,2 0 0,1 3.709,8.472 L 10.709,2.472 A 2,2 0 0,1 13.291,2.472 L 20.291,8.472 A 2,2 0 0,1 21,10 L 21,19 A 2,2 0 0,1 19,21 L 5,21 A 2,2 0 0,1 3,19 L 3,10 Z") // house
+    val Copy by icon("M7 7V5q0-2 2-2h10q2 0 2 2v10q0 2-2 2h-2M5 7h10q2 0 2 2v10q0 2-2 2H5q-2 0-2-2V9q0-2 2-2z") // Folio custom
+    val Duplicate by icon("M7 7V3h14v14h-4M3 7h14v14H3zM7 14h6M10 11v6") // Folio custom
+    val Cut by icon("M8 8l13 12M8 16L21 4M3 6a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0") // Folio custom
+    val Paste by icon("M8 5H5v16h14V5h-3M8 3h8v4H8z M8 12h8M8 16h5") // Folio custom
+    val Style by icon("M12 2Q4 11 4 14a8 8 0 0 0 16 0q0-3-8-12zM8 14q0 3 3 4") // Folio custom
+    val Delete by icon("M3 6h18M9 3h6M5 6l1 15h12l1-15 M10 10v7M14 10v7") // Folio custom
+    val MoveToPage by icon("M10 21H6q-2 0-2-2V5q0-2 2-2h8l6 6v1M14 3v6h6 M11 16h11l-4-4m4 4-4 4", mirror = true) // Folio custom
+    val Tidy by icon("M3 18L15 6l3 3L6 21zM11 10l3 3M6 3v5M3.5 5.5h5M19 14v6M16 17h6") // Folio custom
+    val Handwriting by icon("M2 17C6 13 13 0 8 3S2 23 10 14s-1 8 6 0q1 5 6 1M4 21h16") // Folio custom
+    val ToText by icon("M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3 M8 10V8h8v2M12 8v8M10 16h4") // Folio custom
+    val Align by icon("M4 3v18M8 6h13v4H8zM8 14h8v4H8z") // Folio custom
+    val Snippet by icon("M4 20h16M3 16v-2q0-3 6-3l-1-5a4 4 0 0 1 8 0l-1 5q6 0 6 3v2z") // Folio custom
+    val SelectAll by icon("M3 8V5q0-2 2-2h3M16 3h3q2 0 2 2v3M21 16v3q0 2-2 2h-3M8 21H5q-2 0-2-2v-3 M3 11v2M21 11v2M11 3h2M11 21h2") // Folio custom
+    val Close by icon("M5 5l14 14M19 5L5 19") // Folio custom
+    val Check by icon("M3 12l6 6L21 5") // Folio custom
+    val RotateLeft by icon("M4 4v6h6M4 10a9 9 0 1 1 2 8") // Folio custom
+    val RotateRight by icon("M20 4v6h-6M20 10a9 9 0 1 0-2 8") // Folio custom
+    val Crop by icon("M6 2v16h16M2 6h16v16") // Folio custom
+    val Expand by icon("M3 10V3h7M3 3l7 7M21 14v7h-7M21 21l-7-7") // Folio custom
+    val ToFront by icon("M3 3h12v12H3zM9 18v3h12V9h-3") // Folio custom
+    val ToBack by icon("M9 9h12v12H9zM6 15H3V3h12v3") // Folio custom
+    val Rename by icon("M10 3h5M10 21h5M12 3v18M8 7H3v10h5M16 7h5v10h-5") // Folio custom
+    val Reorder by icon("M8 5h1M15 5h1M8 12h1M15 12h1M8 19h1M15 19h1") // Folio custom
+    val Up by icon("M12 21V3L5 10M12 3l7 7") // Folio custom
+    val Down by icon("M12 3v18l-7-7M12 21l7-7") // Folio custom
+    val Plus by icon("M4 12h16M12 4v16") // Folio custom
+    val Minus by icon("M4 12h16") // Folio custom
+    val Flag by icon("M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0", "M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0") // Folio custom
+    val FlagOutline by icon("M5 21V4q4-2 8 0t7 0v10q-3 2-7 0t-8 0") // Folio custom
+    val TextSize by icon("M2 8V5h12v3M8 5v14M5 19h6M14 12h8M18 12v7") // Folio custom
+    val ClearInk by icon("M3 13L14 2l8 8-9 9H9zM7 9l8 8M2 22h20") // Folio custom
+    val Paper by icon("M7 3h7l6 6v10q0 2-2 2H7q-3 0-3-3V6q0-3 3-3zM14 3v6h6") // Folio custom
+    val ClearPage by icon("M10 21H6q-2 0-2-2V5q0-2 2-2h8l6 6v1M14 3v6h6 M14 14l7 7M21 14l-7 7") // Folio custom
+    val Lines by icon("M4 5h16M4 10h16M4 15h16M4 20h10") // Folio custom
+    val Resize by icon("M3 16V3h13M7 17l14-14M13 3h8v8M3 21h18v-6") // Folio custom
+    val Timer by icon("M4 14a8 8 0 1 0 16 0a8 8 0 1 0-16 0M9 2h6M12 2v4M12 14l4-4M18 8l2-2") // Folio custom
+    val Home by icon("M2 11L12 3l10 8M5 10v11h5v-7h4v7h5V10") // Folio custom
 
     // Navigation and playback
-    val Forward by icon("M 5,12 L 19,12 M 12,5 L 19,12 L 12,19", mirror = true) // arrow-right
-    val ChevronLeft by icon("M 15,18 L 9,12 L 15,6", mirror = true) // chevron-left
-    val DropDown by icon("M 6,9 L 12,15 L 18,9") // chevron-down
-    val Return by icon("M 20,4 L 20,11 A 4,4 0 0,1 16,15 L 4,15 M 9,10 L 4,15 L 9,20", mirror = true) // corner-down-left
-    val Tab by icon("M 17,12 L 3,12 M 11,18 L 17,12 L 11,6 M 21,5 L 21,19", mirror = true) // arrow-right-to-line
-    val Menu by icon("M 4,5 L 20,5 M 4,12 L 20,12 M 4,19 L 20,19") // menu
-    val MenuOpen by icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 9,3 L 9,21 M 16,15 L 13,12 L 16,9", mirror = true) // panel-left-close
-    val OpenInNew by icon("M 15,3 L 21,3 L 21,9 M 10,14 L 21,3 M 18,13 L 18,19 A 2,2 0 0,1 16,21 L 5,21 A 2,2 0 0,1 3,19 L 3,8 A 2,2 0 0,1 5,6 L 11,6", mirror = true) // external-link
-    val Login by icon("M 10,17 L 15,12 L 10,7 M 15,12 L 3,12 M 15,3 L 19,3 A 2,2 0 0,1 21,5 L 21,19 A 2,2 0 0,1 19,21 L 15,21", mirror = true) // log-in
-    val Logout by icon("M 16,17 L 21,12 L 16,7 M 21,12 L 9,12 M 9,21 L 5,21 A 2,2 0 0,1 3,19 L 3,5 A 2,2 0 0,1 5,3 L 9,3", mirror = true) // log-out
-    val Fullscreen by icon("M 8,3 L 5,3 A 2,2 0 0,0 3,5 L 3,8 M 21,8 L 21,5 A 2,2 0 0,0 19,3 L 16,3 M 3,16 L 3,19 A 2,2 0 0,0 5,21 L 8,21 M 16,21 L 19,21 A 2,2 0 0,0 21,19 L 21,16") // maximize
-    val FullscreenExit by icon("M 8,3 L 8,6 A 2,2 0 0,1 6,8 L 3,8 M 21,8 L 18,8 A 2,2 0 0,1 16,6 L 16,3 M 3,16 L 6,16 A 2,2 0 0,1 8,18 L 8,21 M 16,21 L 16,18 A 2,2 0 0,1 18,16 L 21,16") // minimize
-    val ZoomIn by icon("M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z M21 21L16.65 16.65 M11 8L11 14 M8 11L14 11") // zoom-in
-    val SearchOff by icon("M 13.5,8.5 L 8.5,13.5 M 8.5,8.5 L 13.5,13.5 M3 11a8 8 0 1 0 16 0a8 8 0 1 0 -16 0Z M 21,21 L 16.7,16.7") // search-x
-    val AlignTop by icon("M6 6h2a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2Z M16 6h2a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2Z M 22,2 L 2,2") // align-start-horizontal
-    val AlignBottom by icon("M6 2h2a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2Z M16 9h2a2 2 0 0 1 2 2v5a2 2 0 0 1 -2 2h-2a2 2 0 0 1 -2 -2v-5a2 2 0 0 1 2 -2Z M 22,22 L 2,22") // align-end-horizontal
-    val SwapVertical by icon("M 3,16 L 7,20 L 11,16 M 7,20 L 7,4 M 21,8 L 17,4 L 13,8 M 17,4 L 17,20") // arrow-down-up
-    val SwapHorizontal by icon("M 8,3 L 4,7 L 8,11 M 4,7 L 20,7 M 16,21 L 20,17 L 16,13 M 20,17 L 4,17") // arrow-left-right
-    val Merge by icon("M 8,6 L 12,2 L 16,6 M 12,2 L 12,12.3 A 4,4 0 0,1 10.828,15.172 L 4,22 M 20,22 L 15,17") // merge
-    val Play by icon("M 5,5 A 2,2 0 0,1 8.008,3.272 L 20.005,10.27 A 2,2 0 0,1 20.008,13.728 L 8.008,20.728 A 2,2 0 0,1 5,19 L 5,5 Z") // play
-    val Stop by icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z") // square
-    val SkipNext by icon("M 21,4 L 21,20 M 6.029,4.285 A 2,2 0 0,0 3,6 L 3,18 A 2,2 0 0,0 6.029,19.715 L 16.026,13.717 A 2,2 0 0,0 16.029,10.285 L 6.029,4.285 Z") // skip-forward
-    val Shuffle by icon("M 18,14 L 22,18 L 18,22 M 18,2 L 22,6 L 18,10 M 2,18 L 3.973,18 A 4,4 0 0,0 7.273,16.3 L 12.727,7.7 A 4,4 0 0,1 16.027,6 L 22,6 M 2,6 L 3.972,6 A 4,4 0 0,1 7.572,8.2 M 22,18 L 15.959,18 A 4,4 0 0,1 12.659,16.2 L 12.3,15.75") // shuffle
-    val Repeat by icon("M 17,2 L 21,6 L 17,10 M 3,11 L 3,10 A 4,4 0 0,1 7,6 L 21,6 M 7,22 L 3,18 L 7,14 M 21,13 L 21,14 A 4,4 0 0,1 17,18 L 3,18") // repeat
-    val Sync by icon("M 3,12 A 9,9 0 0,1 12,3 A 9.75,9.75 0 0,1 18.74,5.74 L 21,8 M 21,3 L 21,8 L 16,8 M 21,12 A 9,9 0 0,1 12,21 A 9.75,9.75 0 0,1 5.26,18.26 L 3,16 M 8,16 L 3,16 L 3,21") // refresh-cw
-    val History by icon("M 3,12 A 9,9 0 1,0 12,3 A 9.75,9.75 0 0,0 5.26,5.74 L 3,8 M 3,3 L 3,8 L 8,8 M 12,7 L 12,12 L 16,14") // rotate-ccw-clock
-    val Volume by icon("M 11,4.702 A 0.705,0.705 0 0,0 9.797,4.204 L 6.413,7.587 A 1.4,1.4 0 0,1 5.416,8 L 3,8 A 1,1 0 0,0 2,9 L 2,15 A 1,1 0 0,0 3,16 L 5.416,16 A 1.4,1.4 0 0,1 6.413,16.413 L 9.796,19.797 A 0.705,0.705 0 0,0 11,19.298 L 11,4.702 Z M 16,9 A 5,5 0 0,1 16,15 M 19.364,18.364 A 9,9 0 0,0 19.364,5.636", mirror = true) // volume-2
-    val VolumeOff by icon("M 11,4.702 A 0.7,0.7 0 0,0 9.797,4.204 L 6.413,7.587 A 1.4,1.4 0 0,1 5.416,8 L 3,8 A 1,1 0 0,0 2,9 L 2,15 A 1,1 0 0,0 3,16 L 5.416,16 A 1.4,1.4 0 0,1 6.413,16.413 L 9.796,19.797 A 0.7,0.7 0 0,0 11,19.298 L 11,4.702 Z M 16.5,14.5 L 21.5,9.5 M 16.5,9.5 L 21.5,14.5", mirror = true) // volume-x
+    val Forward by icon("M3 12h18l-7-7M21 12l-7 7", mirror = true) // Folio custom
+    val ChevronLeft by icon("M15 5l-7 7 7 7", mirror = true) // Folio custom
+    val DropDown by icon("M6 9l6 6 6-6z") // Folio custom
+    val Return by icon("M21 5v9H3l5-5M3 14l5 5", mirror = true) // Folio custom
+    val Tab by icon("M3 12h13l-5-5M16 12l-5 5M21 4v16", mirror = true) // Folio custom
+    val Menu by icon("M3 6h18M3 12h14M3 18h18") // Folio custom
+    val MenuOpen by icon("M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4z M9 3v18M16 9l-3 3 3 3", mirror = true) // Folio custom
+    val OpenInNew by icon("M10 4H4v16h16v-6M12 12l9-9M14 3h7v7", mirror = true) // Folio custom
+    val Login by icon("M13 4h7v16h-7M2 12h13l-5-5M15 12l-5 5", mirror = true) // Folio custom
+    val Logout by icon("M11 4H4v16h7M9 12h13l-5-5M22 12l-5 5", mirror = true) // Folio custom
+    val Fullscreen by icon("M3 10V3h7M14 3h7v7M21 14v7h-7M10 21H3v-7") // Folio custom
+    val FullscreenExit by icon("M3 9h6V3M15 3v6h6M21 15h-6v6M9 21v-6H3") // Folio custom
+    val ZoomIn by icon("M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15 15l6 6 M7 10h6M10 7v6") // Folio custom
+    val SearchOff by icon("M3 10a7 7 0 1 0 14 0a7 7 0 1 0-14 0M15 15l6 6 M8 8l4 4M12 8l-4 4") // Folio custom
+    val AlignTop by icon("M3 3h18M5 7h5v14H5zM14 7h5v9h-5z") // Folio custom
+    val AlignBottom by icon("M3 21h18M5 3h5v14H5zM14 8h5v9h-5z") // Folio custom
+    val SwapVertical by icon("M7 20V4L3 8M7 4l4 4M17 4v16l-4-4M17 20l4-4") // Folio custom
+    val SwapHorizontal by icon("M4 7h16l-4-4M20 7l-4 4M20 17H4l4-4M4 17l4 4") // Folio custom
+    val Merge by icon("M5 21v-3q0-4 7-6t7-6V3M12 12V3l-4 4M12 3l4 4") // Folio custom
+    val Play by icon("M6 4l14 8-14 8z") // Folio custom
+    val Stop by icon("M5 5h14v14H5z") // Folio custom
+    val SkipNext by icon("M4 5l11 7-11 7zM20 5v14") // Folio custom
+    val Shuffle by icon("M3 6c9 0 9 12 18 12l-3-3M21 18l-3 3M3 18q4 0 6-4M15 8q2-2 6-2l-3-3M21 6l-3 3") // Folio custom
+    val Repeat by icon("M3 11q0-6 6-6h11l-3-3M20 5l-3 3M21 13q0 6-6 6H4l3-3M4 19l3 3") // Folio custom
+    val Sync by icon("M4 4v6h6M20 20v-6h-6M4 10Q9-3 20 7M20 14Q15 27 4 17") // Folio custom
+    val History by icon("M3 4v6h6M3 10a9 9 0 1 1 1 7M12 8v5l3 2") // Folio custom
+    val Volume by icon("M3 9h4l5-5v16l-5-5H3z M16 8q4 4 0 8M19 5q6 7 0 14", mirror = true) // Folio custom
+    val VolumeOff by icon("M3 9h4l5-5v16l-5-5H3z M16 9l6 6M22 9l-6 6", mirror = true) // Folio custom
 
     // Status
-    val CheckCircle by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 16,9 L 10.5,14.5 L 8,12") // circle-check
-    val CheckCircleOutline by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 16,9 L 10.5,14.5 L 8,12") // circle-check
-    val MinusCircle by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 8,12 L 16,12") // circle-minus
-    val PauseCircle by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M10 15L10 9 M14 15L14 9") // circle-pause
-    val Pending by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 17,12 L 17.01,12 M 12,12 L 12.01,12 M 7,12 L 7.01,12") // circle-ellipsis
-    val Info by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 12,16 L 12,12 M 12,8 L 12.01,8") // info
-    val Help by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 9,9.5 A 3,2.5 0 0,1 15,9.5 C 15,11.5 13,11.5 12,13 M 12,17 L 12.01,17") // circle-question-mark
-    val Warning by icon("M 21.73,18 L 13.73,4 A 2,2 0 0,0 10.25,4 L 2.25,18 A 2,2 0 0,0 4,21 L 20,21 A 2,2 0 0,0 21.73,18 Z M 12,9 L 12,13 M 12,17 L 12.01,17") // triangle-exclamation-point
-    val Priority by icon("M 3.85,8.62 A 4,4 0 0,1 8.63,3.85 A 4,4 0 0,1 15.37,3.85 A 4,4 0 0,1 20.15,8.63 A 4,4 0 0,1 20.15,15.37 A 4,4 0 0,1 15.38,20.15 A 4,4 0 0,1 8.63,20.15 A 4,4 0 0,1 3.85,15.38 A 4,4 0 0,1 3.85,8.62 L 3.85,8.62 Z M12 8L12 12 M12 16L12.01 16") // badge-exclamation-point
-    val CheckAll by icon("M 18,6 L 7,17 L 2,12 M 22,10 L 14.5,17.5 L 13,16") // check-check
-    val AddTask by icon("M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1Z M 16,4 L 18,4 A 2,2 0 0,1 20,6 L 20,20 A 2,2 0 0,1 18,22 L 6,22 A 2,2 0 0,1 4,20 L 4,6 A 2,2 0 0,1 6,4 L 8,4 M 9,14 L 11,16 L 15,12") // clipboard-check
-    val Checklist by icon("M 13,5 L 21,5 M 13,12 L 21,12 M 13,19 L 21,19 M 3,17 L 5,19 L 9,15 M 3,7 L 5,9 L 9,5", mirror = true) // list-checks
-    val Clock by icon("M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z M 12,6 L 12,12 L 16,14") // clock
-    val ClockAdd by icon("M 12,6 L 12,12 L 15.644,13.822 M 16,19 L 22,19 M 19,16 L 19,22 M 21.92,13.267 A 10,10 0 1,0 13.267,21.92") // clock-plus
-    val Hourglass by icon("M 5,22 L 19,22 M 5,2 L 19,2 M 17,22 L 17,17.828 A 2,2 0 0,0 16.414,16.414 L 12,12 L 7.586,16.414 A 2,2 0 0,0 7,17.828 L 7,22 M 7,2 L 7,6.172 A 2,2 0 0,0 7.586,7.586 L 12,12 L 16.414,7.586 A 2,2 0 0,0 17,6.172 L 17,2") // hourglass
-    val Speed by icon("M 12,14 L 16,10 M 3.34,19 A 10,10 0 1,1 20.66,19") // gauge
-    val Flame by icon("M 12,3 Q 13,7 16,9.5 Q 19,12 19,15 A 7,7 0 0,1 5,15 A 5,5 0 0,1 6,12 A 2.5,2.5 0 0,0 11,12 C 11,10 9.5,9 9.5,7 Q 9.5,5 12,3 Z") // flame
-    val Trophy by icon("M 10,14.66 L 10,17 A 1,1 0 0,1 9,18 A 2,2 0 0,0 7,20 L 7,22 M 14,14.66 L 14,17 A 1,1 0 0,0 15,18 A 2,2 0 0,1 17,20 L 17,22 M 17.916,10 L 19.5,10 A 2.5,2.5 0 0,0 22,7.5 L 22,5 A 1,1 0 0,0 21,4 L 18,4 M 4,22 L 20,22 M 6,9 A 6,6 0 0,0 18,9 L 18,3 A 1,1 0 0,0 17,2 L 7,2 A 1,1 0 0,0 6,3 L 6,9 Z M 6.084,10 L 4.5,10 A 2.5,2.5 0 0,1 2,7.5 L 2,5 A 1,1 0 0,1 3,4 L 6,4") // trophy
-    val Stoplight by icon("M9 2h6a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H9a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2Z M11 6.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z M11 12a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z M11 17.5a1 1 0 1 0 2 0a1 1 0 1 0-2 0Z") // Folio custom
-    val Idea by icon("M 15,14 C 15.2,13 15.7,12.3 16.5,11.5 C 17.5,10.6 18,9.3 18,8 A 6,6 0 0,0 6,8 C 6,9 6.2,10.2 7.5,11.5 C 8.2,12.2 8.8,13 9,14 M 9,18 L 15,18 M 10,22 L 14,22") // lightbulb
-    val Sun by icon("M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z M 12,2 L 12,4 M 12,20 L 12,22 M 4.93,4.93 L 6.34,6.34 M 17.66,17.66 L 19.07,19.07 M 2,12 L 4,12 M 20,12 L 22,12 M 6.34,17.66 L 4.93,19.07 M 19.07,4.93 L 17.66,6.34") // sun
-    val Moon by icon("M 20.985,12.486 A 9,9 0 1,1 11.512,3.014 C 11.917,2.992 12.129,3.474 11.914,3.817 A 6,6 0 0,0 20.182,12.085 C 20.526,11.87 21.007,12.081 20.985,12.486 Z") // moon
+    val CheckCircle by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M7 12l4 4 6-7") // Folio custom
+    val CheckCircleOutline by icon("M21 11a9 9 0 1 1-7-8M8 11l4 4 9-10") // Folio custom
+    val MinusCircle by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M8 12h8") // Folio custom
+    val PauseCircle by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M10 9v6M14 9v6") // Folio custom
+    val Pending by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M7 12h.2M12 12h.2M17 12h.2") // Folio custom
+    val Info by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M12 7h.1M10 11h2v6M10 17h4") // Folio custom
+    val Help by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M9 9a3 3 0 1 1 5 2l-2 2v1M12 17h.1") // Folio custom
+    val Warning by icon("M10 5q2-4 4 0l8 14q1 2-2 2H4q-3 0-2-2zM12 10v4m0 3h.1") // Folio custom
+    val Priority by icon("M5 3h14v18l-7-4-7 4zM12 6v4m0 3h.1") // Folio custom
+    val CheckAll by icon("M2 12l5 5L18 6M12 16l2 2 8-9") // Folio custom
+    val AddTask by icon("M8 5H5v16h14V5h-3M8 3h8v4H8z M8 14h8M12 10v8") // Folio custom
+    val Checklist by icon("M2 6l2 2 4-5M11 6h10M2 16l2 2 4-5M11 16h10", mirror = true) // Folio custom
+    val Clock by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M12 6v7l4 2") // Folio custom
+    val ClockAdd by icon("M11 21a9 9 0 1 1 10-10M12 7v5l2 1 M13 17h9M17.5 12.5v9") // Folio custom
+    val Hourglass by icon("M5 3h14M5 21h14M7 3v4q0 2 5 5t5 5v4M17 3v4q0 2-5 5t-5 5v4M10 18h4") // Folio custom
+    val Speed by icon("M3 18a10 10 0 1 1 18 0H3zM12 15l5-6M6 12h1M12 7v1") // Folio custom
+    val Flame by icon("M12 2q6 5 3 10 4-1 4-4 6 13-7 14Q1 21 5 10q2 3 4 2-2-5 3-10z") // Folio custom
+    val Trophy by icon("M6 3h12v5a6 6 0 0 1-12 0zM6 5H2q0 7 5 7M18 5h4q0 7-5 7M12 14v6M7 21h10") // Folio custom
+    val Stoplight by icon("M9 2h6q3 0 3 3v14q0 3-3 3H9q-3 0-3-3V5q0-3 3-3zM11 7h2M11 12h2M11 17h2") // Folio custom
+    val Idea by icon("M9 17Q9 15 7 13a7 7 0 1 1 10 0q-2 2-2 4zM10 21h4M12 17v-6") // Folio custom
+    val Sun by icon("M7 12a5 5 0 1 0 10 0a5 5 0 1 0-10 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1") // Folio custom
+    val Moon by icon("M21 15A10 10 0 0 1 9 3a9.5 9.5 0 1 0 12 12z") // Folio custom
 
     // Files, folders and cloud
-    val File by icon("M 6,22 A 2,2 0 0,1 4,20 L 4,4 A 2,2 0 0,1 6,2 L 14,2 A 2.4,2.4 0 0,1 15.704,2.706 L 19.292,6.294 A 2.4,2.4 0 0,1 20,8 L 20,20 A 2,2 0 0,1 18,22 L 6,22 Z M 14,2 L 14,7 A 1,1 0 0,0 15,8 L 20,8 M 10,9 L 8,9 M 16,13 L 8,13 M 16,17 L 8,17") // file-text
-    val Pdf by icon("M4 11V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.706.706l3.588 3.588A2.4 2.4 0 0 1 20 8v3 M14 2v5a1 1 0 0 0 1 1h5 M3 22v-7h2a2 2 0 0 1 0 4H3 M10.5 22v-7h1a3 3 0 0 1 3 3v1a3 3 0 0 1-3 3Z M18 22v-7h4 M18 19h3") // Folio custom
-    val FindInPage by icon("M 6,22 A 2,2 0 0,1 4,20 L 4,4 A 2,2 0 0,1 6,2 L 14,2 A 2.4,2.4 0 0,1 15.704,2.706 L 19.292,6.294 A 2.4,2.4 0 0,1 20,8 L 20,20 A 2,2 0 0,1 18,22 L 6,22 Z M 14,2 L 14,7 A 1,1 0 0,0 15,8 L 20,8 M9 14.5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0 -5 0Z M 13.3,16.3 L 15,18") // file-search
-    val Folder by icon("M 20,20 A 2,2 0 0,0 22,18 L 22,8 A 2,2 0 0,0 20,6 L 12.1,6 A 2,2 0 0,1 10.41,5.1 L 9.6,3.9 A 2,2 0 0,0 7.93,3 L 4,3 A 2,2 0 0,0 2,5 L 2,18 A 2,2 0 0,0 4,20 L 20,20 Z") // folder
-    val FolderOpen by icon("M 6,14 L 7.5,11.1 A 2,2 0 0,1 9.24,10 L 20,10 A 2,2 0 0,1 21.94,12.5 L 20.4,18.5 A 2,2 0 0,1 18.45,20 L 4,20 A 2,2 0 0,1 2,18 L 2,5 A 2,2 0 0,1 4,3 L 7.9,3 A 2,2 0 0,1 9.59,3.9 L 10.4,5.1 A 2,2 0 0,0 12.07,6 L 18,6 A 2,2 0 0,1 20,8 L 20,10") // folder-open
-    val FolderAdd by icon("M 12,10 L 12,16 M 9,13 L 15,13 M 20,20 A 2,2 0 0,0 22,18 L 22,8 A 2,2 0 0,0 20,6 L 12.1,6 A 2,2 0 0,1 10.41,5.1 L 9.6,3.9 A 2,2 0 0,0 7.93,3 L 4,3 A 2,2 0 0,0 2,5 L 2,18 A 2,2 0 0,0 4,20 L 20,20 Z") // folder-plus
-    val FolderOff by icon("M 20,20 A 2,2 0 0,0 22,18 L 22,8 A 2,2 0 0,0 20,6 L 12.1,6 A 2,2 0 0,1 10.41,5.1 L 9.6,3.9 A 2,2 0 0,0 7.93,3 L 4,3 A 2,2 0 0,0 2,5 L 2,18 A 2,2 0 0,0 4,20 L 20,20 Z M 9.5,10.5 L 14.5,15.5 M 14.5,10.5 L 9.5,15.5") // folder-x
-    val Archive by icon("M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1Z M 4,8 L 4,19 A 2,2 0 0,0 6,21 L 18,21 A 2,2 0 0,0 20,19 L 20,8 M 10,12 L 14,12") // archive
-    val Save by icon("M 15.2,3 A 2,2 0 0,1 16.6,3.6 L 20.4,7.4 A 2,2 0 0,1 21,8.8 L 21,19 A 2,2 0 0,1 19,21 L 5,21 A 2,2 0 0,1 3,19 L 3,5 A 2,2 0 0,1 5,3 L 15.2,3 Z M 17,21 L 17,14 A 1,1 0 0,0 16,13 L 8,13 A 1,1 0 0,0 7,14 L 7,21 M 7,3 L 7,7 A 1,1 0 0,0 8,8 L 15,8") // save
-    val Storage by icon("M 10,16 L 10.01,16 M 2.212,11.577 A 2,2 0 0,0 2,12.473 L 2,18 A 2,2 0 0,0 4,20 L 20,20 A 2,2 0 0,0 22,18 L 22,12.473 A 2,2 0 0,0 21.788,11.577 L 18.55,5.11 A 2,2 0 0,0 16.76,4 L 7.24,4 A 2,2 0 0,0 5.45,5.11 L 2.212,11.577 Z M 21.946,12.013 L 2.054,12.013 M 6,16 L 6.01,16") // hard-drive
-    val Download by icon("M 12,15 L 12,3 M 21,15 L 21,19 A 2,2 0 0,1 19,21 L 5,21 A 2,2 0 0,1 3,19 L 3,15 M 7,10 L 12,15 L 17,10") // download
-    val CloudOff by icon("M 10.94,5.274 A 7,7 0 0,1 15.71,10 L 17.5,10 A 4.5,4.5 0 0,1 21.722,16.057 M 18.796,18.81 A 4.5,4.5 0 0,1 17.5,19 L 9,19 A 7,7 0 0,1 5.79,5.78 M 2,2 L 22,22") // cloud-off
-    val CloudUpload by icon("M 12,13 L 12,21 M 4,14.899 A 7,7 0 1,1 15.71,8 L 17.5,8 A 4.5,4.5 0 0,1 20,16.242 M 8,17 L 12,13 L 16,17") // cloud-upload
-    val CloudDone by icon("M 17,15 L 11.5,20.5 L 9,18 M 5.516,16.07 A 7,7 0 1,1 15.71,8 L 17.5,8 A 4.5,4.5 0 0,1 21.001,15.327") // cloud-check
-    val CloudSync by icon("M 17,18 L 15.465,19.605 A 5,5 0 0,1 7.465,18.105 M 17,22 L 17,18 L 13,18 M 20.996,15.251 A 4.5,4.5 0 0,0 17.495,8 L 15.705,8 A 7,7 0 1,0 2.996,13.607 M 7,10 L 7,14 L 11,14 M 7,14 L 8.535,12.395 A 5,5 0 0,1 16.535,13.895") // cloud-sync
-    val DeleteForever by icon("M 10,11 L 10,17 M 14,11 L 14,17 M 19,6 L 19,20 A 2,2 0 0,1 17,22 L 7,22 A 2,2 0 0,1 5,20 L 5,6 M 3,6 L 21,6 M 8,6 L 8,4 A 2,2 0 0,1 10,2 L 14,2 A 2,2 0 0,1 16,4 L 16,6") // trash
-    val DeleteSweep by icon("M 16,5 L 3,5 M 11,12 L 3,12 M 16,19 L 3,19 M 15.5,9.5 L 20.5,14.5 M 20.5,9.5 L 15.5,14.5") // list-x
-    val Restore by icon("M3 3h18a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-18a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1Z M 4,8 L 4,19 A 2,2 0 0,0 6,21 L 8,21 M 20,8 L 20,19 A 2,2 0 0,1 18,21 L 16,21 M 9,15 L 12,12 L 15,15 M 12,12 L 12,21") // archive-arrow-up
-    val Link by icon("M 10,13 A 5,5 0 0,0 17.54,13.54 L 20.54,10.54 A 5,5 0 0,0 13.47,3.47 L 11.75,5.18 M 14,11 A 5,5 0 0,0 6.46,10.46 L 3.46,13.46 A 5,5 0 0,0 10.53,20.53 L 12.24,18.82") // link
-    val LinkOff by icon("M 18.84,12.25 L 20.56,10.54 L 20.54,10.54 A 5.004,5.004 0 0,0 20.42,3.47 A 5.006,5.006 0 0,0 13.47,3.47 L 11.75,5.18 M 5.17,11.75 L 3.46,13.46 A 5.004,5.004 0 0,0 3.58,20.53 A 5.006,5.006 0 0,0 10.53,20.53 L 12.24,18.82 M8 2L8 5 M2 8L5 8 M16 19L16 22 M19 16L22 16") // unlink
+    val File by icon("M7 3h7l6 6v10q0 2-2 2H7q-3 0-3-3V6q0-3 3-3zM14 3v6h6 M8 12h8M8 16h6") // Folio custom
+    val Pdf by icon("M5 9V3h10l4 4v2M5 20h14M3 17v-5h2a1.5 1.5 0 0 1 0 3H3M10 12v5h1a2.5 2.5 0 0 0 0-5zM17 17v-5h4M17 15h3") // Folio custom
+    val FindInPage by icon("M10 21H6q-2 0-2-2V5q0-2 2-2h8l6 6v1M14 3v6h6 M11 15a4 4 0 1 0 8 0a4 4 0 1 0-8 0M18 18l4 4") // Folio custom
+    val Folder by icon("M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2z M3 10h18") // Folio custom
+    val FolderOpen by icon("M3 18V5h7l3 3h7M3 20l3-9h16l-3 9z") // Folio custom
+    val FolderAdd by icon("M3 6q0-2 2-2h5l3 3h6q2 0 2 2v9q0 2-2 2H5q-2 0-2-2z M9 14h6M12 11v6") // Folio custom
+    val FolderOff by icon("M3 3l18 18M8 4h2l3 3h6q2 0 2 2v7M3 8v10q0 2 2 2h11") // Folio custom
+    val Archive by icon("M3 4h18v5H3zM5 9v11h14V9M10 13h4") // Folio custom
+    val Save by icon("M4 3h12l5 5v13H3V3zM8 3v6h7V3M8 21v-7h8v7") // Folio custom
+    val Storage by icon("M3 8a9 4 0 1 0 18 0a9 4 0 1 0-18 0M3 8v8a9 4 0 0 0 18 0V8M3 12a9 4 0 0 0 18 0") // Folio custom
+    val Download by icon("M12 3v12l-5-5M12 15l5-5M3 16v4h18v-4") // Folio custom
+    val CloudOff by icon("M3 3l18 18M8 6q8-5 10 4 6 1 3 7M5 10q-7 7 2 9h9") // Folio custom
+    val CloudUpload by icon("M6 18a4.5 4.5 0 0 1 0-9 6 6 0 0 1 12 0 4.5 4.5 0 0 1 1 9 M12 21V11l-4 4M12 11l4 4") // Folio custom
+    val CloudDone by icon("M6 18a4.5 4.5 0 0 1 0-9 6 6 0 0 1 12 0 4.5 4.5 0 0 1 1 9 M8 15l3 3 6-7") // Folio custom
+    val CloudSync by icon("M6 18a4.5 4.5 0 0 1 0-9 6 6 0 0 1 12 0 4.5 4.5 0 0 1 1 9 M9 16a4 4 0 1 1 1 3M9 13v3h3") // Folio custom
+    val DeleteForever by icon("M3 6h18M9 3h6M5 6l1 15h12l1-15 M10 11l4 5M14 11l-4 5") // Folio custom
+    val DeleteSweep by icon("M2 6h12M6 3h4M4 6l1 14h6l1-14M16 10h6M16 14h4M16 18h2") // Folio custom
+    val Restore by icon("M3 4h18v4H3zM5 8v13h14V8M12 18v-7l-3 3M12 11l3 3") // Folio custom
+    val Link by icon("M10 8l4-4a4.3 4.3 0 0 1 6 6l-4 4M8 10l-4 4a4.3 4.3 0 0 0 6 6l4-4M8 16l8-8") // Folio custom
+    val LinkOff by icon("M3 3l18 18M11 7l3-3a4.3 4.3 0 0 1 6 6l-2 2M6 12l-2 2a4.3 4.3 0 0 0 6 6l3-3") // Folio custom
 
     // Content
-    val Calendar by icon("M 8,2 L 8,5 M 16,2 L 16,5 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 3,9 L 21,9") // calendar
-    val Today by icon("M 8,2 L 8,5 M 16,2 L 16,5 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 3,9 L 21,9 M 8,13 L 8.01,13 M 12,13 L 12.01,13 M 16,13 L 16.01,13 M 8,17 L 8.01,17 M 12,17 L 12.01,17 M 16,17 L 16.01,17") // calendar-days
-    val CalendarCheck by icon("M 8,2 L 8,5 M 16,2 L 16,5 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 3,9 L 21,9 M 9,15 L 11,17 L 15,13") // calendar-check
-    val CalendarOff by icon("M 8,2 L 8,5 M 16,2 L 16,5 M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 3,9 L 21,9 M 14,13 L 10,17 M 10,13 L 14,17") // calendar-x
-    val BrokenImage by icon("M2 2L22 22 M 10.41,10.41 A 2.00111,2.00111 0 1,1 7.58,7.58 M13.5 13.5L6 21 M18 12L21 15 M 3.59,3.59 A 1.99,1.99 0 0,0 3,5 L 3,19 A 2,2 0 0,0 5,21 L 19,21 C 19.55,21 20.052,20.78 20.41,20.41 M 21,15 L 21,5 A 2,2 0 0,0 19,3 L 9,3") // image-off
-    val ImageAdd by icon("M 16,5 L 22,5 M 19,2 L 19,8 M 21,11.5 L 21,19 A 2,2 0 0,1 19,21 L 5,21 A 2,2 0 0,1 3,19 L 3,5 A 2,2 0 0,1 5,3 L 12.5,3 M 21,15 L 17.914,11.914 A 2,2 0 0,0 15.086,11.914 L 6,21 M7 9a2 2 0 1 0 4 0a2 2 0 1 0 -4 0Z") // image-plus
-    val List by icon("M 3,5 L 3.01,5 M 3,12 L 3.01,12 M 3,19 L 3.01,19 M 8,5 L 21,5 M 8,12 L 21,12 M 8,19 L 21,19", mirror = true) // list
-    val ListAdd by icon("M 16,5 L 3,5 M 11,12 L 3,12 M 16,19 L 3,19 M 18,9 L 18,15 M 21,12 L 15,12", mirror = true) // list-plus
-    val Bullets by icon("M 3,5 L 3.01,5 M 3,12 L 3.01,12 M 3,19 L 3.01,19 M 8,5 L 21,5 M 8,12 L 21,12 M 8,19 L 21,19", mirror = true) // list
-    val Numbered by icon("M 11,5 L 21,5 M 11,12 L 21,12 M 11,19 L 21,19 M 4,4 L 5,4 L 5,9 M 4,9 L 6,9 M 6.5,20 L 3.4,20 C 3.4,19 6,18.075 6,16.5 A 1.5,1.5 0 0,0 3.4,15.48", mirror = true) // list-ordered
-    val Sort by icon("M 3,16 L 7,20 L 11,16 M 7,20 L 7,4 M 11,4 L 21,4 M 11,8 L 18,8 M 11,12 L 15,12", mirror = true) // arrow-down-wide-narrow
-    val Filter by icon("M 2,5 L 22,5 M 6,12 L 18,12 M 9,19 L 15,19") // list-filter
-    val FilterOff by icon("M 12.531,3 L 3,3 A 1,1 0 0,0 2.258,4.67 L 9.483,12.659 A 2,2 0 0,1 10,14 L 10,20 A 1,1 0 0,0 10.553,20.895 L 12.553,21.895 A 1,1 0 0,0 14,21 L 14,14 A 2,2 0 0,1 14.517,12.659 L 14.944,12.186 M 16.5,3.5 L 21.5,8.5 M 21.5,3.5 L 16.5,8.5") // funnel-x
-    val AlignLeft by icon("M 21,5 L 3,5 M 15,12 L 3,12 M 17,19 L 3,19") // text-align-start
-    val AlignCenter by icon("M 21,5 L 3,5 M 17,12 L 7,12 M 19,19 L 5,19") // text-align-center
-    val AlignRight by icon("M 21,5 L 3,5 M 21,12 L 9,12 M 21,19 L 7,19") // text-align-end
-    val Wrap by icon("M 16,16 L 13,19 L 16,22 M 3,12 L 17.5,12 A 3.5,3.5 0 0,1 17.5,19 L 13,19 M 3,19 L 9,19 M 3,5 L 21,5", mirror = true) // text-wrap
-    val Bold by icon("M 6,12 L 15,12 A 4,4 0 0,1 15,20 L 7,20 A 1,1 0 0,1 6,19 L 6,5 A 1,1 0 0,1 7,4 L 14,4 A 4,4 0 0,1 14,12") // letter-b
-    val Italic by icon("M19 4L10 4 M14 20L5 20 M15 4L9 20") // italic
-    val Underline by icon("M 6,4 L 6,10 A 6,6 0 0,0 18,10 L 18,4 M4 20L20 20") // underline
-    val Sigma by icon("M 18,7 L 18,5 A 1,1 0 0,0 17,4 L 6.5,4 A 0.5,0.5 0 0,0 6.1,4.8 L 10.6,10.8 A 2,2 0 0,1 10.6,13.2 L 6.1,19.2 A 0.5,0.5 0 0,0 6.5,20 L 17,20 A 1,1 0 0,0 18,19 L 18,17") // sigma
-    val Hash by icon("M4 9L20 9 M4 15L20 15 M10 3L8 21 M16 3L14 21") // hash
-    val At by icon("M8 12a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z M 16,8 L 16,13 A 3,3 0 0,0 22,13 L 22,12 A 10,10 0 1,0 18,20") // at-sign
-    val Braces by icon("M 8,3 L 7,3 A 2,2 0 0,0 5,5 L 5,10 A 2,2 0 0,1 3,12 A 2,2 0 0,1 5,14 L 5,19 C 5,20.1 5.9,21 7,21 L 8,21 M 16,21 L 17,21 A 2,2 0 0,0 19,19 L 19,14 C 19,12.9 19.9,12 21,12 A 2,2 0 0,1 19,10 L 19,5 A 2,2 0 0,0 17,3 L 16,3") // braces
-    val EditNote by icon("M 13.4,2 L 6,2 A 2,2 0 0,0 4,4 L 4,20 A 2,2 0 0,0 6,22 L 18,22 A 2,2 0 0,0 20,20 L 20,12.6 M 2,6 L 6,6 M 2,10 L 6,10 M 2,14 L 6,14 M 2,18 L 6,18 M 21.378,5.626 A 2.12415,2.12415 0 1,0 18.374,2.622 L 13.364,7.634 A 2,2 0 0,0 12.858,8.488 L 12.021,11.358 A 0.5,0.5 0 0,0 12.641,11.978 L 15.511,11.141 A 2,2 0 0,0 16.365,10.635 L 21.378,5.626 Z", mirror = true) // notebook-pen
-    val Grading by icon("M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1Z M 16,4 L 18,4 A 2,2 0 0,1 20,6 L 20,20 A 2,2 0 0,1 18,22 L 6,22 A 2,2 0 0,1 4,20 L 4,6 A 2,2 0 0,1 6,4 L 8,4 M 9,14 L 11,16 L 15,12", mirror = true) // clipboard-check
-    val FactCheck by icon("M9 2h6a1 1 0 0 1 1 1v2a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-2a1 1 0 0 1 1 -1Z M 16,4 L 18,4 A 2,2 0 0,1 20,6 L 20,20 A 2,2 0 0,1 18,22 L 6,22 A 2,2 0 0,1 4,20 L 4,6 A 2,2 0 0,1 6,4 L 8,4 M 12,11 L 16,11 M 12,16 L 16,16 M 8,11 L 8.01,11 M 8,16 L 8.01,16") // clipboard-list
-    val BookmarkAdd by icon("M 12,7 L 12,13 M 15,10 L 9,10 M 17,3 A 2,2 0 0,1 19,5 L 19,20 A 1,1 0 0,1 17.504,20.868 L 12.992,18.29 A 2,2 0 0,0 11.008,18.29 L 6.496,20.868 A 1,1 0 0,1 5,20 L 5,5 A 2,2 0 0,1 7,3 L 17,3 Z") // bookmark-plus
-    val Bookmarks by icon("M 16,6 L 20,20 M 12,6 L 12,20 M 8,8 L 8,20 M 4,4 L 4,20") // library
-    val Tag by icon("M 12.586,2.586 A 2,2 0 0,0 11.172,2 L 4,2 A 2,2 0 0,0 2,4 L 2,11.172 A 2,2 0 0,0 2.586,12.586 L 11.29,21.29 A 2.426,2.426 0 0,0 14.71,21.29 L 21.29,14.71 A 2.426,2.426 0 0,0 21.29,11.29 L 12.586,2.586 Z M7 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z") // tag
-    val Pin by icon("M 12,17 L 12,22 M 9,10.76 A 2,2 0 0,1 7.89,12.55 L 6.11,13.45 A 2,2 0 0,0 5,15.24 L 5,16 A 1,1 0 0,0 6,17 L 18,17 A 1,1 0 0,0 19,16 L 19,15.24 A 2,2 0 0,0 17.89,13.45 L 16.11,12.55 A 2,2 0 0,1 15,10.76 L 15,7 A 1,1 0 0,1 16,6 A 2,2 0 0,0 16,2 L 8,2 A 2,2 0 0,0 8,6 A 1,1 0 0,1 9,7 L 9,10.76 Z") // pin
-    val Palette by icon("M 12,22 A 10,10 0 0,1 12,2 A 10,9 0 0,1 22,11 A 5,5 0 0,1 17,16 L 14.75,16 A 1.75,1.75 0 0,0 13.35,18.8 L 13.65,19.2 A 1.75,1.75 0 0,1 12.25,22 L 12,22 Z M13 6.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z M17 10.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z M6 12.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z M8 7.5a0.5 0.5 0 1 0 1 0a0.5 0.5 0 1 0 -1 0Z") // palette
-    val Music by icon("M 21,16 L 21,3 A 1,1 0 0,0 19.72,2.04 L 9.72,4.957 A 1,1 0 0,0 9,5.917 L 9,19 M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z M3 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z") // eighth-notes
-    val QueueMusic by icon("M 16,5 L 3,5 M 11,12 L 3,12 M 11,19 L 3,19 M 21,16 L 21,5 M15 16a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z") // list-music
-    val MusicLibrary by icon("M4 3h6a1 1 0 0 1 1 1v16a1 1 0 0 1 -1 1h-6a1 1 0 0 1 -1 -1v-16a1 1 0 0 1 1 -1Z M 7,3 L 7,21 M 20.4,18.9 C 20.6,19.4 20.3,20 19.8,20.2 L 17.9,20.9 C 17.4,21.1 16.8,20.8 16.6,20.3 L 11.1,5.1 C 10.9,4.6 11.2,4 11.7,3.8 L 13.6,3.1 C 14.1,2.9 14.7,3.2 14.9,3.7 L 20.4,18.9 Z") // library-big
-    val MailRead by icon("M 21.2,8.4 C 21.7,8.78 22,9.37 22,10 L 22,20 A 2,2 0 0,1 20,22 L 4,22 A 2,2 0 0,1 2,20 L 2,10 A 2,2 0 0,1 2.8,8.4 L 10.8,2.4 A 2,2 0 0,1 13.2,2.4 L 21.2,8.4 L 21.2,8.4 Z M 22,10 L 13.03,15.7 A 1.94,1.94 0 0,1 10.97,15.7 L 2,10") // mail-open
+    val Calendar by icon("M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM3 10h18M8 3v4M16 3v4") // Folio custom
+    val Today by icon("M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM3 10h18M8 3v4M16 3v4 M8 13h3v3H8z") // Folio custom
+    val CalendarCheck by icon("M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM3 10h18M8 3v4M16 3v4 M8 15l3 3 5-6") // Folio custom
+    val CalendarOff by icon("M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM3 10h18M8 3v4M16 3v4 M10 13l4 4M14 13l-4 4") // Folio custom
+    val BrokenImage by icon("M3 3l18 18M8 3h13v13M3 8v13h13M3 17l5-5 3 3") // Folio custom
+    val ImageAdd by icon("M10 21H3V3h18v7M3 17l6-6 3 3M8 7h.2 M13 17h9M17.5 12.5v9") // Folio custom
+    val List by icon("M4 5h16M4 12h16M4 19h16", mirror = true) // Folio custom
+    val ListAdd by icon("M3 5h18M3 12h9M3 19h6 M13 17h9M17.5 12.5v9", mirror = true) // Folio custom
+    val Bullets by icon("M3 5h1M3 12h1M3 19h1M9 5h12M9 12h12M9 19h12", mirror = true) // Folio custom
+    val Numbered by icon("M3 4l2-1v6M3 15a2 2 0 1 1 3 2l-3 3h4M11 6h10M11 17h10", mirror = true) // Folio custom
+    val Sort by icon("M3 5h17M3 11h10M3 17h6M18 10v11l-3-3M18 21l3-3", mirror = true) // Folio custom
+    val Filter by icon("M3 5h18l-7 8v6l-4 2v-8z") // Folio custom
+    val FilterOff by icon("M3 3l18 18M8 5h13l-6 7M4 8l6 6v7l4-2v-2") // Folio custom
+    val AlignLeft by icon("M3 5h18M3 10h12M3 15h18M3 20h9") // Folio custom
+    val AlignCenter by icon("M3 5h18M6 10h12M3 15h18M8 20h8") // Folio custom
+    val AlignRight by icon("M3 5h18M9 10h12M3 15h18M12 20h9") // Folio custom
+    val Wrap by icon("M3 5h18M3 11h14a4 4 0 0 1 0 8h-4l3-3M13 19l3 3M3 18h5", mirror = true) // Folio custom
+    val Bold by icon("M6 4h7a4 4 0 0 1 0 8H6zM6 12h9a4 4 0 0 1 0 8H6z") // Folio custom
+    val Italic by icon("M10 4h10M4 20h10M15 4L9 20") // Folio custom
+    val Underline by icon("M6 3v8a6 6 0 0 0 12 0V3M4 21h16") // Folio custom
+    val Sigma by icon("M19 7V4H5l8 8-8 8h14v-3") // Folio custom
+    val Hash by icon("M10 3L7 21M17 3l-3 18M4 9h17M3 15h17") // Folio custom
+    val At by icon("M16 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0M16 8v6q0 4 4 2a9 9 0 1 0-5 5") // Folio custom
+    val Braces by icon("M9 3q-3 0-3 3v3q0 3-3 3 3 0 3 3v3q0 3 3 3M15 3q3 0 3 3v3q0 3 3 3-3 0-3 3v3q0 3-3 3") // Folio custom
+    val EditNote by icon("M12 4H5q-2 0-2 2v13q0 2 2 2h13q2 0 2-2v-6M9 15l1-4 9-9 3 3-9 9z", mirror = true) // Folio custom
+    val Grading by icon("M8 5H5v16h14V5h-3M8 3h8v4H8z M8 14l3 3 5-6", mirror = true) // Folio custom
+    val FactCheck by icon("M8 5H5v16h14V5h-3M8 3h8v4H8z M8 11h1M8 16h1M12 11h4M12 16h4") // Folio custom
+    val BookmarkAdd by icon("M5 21V6q0-3 3-3h8q3 0 3 3v15l-7-5z M9 10h6M12 7v6") // Folio custom
+    val Bookmarks by icon("M4 5v16l6-4 6 4V5zM8 2h12v15") // Folio custom
+    val Tag by icon("M3 4h9l10 10-8 8L3 11zM8 8h.2") // Folio custom
+    val Pin by icon("M14 3l7 7-3 1-4 4v4l-9-9h4l4-4zM9 15l-6 6") // Folio custom
+    val Palette by icon("M13 21a9 9 0 1 1 8-10q0 4-5 3t-3 4q2 3 0 3zM7 12h.2M10 8h.2M15 8h.2") // Folio custom
+    val Music by icon("M9 17V6l12-3v12M9 10l12-3M3 18a3 2.5 0 1 0 6 0a3 2.5 0 1 0-6 0M15 16a3 2.5 0 1 0 6 0a3 2.5 0 1 0-6 0") // Folio custom
+    val QueueMusic by icon("M3 5h11M3 11h9M3 17h5M17 18V7l4 2M11 18a3 3 0 1 0 6 0a3 3 0 1 0-6 0") // Folio custom
+    val MusicLibrary by icon("M3 6v15h14M6 3h15v15H6zM15 12V7l3 1M11 13a2 2 0 1 0 4 0a2 2 0 1 0-4 0") // Folio custom
+    val MailRead by icon("M3 9l9-6 9 6v11H3zM3 9l9 6 9-6") // Folio custom
 
     // Charts and layout
-    val Chart by icon("M 3,3 L 3,19 A 2,2 0 0,0 5,21 L 21,21 M 19,9 L 14,14 L 10,10 L 7,13") // chart-line
-    val Insights by icon("M 12,16 L 12,21 M 16,14.639 L 16,21 M 20,10.656 L 20,21 M 22,3 L 13.354,11.646 A 0.5,0.5 0 0,1 12.646,11.646 L 9.354,8.354 A 0.5,0.5 0 0,0 8.647,8.354 L 2,15 M 4,18.463 L 4,21 M 8,14.656 L 8,21") // chart-no-axes-combined
-    val TrendUp by icon("M 16,7 L 22,7 L 22,13 M 22,7 L 13.5,15.5 L 8.5,10.5 L 2,17") // trending-up
-    val TrendDown by icon("M 16,17 L 22,17 L 22,11 M 22,17 L 13.5,8.5 L 8.5,13.5 L 2,7") // trending-down
-    val BarChart by icon("M 5,21 L 5,15 M 12,21 L 12,3 M 19,21 L 19,9") // chart-no-axes-column
-    val Route by icon("M 9,5 L 17.5,5 A 3.5,3.5 0 0,1 17.5,12 L 6.5,12 A 3.5,3.5 0 0,0 6.5,19 L 15,19 M15 19a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z M3 5a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z") // route
-    val Infinity by icon("M 6,16 C 11,16 13,8 18,8 A 4,4 0 0,1 18,16 C 13,16 11,8 6,8 A 4,4 0 1,0 6,16 Z") // infinity
-    val Carousel by icon("M 2,7 L 2,17 M 6,5 L 6,19 M12 3h8a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-8a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z") // gallery-horizontal-end
-    val Agenda by icon("M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1 -2 2h-14a2 2 0 0 1 -2 -2v-14a2 2 0 0 1 2 -2Z M 3,9 L 21,9 M 9,21 L 9,9") // panels-top-left
-    val Dashboard by icon("M4 3h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1Z M15 3h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1Z M15 12h5a1 1 0 0 1 1 1v7a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-7a1 1 0 0 1 1 -1Z M4 16h5a1 1 0 0 1 1 1v3a1 1 0 0 1 -1 1h-5a1 1 0 0 1 -1 -1v-3a1 1 0 0 1 1 -1Z") // layout-dashboard
+    val Chart by icon("M3 3v18h18M7 14l5-6 4 4 5-7") // Folio custom
+    val Insights by icon("M4 20v-4M10 20v-7M16 20v-4M3 11l7-6 5 5 6-6M17 4h4v4") // Folio custom
+    val TrendUp by icon("M3 17l7-7 4 4 7-8M15 6h6v6") // Folio custom
+    val TrendDown by icon("M3 7l7 7 4-4 7 8M15 18h6v-6") // Folio custom
+    val BarChart by icon("M3 21V11h4v10zM10 21V3h4v18zM17 21V7h4v14z") // Folio custom
+    val Route by icon("M4 5h12a3.5 3.5 0 1 1 0 7H8a3.5 3.5 0 1 0 0 7h12l-3-3M20 19l-3 3") // Folio custom
+    val Infinity by icon("M12 12C5-1-3 17 6 17c5 0 7-10 12-10 9 0 1 18-6 5z") // Folio custom
+    val Carousel by icon("M7 4h10v16H7zM3 7v10M21 7v10") // Folio custom
+    val Agenda by icon("M7 3h10q4 0 4 4v10q0 4-4 4H7q-4 0-4-4V7q0-4 4-4z M3 9h18M8 9v12M12 13h5M12 17h3") // Folio custom
+    val Dashboard by icon("M3 3h7v11H3zM14 3h7v6h-7zM3 18h7v3H3zM14 13h7v8h-7z") // Folio custom
 
     // People, devices and settings
-    val School by icon("M 21.42,10.922 A 1,1 0 0,0 21.401,9.084 L 12.83,5.18 A 2,2 0 0,0 11.17,5.18 L 2.6,9.08 A 1,1 0 0,0 2.6,10.912 L 11.17,14.82 A 2,2 0 0,0 12.83,14.82 L 21.42,10.922 Z M 22,10 L 22,16 M 6,12.5 L 6,16 A 6,3 0 0,0 18,16 L 18,12.5") // graduation-cap
-    val Account by icon("M 17.925,20.056 A 6,6 0 0,0 6.074,20.057 M8 11a4 4 0 1 0 8 0a4 4 0 1 0 -8 0Z M2 12a10 10 0 1 0 20 0a10 10 0 1 0 -20 0Z") // circle-user-round
-    val Person by icon("M7 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z M 20,21 A 8,8 0 0,0 4,21") // user-round
-    val People by icon("M 18,21 A 8,8 0 0,0 2,21 M5 8a5 5 0 1 0 10 0a5 5 0 1 0 -10 0Z M 22,20 C 22,16.63 20,13.5 18,12 A 5,5 0 0,0 17.55,3.7") // users-round
-    val Tablet by icon("M6 2h12a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z M12 18L12.01 18") // tablet
-    val Phone by icon("M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1 -2 2h-10a2 2 0 0 1 -2 -2v-16a2 2 0 0 1 2 -2Z M 12,18 L 12.01,18") // smartphone
-    val KeyboardHide by icon("M 20,4 A 2,2 0 0,1 22,6 M 22,6 L 22,16.41 M 7,16 L 16,16 M 9.69,4 L 20,4 M 14,8 L 14.01,8 M 18,8 L 18.01,8 M 2,2 L 22,22 M 20,20 L 4,20 A 2,2 0 0,1 2,18 L 2,6 A 2,2 0 0,1 4,4 M 6,8 L 6.01,8 M 8,12 L 8.01,12") // keyboard-off
-    val Settings by icon("M 9.671,4.136 A 2.34,2.34 0 0,1 14.33,4.136 A 2.34,2.34 0 0,0 17.649,6.051 A 2.34,2.34 0 0,1 19.979,10.084 A 2.34,2.34 0 0,0 19.979,13.915 A 2.34,2.34 0 0,1 17.649,17.948 A 2.34,2.34 0 0,0 14.33,19.863 A 2.34,2.34 0 0,1 9.671,19.863 A 2.34,2.34 0 0,0 6.351,17.948 A 2.34,2.34 0 0,1 4.021,13.915 A 2.34,2.34 0 0,0 4.021,10.084 A 2.34,2.34 0 0,1 6.35,6.051 A 2.34,2.34 0 0,0 9.669,4.136 M9 12a3 3 0 1 0 6 0a3 3 0 1 0 -6 0Z") // settings
+    val School by icon("M2 9l10-5 10 5-10 5zM6 12v5q6 5 12 0v-5M22 9v7") // Folio custom
+    val Account by icon("M2.5 12a9.5 9.5 0 1 0 19 0a9.5 9.5 0 1 0-19 0z M8 10a4 4 0 1 0 8 0a4 4 0 1 0-8 0M5 18q7-7 14 0") // Folio custom
+    val Person by icon("M7 8a5 5 0 1 0 10 0a5 5 0 1 0-10 0M4 21q0-5 8-5t8 5") // Folio custom
+    val People by icon("M5 8a4 4 0 1 0 8 0a4 4 0 1 0-8 0M2 20q0-5 7-5t7 5M16 4q7 4 0 8M18 15q4 1 4 5") // Folio custom
+    val Tablet by icon("M6 3h12q2 0 2 2v14q0 2-2 2H6q-2 0-2-2V5q0-2 2-2zM11 17h2") // Folio custom
+    val Phone by icon("M8 2h8q2 0 2 2v16q0 2-2 2H8q-2 0-2-2V4q0-2 2-2zM11 18h2M10 3h4") // Folio custom
+    val KeyboardHide by icon("M5 5h14q3 0 3 3v8q0 3-3 3H5q-3 0-3-3V8q0-3 3-3z M6 9h.2M10 9h.2M14 9h.2M18 9h.2M9 13l3 3 3-3") // Folio custom
+    val Settings by icon("M10 2h4l1 3 3 1 3-1 1 4-2 3 2 3-1 4-3-1-3 1-1 3h-4l-1-3-3-1-3 1-1-4 2-3-2-3 1-4 3 1 3-1zM8 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0") // Folio custom
 
     val Clipboard get() = Paste
 }

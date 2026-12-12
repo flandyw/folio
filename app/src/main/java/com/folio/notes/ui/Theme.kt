@@ -4,6 +4,7 @@ package com.folio.notes.ui
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.*
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
@@ -48,7 +49,7 @@ enum class ThemeMode(val label: String, val description: String) {
 
 /** Which color story the app wears. DYNAMIC needs Android 12+ and falls back to FOLIO. */
 enum class ThemePalette(val label: String, val description: String) {
-    FOLIO("Folio warm", "Terracotta and sage on warm paper"),
+    FOLIO("Folio ink", "Cobalt blue on cool white paper"),
     SAGE("Sage", "Calm greens for long writing sessions"),
     OCEAN("Ocean", "Cool blues that stay easy on the eyes"),
     PLUM("Plum", "Soft purple on warm surfaces"),
@@ -79,7 +80,7 @@ object AppTheme {
         ThemeMode.SYSTEM -> systemDark
     }
 
-    /** Wallpaper colors only exist on Android 12 (API 31)+; older devices keep Folio warm. */
+    /** Wallpaper colors only exist on Android 12 (API 31)+; older devices keep Folio ink. */
     fun effectivePalette(palette: ThemePalette, sdkInt: Int): ThemePalette =
         if (palette == ThemePalette.DYNAMIC && sdkInt < 31) ThemePalette.FOLIO else palette
 
@@ -96,35 +97,34 @@ object AppTheme {
 }
 
 private val LightColors = lightColorScheme(
-    primary = Color(0xFFA64B30), onPrimary = Color.White,
-    primaryContainer = Color(0xFFFFDBC9), onPrimaryContainer = Color(0xFF592515),
-    secondary = Color(0xFF5E6652), secondaryContainer = Color(0xFFE2E8D6),
-    onSecondaryContainer = Color(0xFF1F241B),
-    tertiary = Color(0xFF716183), tertiaryContainer = Color(0xFFECDDF8),
-    onTertiaryContainer = Color(0xFF2A2138),
-    background = Color(0xFFFBF8F3), surface = Color(0xFFFBF8F3),
-    surfaceContainer = Color(0xFFF1EDE6), surfaceContainerLow = Color(0xFFF5F1EB),
-    surfaceContainerHigh = Color(0xFFEAE5DC), surfaceContainerHighest = Color(0xFFE3DDD3),
-    onSurface = Color(0xFF2E302B),
-    onSurfaceVariant = Color(0xFF73746B), outline = Color(0xFFA3A39A), outlineVariant = Color(0xFFE0DED5),
+    primary = Color(0xFF294FCC), onPrimary = Color.White,
+    primaryContainer = Color(0xFFDBE6FF), onPrimaryContainer = Color(0xFF102967),
+    surfaceTint = Color(0xFF294FCC), onBackground = Color(0xFF152039),
+    secondary = Color(0xFF445775), secondaryContainer = Color(0xFFE3EBFA),
+    onSecondaryContainer = Color(0xFF142846),
+    tertiary = Color(0xFF006D65), tertiaryContainer = Color(0xFFB7F3E7),
+    onTertiaryContainer = Color(0xFF003832),
+    background = Color(0xFFFCFDFF), surface = Color(0xFFFCFDFF),
+    surfaceContainer = Color(0xFFECF0F7), surfaceContainerLow = Color(0xFFF3F6FB),
+    surfaceContainerHigh = Color(0xFFE4EAF3), surfaceContainerHighest = Color(0xFFDCE3EE),
+    onSurface = Color(0xFF152039),
+    onSurfaceVariant = Color(0xFF515F74), outline = Color(0xFF78859B), outlineVariant = Color(0xFFD4DDEB),
     error = Color(0xFFBA1A1A), onError = Color.White, errorContainer = Color(0xFFFFDAD6),
     onErrorContainer = Color(0xFF410002)
 )
-// Warm dark companion to LightColors: same terracotta/sage/plum accents, but on a warm
-// charcoal base so cards, sheets and the editor chrome stay tonal instead of falling back
-// to the stock Material dark greys.
 private val DarkColors = darkColorScheme(
-    primary = Color(0xFFFFB595), onPrimary = Color(0xFF592515),
-    primaryContainer = Color(0xFF7A3A26), onPrimaryContainer = Color(0xFFFFDBC9),
-    secondary = Color(0xFFC6CEB8), onSecondary = Color(0xFF2A331F),
-    secondaryContainer = Color(0xFF404A35), onSecondaryContainer = Color(0xFFE2E8D6),
-    tertiary = Color(0xFFD4BDF0), onTertiary = Color(0xFF402D5A),
-    tertiaryContainer = Color(0xFF574064), onTertiaryContainer = Color(0xFFECDDF8),
-    background = Color(0xFF1C1D19), surface = Color(0xFF1C1D19),
-    onSurface = Color(0xFFEDE8DF),
-    surfaceContainer = Color(0xFF282924), surfaceContainerLow = Color(0xFF23241F),
-    surfaceContainerHigh = Color(0xFF33342E), surfaceContainerHighest = Color(0xFF3E3F39),
-    onSurfaceVariant = Color(0xFFC2C3B7), outline = Color(0xFF8D8E85), outlineVariant = Color(0xFF484943),
+    primary = Color(0xFFAEC5FF), onPrimary = Color(0xFF102967),
+    primaryContainer = Color(0xFF233F91), onPrimaryContainer = Color(0xFFDBE6FF),
+    surfaceTint = Color(0xFFAEC5FF), onBackground = Color(0xFFE7ECFA),
+    secondary = Color(0xFFB9C9E6), onSecondary = Color(0xFF1D3049),
+    secondaryContainer = Color(0xFF324661), onSecondaryContainer = Color(0xFFE3EBFA),
+    tertiary = Color(0xFF74DACC), onTertiary = Color(0xFF003731),
+    tertiaryContainer = Color(0xFF005049), onTertiaryContainer = Color(0xFFB7F3E7),
+    background = Color(0xFF101521), surface = Color(0xFF101521),
+    onSurface = Color(0xFFE7ECFA),
+    surfaceContainer = Color(0xFF1C2433), surfaceContainerLow = Color(0xFF171E2B),
+    surfaceContainerHigh = Color(0xFF252F40), surfaceContainerHighest = Color(0xFF303B4C),
+    onSurfaceVariant = Color(0xFFB7C3D8), outline = Color(0xFF8794AA), outlineVariant = Color(0xFF39465A),
     error = Color(0xFFFFB4AB), onError = Color(0xFF690005), errorContainer = Color(0xFF93000A),
     onErrorContainer = Color(0xFFFFDAD6)
 )
@@ -308,19 +308,25 @@ fun ColorScheme.withAmoled(): ColorScheme = copy(
     } else if (dark) darkSchemeFor(effective) else lightSchemeFor(effective)
     // The accent wins over wallpaper colors: picking a colour of your own is a deliberate choice.
     // Black and white is the exception, so that palette stays truly greyscale.
-    val tinted = AccentTones.tinted(base, AppTheme.effectiveAccent(effective, accent))
-    val colors = if (AppTheme.isAmoledEffective(amoled, dark)) tinted.withAmoled() else tinted
+    val colors = remember(base, effective, accent, amoled, dark) {
+        val tinted = AccentTones.tinted(base, AppTheme.effectiveAccent(effective, accent))
+        if (AppTheme.isAmoledEffective(amoled, dark)) tinted.withAmoled() else tinted
+    }
     val density = LocalDensity.current
     val scale = textScale.takeIf { it.isFinite() && it > 0f } ?: 1f
     CompositionLocalProvider(LocalDensity provides Density(density.density, density.fontScale * scale)) {
-        MaterialExpressiveTheme(colorScheme = colors, shapes = FolioMaterialShapes, motionScheme = MotionScheme.expressive(), typography = Typography(
-            displaySmall = TextStyle(fontSize = 38.sp, lineHeight = 44.sp),
-            headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 39.sp),
-            headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 34.sp),
-            headlineSmall = TextStyle(fontSize = 24.sp, lineHeight = 32.sp),
-            titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 22.sp, lineHeight = 28.sp),
-            titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp),
-            labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
-        ).withFontFamily(interfaceFont.family), content = content)
+        val type = remember(interfaceFont) {
+            Typography(
+                displaySmall = TextStyle(fontSize = 38.sp, lineHeight = 44.sp),
+                headlineLarge = TextStyle(fontSize = 32.sp, lineHeight = 39.sp),
+                headlineMedium = TextStyle(fontSize = 28.sp, lineHeight = 34.sp),
+                headlineSmall = TextStyle(fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 32.sp, letterSpacing = (-.6).sp),
+                titleLarge = TextStyle(fontWeight = FontWeight.SemiBold, letterSpacing = (-.3).sp, fontSize = 20.sp, lineHeight = 28.sp),
+                titleSmall = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 20.sp),
+                titleMedium = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 16.sp, lineHeight = 24.sp),
+                labelLarge = TextStyle(fontWeight = FontWeight.SemiBold, fontSize = 14.sp, lineHeight = 20.sp)
+            ).withFontFamily(interfaceFont.family)
+        }
+        MaterialExpressiveTheme(colorScheme = colors, shapes = FolioMaterialShapes, motionScheme = MotionScheme.standard(), typography = type, content = content)
     }
 }

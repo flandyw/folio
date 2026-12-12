@@ -21,8 +21,7 @@ import androidx.compose.ui.unit.dp
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.input.longPressAction
 import com.folio.notes.input.rememberLongPressGuard
-import com.folio.notes.settings.largeEditorControls
-import com.folio.notes.settings.showEditorToolNames
+import com.folio.notes.settings.LocalEditorControls
 import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioPopover
@@ -35,12 +34,11 @@ import com.folio.notes.ui.PopoverTile
 import com.folio.notes.ui.TextButton
 import com.folio.notes.workspace.LocalSplitView
 
-internal val EditorFloatingGroupHeight: Dp @Composable get() = if (showEditorToolNames()) (if (largeEditorControls()) 72.dp else 60.dp) else if (largeEditorControls()) 56.dp else 40.dp
-/** A floating group's side padding: the same gap as above and below its buttons, so a selected round button sits concentric in the pill's end. */
-internal val EditorGroupInset: Dp @Composable get() = (EditorFloatingGroupHeight - (if (largeEditorControls()) 48.dp else 36.dp)) / 2
+internal val EditorFloatingGroupHeight: Dp @Composable get() = LocalEditorControls.current.height + FolioSpacing.dp8
+internal val EditorGroupInset = FolioSpacing.dp4
 internal val DockIconSize = 22.dp
-internal val DockButtonWidth: Dp @Composable get() = if (largeEditorControls()) 48.dp else 40.dp
-internal val DockButtonHeight: Dp @Composable get() = if (largeEditorControls()) 48.dp else 36.dp
+internal val DockButtonWidth: Dp @Composable get() = LocalEditorControls.current.button
+internal val DockButtonHeight: Dp @Composable get() = LocalEditorControls.current.button
 /** The gap between neighbouring buttons in the left and right groups. */
 internal val DockGap = FolioSpacing.dp4
 /** Width of [buttons] dock buttons, each followed by a [DockGap] (so a row errs a gap wide, never narrow). */
@@ -55,9 +53,9 @@ private val BarGap = FolioSpacing.dp12
     Surface(
         modifier = modifier.height(EditorFloatingGroupHeight).guardUiTouches(),
         shape = FolioShapes.shape,
-        color = colors.surfaceContainerHigh,
+        color = colors.surface,
         contentColor = colors.onSurface,
-        shadowElevation = 6.dp,
+        shadowElevation = 3.dp,
         border = BorderStroke(1.dp, colors.outlineVariant.copy(alpha = .5f))
     ) { Box(Modifier.fillMaxHeight(), contentAlignment = Alignment.Center) { content() } }
 }
@@ -70,7 +68,7 @@ private val BarGap = FolioSpacing.dp12
 @Composable private fun ColumnScope.BarRows(stacked: Boolean, side: Dp, left: @Composable () -> Unit, right: @Composable () -> Unit, tools: @Composable () -> Unit) {
     val row = Modifier.fillMaxWidth().height(BarRowHeight).padding(horizontal = BarInset)
     if (stacked) {
-        FlowRow(Modifier.fillMaxWidth().heightIn(min = BarRowHeight).padding(horizontal = BarInset),
+        FlowRow(Modifier.fillMaxWidth().heightIn(min = DockButtonHeight + FolioSpacing.dp4).padding(horizontal = BarInset),
             horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.CenterVertically) { left(); right() }
         HorizontalDivider(Modifier.padding(horizontal = BarInset), color = BarTones.divider)
         Box(row, contentAlignment = Alignment.Center) { tools() }

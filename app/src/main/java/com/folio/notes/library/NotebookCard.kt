@@ -66,10 +66,10 @@ import com.folio.notes.ui.folioSelected
             }
         }
         Row(Modifier.padding(top = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).combinedClickable(onClick = open, onLongClick = onLongPress)) {
-                                Text(note.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(listOfNotNull("${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"}", folder, libraryLastEditedLabel(note.updated)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
+            Column(Modifier.weight(1f).combinedClickable(onClick = open, onLongClick = onLongPress)) {
+                Text(note.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(listOfNotNull("${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"}", folder, libraryLastEditedLabel(note.updated)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
             if (!selecting) NotebookMenu(rename, move, delete, examDetails, recordMark, duplicate, backupExcluded, onBackupToggle, onChangeCover, onTags, title = note.title, pinned = pinned, pin = pin, createLike = createLike, starred = note.starred, star = star, openContainingFolder = openContainingFolder)
         }
         if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -114,7 +114,7 @@ import com.folio.notes.ui.folioSelected
  * keeps its decorative cover and its title either way.
  */
 @Composable fun NotebookFace(note: Notebook, thumbnails: PageThumbnailCache, modifier: Modifier = Modifier) {
-    val preview = rememberNotebookPreview(note, thumbnails, with(LocalDensity.current) { 260.dp.roundToPx() })
+    val preview = if (note.pageCover) rememberNotebookPreview(note, thumbnails, with(LocalDensity.current) { 260.dp.roundToPx() }) else null
     val first = note.pages.firstOrNull()
     // Reserve the page's own aspect up front so the card never jumps when the preview
     // arrives a frame later; the decorative cover simply fills the same box until then.
@@ -147,14 +147,14 @@ import com.folio.notes.ui.folioSelected
     val isPdf = note.pages.any { it.pdfIndex != null }
     Box(modifier.clip(FolioShapes.shape).background(Color.White), contentAlignment = Alignment.Center) {
         if (imageBitmap != null) Image(imageBitmap, "First page preview of ${note.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        else Icon(if (isPdf) FolioIcons.Pdf else FolioIcons.Book, if (isPdf) "PDF notebook ${note.title}" else "Notebook ${note.title}")
+        else Icon(if (isPdf) FolioIcons.Pdf else FolioIcons.Book, if (isPdf) "PDF notebook ${note.title}" else "Notebook ${note.title}", tint = Color.DarkGray)
     }
 }
 
 /** The first page's preview, drawn once per revision and served from the cache after that. */
 @Composable private fun rememberNotebookPreview(note: Notebook, thumbnails: PageThumbnailCache, widthPx: Int): Bitmap? {
     val first = note.pages.firstOrNull()
-    var preview by remember(note.id, first?.id, first?.revision, widthPx) { mutableStateOf<Bitmap?>(null) }
+    var preview by remember(note.id, first?.id, widthPx) { mutableStateOf<Bitmap?>(null) }
     // Keep the previous preview until the new revision arrives so covers never flash blank.
     LaunchedEffect(note.id, first?.id, first?.revision, widthPx) {
         first?.let { preview = thumbnails.thumbnail(note.id, it, widthPx) }

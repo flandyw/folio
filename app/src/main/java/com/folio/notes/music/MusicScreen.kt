@@ -18,8 +18,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import com.folio.notes.ui.CollectionSearch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -28,7 +27,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,7 +55,7 @@ import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 
 /**
- * Music as a peer pane of the Library shell: the same shelf rhythm (header, continue card, search,
+ * Sheet music as a collection in Library: the same shelf rhythm (header, continue card, search,
  * chips, covers), with set lists in the place folders take for notebooks. Opening a score swaps
  * the shelf for the reader and asks the shell to hide its navigation ([onReaderMode]).
  */
@@ -199,26 +197,22 @@ import com.folio.notes.ui.FolioSpacing
             }
             // Like the notebook shelf: the title names the place, search and view controls sit beside it,
             // and set lists and folders are tiles above the scores instead of chips.
-            val roomy = maxWidth >= 720.dp
+            val roomy = maxWidth >= 920.dp
             val coverWidth = if (maxWidth >= 600.dp) 168.dp else 140.dp
             val home = selectedSet == null && selectedFolder == null && trimmed.isEmpty() && !filter.active
             @Composable fun SearchBox(modifier: Modifier) {
-                OutlinedTextField(query, { query = it }, modifier.semanticsLabel("Search scores"),
-                    placeholder = { Text(selectedSet?.let { "Search ${it.name}" } ?: selectedFolder?.let { "Search ${it.name}" } ?: "Search scores, composers, marks",
-                        maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                    leadingIcon = { Icon(FolioIcons.Search, null) },
-                    trailingIcon = { if (query.isNotEmpty()) IconButton({ query = ""; focusManager.clearFocus() }) { Icon(FolioIcons.Close, "Clear search") } },
-                    singleLine = true, shape = FolioShapes.shape,
-                    colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }))
+                val hint = selectedSet?.let { "Search ${it.name}" } ?: selectedFolder?.let { "Search ${it.name}" }
+                    ?: "Search scores, composers, marks"
+                CollectionSearch(query, hint, modifier.semanticsLabel("Search scores"), { query = it }, { query = "" })
             }
+            val compact = maxWidth < 480.dp
             Column(Modifier.fillMaxSize()) {
-                FolioScreenHeading(selectedSet?.name ?: selectedFolder?.name ?: if (favorites) "Favourites" else "Music",
+                FolioScreenHeading(selectedSet?.name ?: selectedFolder?.name ?: if (favorites) "Favourites" else "Sheet music",
                     leading = if (selectedSet != null || selectedFolder != null) { {
                         IconButton({ setId = null; folderId = null }) { Icon(FolioIcons.Back, "Back to all music") }
-                    } } else null) {
+                    } } else { {
+                        IconButton(onBack) { Icon(FolioIcons.Back, "Back to notebooks") }
+                    } }) {
                     if (ready) {
                         if (roomy) SearchBox(Modifier.width(300.dp))
                         // A set list keeps its running order, so sort and covers only apply elsewhere.
@@ -233,7 +227,7 @@ import com.folio.notes.ui.FolioSpacing
                                     }
                                 }
                             }
-                            IconButton({ listView = !listView }) {
+                            if (!compact) IconButton({ listView = !listView }) {
                                 Icon(if (listView) FolioIcons.Pages else FolioIcons.List, if (listView) "Switch to covers" else "Switch to list")
                             }
                         }
@@ -253,6 +247,10 @@ import com.folio.notes.ui.FolioSpacing
                         FolioMenuPopover(importMenu, { importMenu = false }, modifier = Modifier.guardUiTouches(), title = "Add to music") {
                             FolioMenuItem({ Text("Import sheet music PDFs") }, { importMenu = false; importPdfs() },
                                 leadingIcon = { Icon(FolioIcons.Pdf, null) }, enabled = !state.busy)
+                            if (compact && selectedSet == null) FolioMenuItem(
+                                { Text(if (listView) "Show covers" else "Show as list") },
+                                { importMenu = false; listView = !listView },
+                                leadingIcon = { Icon(if (listView) FolioIcons.Pages else FolioIcons.List, null) })
                             FolioMenuItem({ Text("New folder") }, { importMenu = false; newFolderWith = emptyList() },
                                 leadingIcon = { Icon(FolioIcons.FolderAdd, null) })
                             FolioMenuItem({ Text("New set list") }, { importMenu = false; newSetWith = emptyList() },

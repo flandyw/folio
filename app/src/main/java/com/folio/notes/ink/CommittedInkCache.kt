@@ -32,8 +32,31 @@ internal const val INK_TAIL_MAX = 16
  * keeps the frame after a stroke lands cheap.
  */
 internal fun vectorTailStart(previous: List<Stroke>, current: List<Stroke>, limit: Int = INK_TAIL_MAX): Int {
-    val start = appendedInkStart(previous, current)
-    return if (start == 0 || current.size - start > limit) -1 else start
+    return tailStart(appendedInkStart(previous, current), current.size, limit)
+}
+
+private fun tailStart(start: Int, size: Int, limit: Int = INK_TAIL_MAX) =
+    if (start == 0 || size - start > limit) -1 else start
+
+/** Page lists are immutable snapshots. Check their shared prefix only once per revision. */
+internal class InkPrefix {
+    private var raster: List<Stroke>? = null
+    private var page: List<Stroke>? = null
+    private var start = 0
+
+    fun start(previous: List<Stroke>, current: List<Stroke>): Int {
+        if (previous !== raster || current !== page) {
+            start = appendedInkStart(previous, current)
+            raster = previous
+            page = current
+        }
+        return start
+    }
+
+    fun clear() {
+        raster = null
+        page = null
+    }
 }
 
 /**
@@ -86,7 +109,12 @@ internal class CommittedInkCache(
     private var deferBroken = false
     private val staleDestination = RectF()
     private var bitmap: Bitmap? = null
+    private val prefix = InkPrefix()
     private var strokes: List<Stroke> = emptyList()
+        set(value) {
+            prefix.clear()
+            field = value
+        }
     private val viewport = Rect()
     private val clip = Rect()
     private val dirty = Rect()
@@ -196,7 +224,7 @@ internal class CommittedInkCache(
         boundsOf: (Stroke) -> FloatArray, renderOf: (Stroke) -> InkRenderer.RenderedStroke
     ): Boolean {
         val layer = bitmap ?: return false
-        val tail = vectorTailStart(strokes, current)
+        val tail = tailStart(prefix.start(strokes, current), current.size)
         if (tail < 0 || !viewport.contains(required)) return false
         canvas.drawBitmap(layer, null, destination, paint)
         drawRange(canvas, current, tail, viewport, boundsOf, renderOf)
@@ -269,8 +297,8 @@ internal class CommittedInkCache(
             layer = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             bitmap = layer
         }
-        val tail = if (viewportChanged) -1 else vectorTailStart(strokes, current)
-        val start = if (viewportChanged) 0 else appendedInkStart(strokes, current)
+        val start = if (viewportChanged) 0 else prefix.start(strokes, current)
+        val tail = tailStart(start, current.size)
         if (tail < 0) {
             // An edit inside the rastered ink repaints only where its strokes sit, when that is known.
             val repair = start == 0 && !viewportChanged && dirtyArea(changedInk(strokes, current), boundsOf)

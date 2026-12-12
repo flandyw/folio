@@ -1758,12 +1758,16 @@ class InkView(context: Context) : View(context) {
     private fun draftGeometry(stroke: Stroke): InkRenderer.RenderedStroke {
         val points = stroke.points
         if (draftPenPoints !== points) {
+            resetDraftGeometry()
             draftPenPoints = points
-            draftPenStroke = InkRenderer.IncrementalPenStroke()
-            draftHighlighter = InkRenderer.IncrementalHighlighterStroke()
         }
-        return if (stroke.tool == Tool.HIGHLIGHTER) draftHighlighter!!.update(points)
-            else draftPenStroke!!.update(points)
+        return if (stroke.tool == Tool.HIGHLIGHTER) {
+            val live = draftHighlighter ?: InkRenderer.IncrementalHighlighterStroke().also { draftHighlighter = it }
+            live.update(points)
+        } else {
+            val live = draftPenStroke ?: InkRenderer.IncrementalPenStroke().also { draftPenStroke = it }
+            live.update(points)
+        }
     }
     /**
      * Smoothed ink geometry by stroke identity. Strokes are immutable and untouched strokes

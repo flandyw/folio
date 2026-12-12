@@ -39,11 +39,11 @@ fun FolioSectionTabs(tabs: List<Pair<String, ImageVector>>, selected: String, on
     ) {
         tabs.forEach { (label, icon) ->
             val active = label == selected
-            val container by animateColorAsState(if (active) scheme.secondaryContainer else scheme.surfaceContainerLow, label = "sectionTab")
+            val container by animateColorAsState(if (active) scheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent, label = "sectionTab")
             Surface(
                 Modifier.clip(FolioShapes.shape).selectable(active, onClick = { onSelect(label) }, role = Role.Tab),
                 shape = FolioShapes.shape, color = container,
-                contentColor = if (active) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
+                contentColor = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
             ) {
                 Row(
                     Modifier.heightIn(min = 48.dp).padding(horizontal = FolioSpacing.dp16),

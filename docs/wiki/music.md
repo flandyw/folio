@@ -1,8 +1,10 @@
-# Music
+# Sheet music
 
 [Wiki home](README.md) · [Writing](writing.md) · [Data and backups](data-and-settings.md)
 
-**Music** is a separate offline library for PDF sheet music. Organise scores into folders and set lists, extract parts, add rehearsal marks and tempos, and read one or two fitted pages at a time with pinch zoom.
+Choose **Sheet music** in the Library sidebar or open **Library → … → Sheet music** on a phone. The back arrow returns to your notebooks. Folio stores scores and set lists separately on this device and excludes them from notebook backups.
+
+Use this collection for sheet-music PDFs. Organise scores into folders and set lists, extract parts, add rehearsal marks and tempos, and read one or two fitted pages at a time with pinch zoom.
 
 ## Library and set lists
 

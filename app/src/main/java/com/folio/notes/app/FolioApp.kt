@@ -74,6 +74,8 @@ import com.folio.notes.settings.LocalOpenBackupSettings
 import com.folio.notes.settings.LocalOpenWritingFollowSettings
 import com.folio.notes.settings.SettingsScreen
 import com.folio.notes.settings.rememberPref
+import com.folio.notes.settings.LocalEditorControls
+import com.folio.notes.settings.rememberEditorControls
 import com.folio.notes.study.FocalAccountPanel
 import com.folio.notes.study.StudyTimerScreen
 import com.folio.notes.ui.AppTheme
@@ -125,6 +127,19 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
     LaunchedEffect(focalEnabled) {
         if (!focalEnabled) { focalRoute = null; focalReview = null; focalAccountOpen = false }
     }
+    fun startWriting(infinite: Boolean) {
+        workspaceLibraryPurpose = null
+        focalRoute = null
+        showMusic = false
+        val title = if (infinite) "Canvas" else "Quick note"
+        val stamp = java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm"))
+        model.create("$title · $stamp",
+            AppPrefs.defaultCover(prefs.getInt(AppPrefs.DEFAULT_COVER, AppPrefs.DEFAULT_COVER_INDEX)),
+            if (infinite) Paper.DOTS else AppPrefs.defaultPaper(prefs.getString(AppPrefs.DEFAULT_PAPER, null)),
+            infinite = infinite,
+            pageCover = prefs.getBoolean(AppPrefs.DEFAULT_PAGE_COVER, AppPrefs.DEFAULT_PAGE_COVER_ENABLED),
+            folderId = AppPrefs.quickFolderId(prefs.getString(AppPrefs.QUICK_FOLDER, null), state.folders, state.folderId))
+    }
     fun openFocal(section: FocalSection) {
         workspaceLibraryPurpose = null
         showMusic = false
@@ -171,7 +186,6 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
         )
     }
     var amoled by rememberSaveable { mutableStateOf(prefs.getBoolean(AppTheme.AMOLED_PREF_KEY, false)) }
-    var splashDone by rememberSaveable { mutableStateOf(false) }
     // The accent, interface font and text scale live in preferences too, so they survive a restart and follow
     // edits made in Settings without the theme re-reading storage itself.
     val accentState = rememberAccentState()
@@ -564,6 +578,7 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
             // their own (the library shelf, progress, the sidebar logo) get a minimum gap instead.
             val topGap = (FolioSpacing.dp16 - padding.calculateTopPadding()).coerceAtLeast(0.dp)
             CompositionLocalProvider(LocalDestinationTopGap provides topGap,
+                LocalEditorControls provides rememberEditorControls(),
                 LocalOpenFocalStudy provides if (focalEnabled && !practiceOpen) ({ openFocal(FocalSection.STUDY) }) else null,
                 LocalFocalResult provides if (focalEnabled) ({ note, attempt ->
                     focalReview = note to attempt
@@ -586,7 +601,7 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
                 }
                 Box(Modifier.fillMaxSize().folioEntrance(screen)) {
                     when {
-                        state.loading -> ContainedLoadingIndicator(Modifier.align(Alignment.Center).semanticsLabel("Loading notebooks"))
+                        state.loading -> FolioSplash()
                         state.loadFailed -> Column(Modifier.align(Alignment.Center).padding(FolioSpacing.dp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                             Icon(FolioIcons.Alert, "Library failed to load")
                             Text("Your library couldn't be loaded", style = MaterialTheme.typography.titleLarge)
@@ -613,22 +628,8 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
                             musicContent = { onReaderMode ->
                                 MusicScreen(model, state, finger, haptics, shapeRecognition, onReaderMode = onReaderMode, onSettings = { settings = true }, onBack = { showMusic = false })
                             },
-                            onQuickCanvas = {
-                                workspaceLibraryPurpose = null; focalRoute = null; showMusic = false
-                                model.create("Canvas · ${java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm"))}",
-                                    AppPrefs.defaultCover(prefs.getInt(AppPrefs.DEFAULT_COVER, AppPrefs.DEFAULT_COVER_INDEX)),
-                                    Paper.DOTS, infinite = true,
-                                    pageCover = prefs.getBoolean(AppPrefs.DEFAULT_PAGE_COVER, AppPrefs.DEFAULT_PAGE_COVER_ENABLED),
-                                    folderId = AppPrefs.quickFolderId(prefs.getString(AppPrefs.QUICK_FOLDER, null), state.folders, state.folderId))
-                            },
-                            onQuickNote = {
-                                workspaceLibraryPurpose = null; focalRoute = null; showMusic = false
-                                model.create("Quick note · ${java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("d MMM HH:mm"))}",
-                                    AppPrefs.defaultCover(prefs.getInt(AppPrefs.DEFAULT_COVER, AppPrefs.DEFAULT_COVER_INDEX)),
-                                    AppPrefs.defaultPaper(prefs.getString(AppPrefs.DEFAULT_PAPER, null)),
-                                    pageCover = prefs.getBoolean(AppPrefs.DEFAULT_PAGE_COVER, AppPrefs.DEFAULT_PAGE_COVER_ENABLED),
-                                    folderId = AppPrefs.quickFolderId(prefs.getString(AppPrefs.QUICK_FOLDER, null), state.folders, state.folderId))
-                            },
+                            onQuickCanvas = { startWriting(infinite = true) },
+                            onQuickNote = { startWriting(infinite = false) },
                             onNew = { workspaceLibraryPurpose = null; focalRoute = null; showMusic = false; newNote = true },
                             onImport = { workspaceLibraryPurpose = null; focalRoute = null; showMusic = false; pdfPicker.launch(arrayOf("application/pdf")) },
                             onImportArchive = { workspaceLibraryPurpose = null; focalRoute = null; showMusic = false; archivePicker.launch(arrayOf("application/zip", "application/octet-stream", "application/x-zip-compressed")) },
@@ -813,8 +814,6 @@ internal val LocalFocalResult = staticCompositionLocalOf<((Notebook, ExamAttempt
                 onPdfModeChange = ::rememberPdfMode
             )
         }
-        // Once per launch of the app (it is saved, so rotation and recreation never replay it).
-        if (!splashDone) FolioSplash(onFinished = { splashDone = true })
     }
 }
 

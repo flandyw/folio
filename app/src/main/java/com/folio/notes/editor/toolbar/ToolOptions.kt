@@ -148,7 +148,7 @@ object EditorQuickPrefs {
  * colours, and everything else in collapsible sections. Each tool remembers its own values.
  */
 @Composable fun ToolOptionsPanel(tool: Tool, options: ToolOptions, onChange: (ToolOptions) -> Unit, quick: QuickColorsState, presets: ToolPresetState? = null, onApplyPreset: ((ToolPreset) -> Unit)? = null) {
-    val label = tool.name.lowercase().replaceFirstChar(Char::uppercase)
+    val label = toolLabel(tool)
     val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("preferences", 0)
     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -187,7 +187,7 @@ object EditorQuickPrefs {
                     toggleableItem(page == 0, if (tool == Tool.ERASER) "Size" else "Style", { page = 0 }, weight = 1f)
                     toggleableItem(page == 1, "Behaviour", { page = 1 }, weight = 1f)
                 }
-                if (page == 0) ToolStylePage(tool, options, onChange, quick, presets, onApplyPreset, prefs)
+                if (page == 0) ToolStylePage(tool, options, onChange, quick, presets, onApplyPreset)
                 else ToolBehaviourPage(tool, options, onChange, prefs)
             }
         }
@@ -196,12 +196,22 @@ object EditorQuickPrefs {
 
 @Composable private fun ToolStylePage(
     tool: Tool, options: ToolOptions, onChange: (ToolOptions) -> Unit, quick: QuickColorsState,
-    presets: ToolPresetState?, onApplyPreset: ((ToolPreset) -> Unit)?, prefs: SharedPreferences
+    presets: ToolPresetState?, onApplyPreset: ((ToolPreset) -> Unit)?
 ) {
     val group = WidthPresets.group(tool, options.style)
     val range = WidthPresets.range(group)
-    if (tool == Tool.ERASER) StrokeSample(options.width.coerceAtMost(24f), MaterialTheme.colorScheme.outline)
-    else InkSample(tool, options.color, options.width, options.opacity, options.style)
+    // Only the sample tracks a moving slider. A completed drag updates the document once.
+    var width by remember(tool, options) { mutableFloatStateOf(options.width) }
+    var opacity by remember(tool, options) { mutableFloatStateOf(options.opacity) }
+    if (tool == Tool.ERASER) EraserSample(width)
+    else InkSample(tool, options.color, width, opacity, options.style)
+    PopoverSlider(if (tool == Tool.ERASER) "Eraser diameter" else "Width",
+        String.format(Locale.ROOT, "%.1f pt", width), width, range,
+        { width = WidthPresets.clamp(group, it) }, onFinished = { onChange(options.copy(width = width)) })
+    if (tool != Tool.ERASER) {
+        PopoverSlider("Opacity", "${(opacity * 100).roundToInt()}%", opacity, 0.05f..1f,
+            { opacity = it }, onFinished = { onChange(options.copy(opacity = opacity)) })
+    }
     if (StrokeStyle.brushes(tool).isNotEmpty()) {
         val context = androidx.compose.ui.platform.LocalContext.current
         val widths = remember(context) { WidthPresetState(context.getSharedPreferences("ink-tools", 0)) }
@@ -209,12 +219,7 @@ object EditorQuickPrefs {
         BrushPicker(tool, options) { onChange(options.withBrush(tool, it, widths)) }
         Spacer(Modifier.height(FolioSpacing.dp4))
     }
-    PopoverSlider(if (tool == Tool.ERASER) "Eraser diameter" else "Width", String.format(Locale.ROOT, "%.1f pt", options.width), options.width, range,
-        { onChange(options.copy(width = WidthPresets.clamp(group, it))) })
-    if (tool != Tool.ERASER) {
-        PopoverSlider("Opacity", "${(options.opacity * 100).roundToInt()}%", options.opacity, 0.05f..1f, { onChange(options.copy(opacity = it)) })
-        InkColorsSection(options, onChange, quick, InkColors.groupOf(tool))
-    }
+    if (tool != Tool.ERASER) InkColorsSection(options, onChange, quick, InkColors.groupOf(tool))
     if (tool in ShapePickerTools) {
         Text("Line style", style = MaterialTheme.typography.labelLarge)
         // M3e button group: these are one choice, so they read as connected toggles.
@@ -714,4 +719,17 @@ private const val RANGE_CHARS = 12
             }, enabled = presetName.isNotBlank()) { Text("Save") }
         }
     )
+}
+
+/** Keep the two common eraser choices next to its diameter, using the same settings as Behaviour. */
+@Composable internal fun EraserShortcuts() {
+    val prefs = androidx.compose.ui.platform.LocalContext.current.getSharedPreferences("preferences", 0)
+    @Composable fun choice(key: String, label: String) {
+        val enabled by rememberPref(prefs, key) { it.getBoolean(key, false) }
+        FilterChip(enabled, { prefs.edit().putBoolean(key, !enabled).apply() },
+            label = { Text(label, maxLines = 1) },
+            leadingIcon = if (enabled) { { Icon(FolioIcons.Check, null, Modifier.size(16.dp)) } } else null)
+    }
+    choice(EditorQuickPrefs.ERASER_WHOLE_STROKE, "Whole strokes")
+    choice(EditorQuickPrefs.ERASER_SINGLE_STROKE, "Return after one")
 }

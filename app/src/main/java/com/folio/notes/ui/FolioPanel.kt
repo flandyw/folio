@@ -37,7 +37,7 @@ import com.folio.notes.input.guardUiTouches
                     scaleX = .96f + .04f * progress.value
                     scaleY = scaleX
                 }.width(panelWidth).heightIn(max = panelMaxHeight),
-                shape = if (landscape) FolioShapes.shape else FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh
+                shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surface
             ) {
                 Column {
                     Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp24, end = FolioSpacing.dp8, top = FolioSpacing.dp8, bottom = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {

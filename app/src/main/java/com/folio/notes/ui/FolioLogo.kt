@@ -26,20 +26,20 @@ import androidx.compose.ui.graphics.vector.PathParser
  */
 @Composable
 fun FolioLogo(modifier: Modifier = Modifier, fan: () -> Float = { 1f }, write: () -> Float = { 1f }) {
-    val tab = remember { PathParser().parsePathString(TAB).toPath() }
+    val ribbon = remember { PathParser().parsePathString(RIBBON).toPath() }
     Canvas(modifier.clip(RoundedCornerShape(25)).background(FolioTile)) {
         val f = fan()
         val w = write()
         // The art sits in the central 72 of the 108-unit adaptive-icon canvas.
         val k = size.minDimension / 72f
         withTransform({ scale(k, k, Offset.Zero); translate(-18f, -18f) }) {
-            sheet(BACK, f, -11f, Color(0xFF467D8B), shadow = false)
-            sheet(MIDDLE, f, 8f, Color(0xFFF1E0CD), shadow = true)
-            sheet(FRONT, 1f, 0f, Color(0xFFFBF8F3), shadow = true)
-            drawPath(tab, Color(0xFFAD4B2D))
+            sheet(BACK, f, -11f, Color(0xFF81ACFF), shadow = false)
+            sheet(MIDDLE, f, 8f, Color(0xFFB9D9FF), shadow = true)
+            sheet(FRONT, 1f, 0f, Color(0xFFFCFDFF), shadow = true)
+            drawPath(ribbon, Color(0xFFFF795A))
             LINES.forEachIndexed { index, (y, width) ->
                 val drawn = (w * LINES.size - index).coerceIn(0f, 1f)
-                if (drawn > 0f) drawRoundRect(Color(0xFF8BA8B0), Offset(44.5f, y),
+                if (drawn > 0f) drawRoundRect(Color(0xFF294FCC), Offset(45.5f, y),
                     Size((width * drawn).coerceAtLeast(LINE), LINE), CornerRadius(LINE / 2f))
             }
         }
@@ -55,16 +55,16 @@ private fun DrawScope.sheet(rest: Offset, fan: Float, angle: Float, color: Color
     }
 }
 
-/** `@color/folio_tile`, the powder blue behind the mark. */
-val FolioTile = Color(0xFFB6D0DE)
+/** `@color/folio_tile`, the cobalt behind the mark. */
+val FolioTile = Color(0xFF294FCC)
 
 private val SHEET = Size(34f, 38f)
 private val CORNER = CornerRadius(4.6f)
-private val SHADOW = Color(0x241F3A44)
+private val SHADOW = Color(0x24102967)
 private val FRONT = Offset(40.5f, 32.5f)
 private val MIDDLE = Offset(34.2f, 34.9f)
 private val BACK = Offset(33.6f, 37.3f)
-private const val LINE = 2.2f
+private const val LINE = 3f
 /** Each line's top and full width. */
-private val LINES = listOf(46.2f to 26f, 53.1f to 26f, 60f to 18f)
-private const val TAB = "M45.1,32.5 H52.5 V38.5 A2,2 0 0 1 50.5,40.5 H40.5 V37.1 A4.6,4.6 0 0 1 45.1,32.5 Z"
+private val LINES = listOf(48f to 23f, 55f to 18f, 62f to 12f)
+private const val RIBBON = "M46 32.5H55V44L50.5 41L46 44Z"

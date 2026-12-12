@@ -26,19 +26,19 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 /** Shared spatial spring. Compose honours the system animator duration scale. */
-internal fun <T> folioSpring() = spring<T>(dampingRatio = .76f, stiffness = 380f)
+internal fun <T> folioSpring() = spring<T>(dampingRatio = .92f, stiffness = 620f)
 
 /** An entrance on the existing composition: never retain a second editor or input surface. */
 @Composable internal fun Modifier.folioEntrance(key: Any = Unit): Modifier {
     val progress = remember { Animatable(0f) }
     LaunchedEffect(key) {
         progress.snapTo(0f)
-        progress.animateTo(1f, folioSpring())
+        progress.animateTo(1f, tween(130, easing = FastOutSlowInEasing))
     }
     return graphicsLayer {
         val value = progress.value
         alpha = value.coerceIn(0f, 1f)
-        translationY = (1f - value) * 16f * density
+        translationY = (1f - value) * 6f * density
     }
 }
 

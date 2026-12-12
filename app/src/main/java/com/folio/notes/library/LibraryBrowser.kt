@@ -82,7 +82,7 @@ internal val LibraryNavWidth = 280.dp
     folders: List<Folder>, openFolder: String?, place: LibraryPlace, tag: String?, tags: List<String>,
     expanded: Set<String>, counts: LibraryCounts, drag: NotebookDragState?,
     onPlace: (LibraryPlace) -> Unit, onFolder: (String) -> Unit, onExpand: (String) -> Unit, onTag: (String) -> Unit,
-    onHoverOpen: (String?) -> Unit, onNewFolder: () -> Unit, onFiles: (() -> Unit)?, onFinishDrag: () -> Unit,
+    onHoverOpen: (String?) -> Unit, onNewFolder: () -> Unit, onFiles: (() -> Unit)?, onScores: (() -> Unit)?, onFinishDrag: () -> Unit,
     modifier: Modifier = Modifier, filesActive: Boolean = false,
 ) {
     val list = rememberLazyListState()
@@ -110,6 +110,7 @@ internal val LibraryNavWidth = 280.dp
                             modifier = item.drop()?.let { Modifier.notebookDropTarget(drag, it, onHoverOpen = if (item == LibraryPlace.UNFILED) ({ onHoverOpen(null) }) else null) } ?: Modifier) { onPlace(item) }
                     }
                     if (onFiles != null) item(key = "files") { LibrarySidebarRow("Tablet files", FolioIcons.Tablet, filesActive, onClick = onFiles) }
+                    if (onScores != null) item(key = "scores") { LibrarySidebarRow("Sheet music", FolioIcons.Music, false, onClick = onScores) }
                     item(key = "folders") {
                         LibrarySidebarHeading("Folders") {
                             IconButton(onNewFolder, modifier = Modifier.size(FolioTouch.target)) { Icon(FolioIcons.FolderAdd, "New folder", Modifier.size(20.dp)) }
@@ -143,17 +144,6 @@ internal val LibraryNavWidth = 280.dp
     }
 }
 
-/** A one-tap way to start writing, beside the continue card at the top of the home shelf. */
-@Composable internal fun QuickStartTile(icon: ImageVector, label: String, detail: String, enabled: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    Surface(onClick, modifier, enabled = enabled, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
-        Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-            Icon(icon, null, Modifier.padding(bottom = FolioSpacing.dp4), tint = MaterialTheme.colorScheme.primary)
-            Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-        }
-    }
-}
-
 @Composable private fun LibrarySidebarHeading(title: String, actions: @Composable RowScope.() -> Unit = {}) {
     Row(Modifier.fillMaxWidth().padding(start = FolioSpacing.dp12, top = FolioSpacing.dp12).heightIn(min = FolioTouch.target), verticalAlignment = Alignment.CenterVertically) {
         Text(title, Modifier.weight(1f), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -167,8 +157,8 @@ internal val LibraryNavWidth = 280.dp
     iconTint: Color? = null, depth: Int? = null, expanded: Boolean? = null, strong: Boolean = false, onExpand: () -> Unit = {}, onClick: () -> Unit,
 ) {
     Surface(onClick = onClick, shape = FolioShapes.shape,
-        color = if (!active) Color.Transparent else if (strong) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
-        contentColor = if (active && strong) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurface,
+        color = if (!active) Color.Transparent else if (strong) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+        contentColor = if (active && strong) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
         modifier = modifier.fillMaxWidth().semantics { selected = active }) {
         Row(Modifier.heightIn(min = FolioTouch.target).padding(start = FolioSpacing.dp12 + FolioSpacing.dp16 * (depth ?: 0), end = if (expanded != null) FolioSpacing.dp4 else FolioSpacing.dp12),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
