@@ -1,237 +1,184 @@
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class, kotlinx.coroutines.FlowPreview::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.editor.page
 
-import com.folio.notes.ui.FilterChip
-import com.folio.notes.ui.FilledTonalButton
-import com.folio.notes.ui.FolioIcons
-import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.grid.GridCells
-import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items as gridItems
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.zIndex
 import com.folio.notes.app.FolioState
 import com.folio.notes.app.FolioViewModel
 import com.folio.notes.editor.EditorBrowserState
 import com.folio.notes.editor.EditorOverlayState
-import com.folio.notes.editor.dialogs.BatchPagesPanel
 import com.folio.notes.editor.dialogs.EditorPageDialogs
+import com.folio.notes.model.NotePage
+import com.folio.notes.model.Notebook
 import com.folio.notes.model.PageFilter
-import com.folio.notes.model.countOf
-import com.folio.notes.model.displayTitle
-import com.folio.notes.model.organizePages
+import com.folio.notes.model.browserResults
 import com.folio.notes.model.resolvePageLabel
+import com.folio.notes.ui.CollectionSearch
+import com.folio.notes.ui.ExpressiveMark
+import com.folio.notes.ui.FilledTonalButton
+import com.folio.notes.ui.FolioButtonGroup
+import com.folio.notes.ui.FolioIcons
 import com.folio.notes.ui.FolioPanel
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.IconButton
-import com.folio.notes.ui.OutlinedButton
 import com.folio.notes.ui.TextButton
-import kotlin.math.roundToInt
 
 @Composable internal fun EditorPageBrowser(state: FolioState, model: FolioViewModel, overlays: EditorOverlayState,
     browser: EditorBrowserState, jumpTo: (Int) -> Unit, addPage: () -> Unit, revealNewPage: (Int) -> Unit,
     openPaperMenu: (Boolean) -> Unit, onExport: () -> Unit) {
+    var showing by overlays.pageBrowser
+    if (!showing) return
     val note = state.active ?: return
     val page = state.page ?: return
-    val keyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    var pageQuery by browser.query
-    var pageFilter by browser.filter
-    var pageNumber by browser.number
-    var pageBrowserGrid by browser.grid
-    var pageJumpExpanded by browser.jumpExpanded
-    var pageBrowser by overlays.pageBrowser
-    var namedPage by overlays.namedPage
-    var pageTitle by overlays.pageTitle
-    var movingPage by overlays.movingPage
-    var destinationPage by overlays.destinationPage
-    var deletingPage by overlays.deletingPage
-    var batching by remember { mutableStateOf(false) }
-    val pdfLabels by produceState<Map<Int, String>>(emptyMap(), note.id) { value = runCatching { model.repository.pdfs.pdfPageLabels(note.id) }.getOrDefault(emptyMap()) }
-    if (batching) BatchPagesPanel(note, model, onExport) { batching = false }
-    if (pageBrowser) FolioPanel(title = "Notebook pages", onDismissRequest = { pageBrowser = false }) {
-        val visiblePages = remember(note.pages, pageQuery, pageFilter, pdfLabels) {
-            val labelled = resolvePageLabel(note.pages, pdfLabels, pageQuery)
-            organizePages(note.pages, if (labelled != null && pageQuery.toIntOrNull() == null) (labelled + 1).toString() else pageQuery, pageFilter)
+    var query by browser.query
+    var filter by browser.filter
+    var grid by browser.grid
+    var jumping by browser.jumpExpanded
+    var selection by remember(note.id) { mutableStateOf<Set<String>?>(null) }
+    val selected = selection
+    fun close() { showing = false; jumping = false }
+    fun open(index: Int) { jumpTo(index); close() }
+    fun reveal(index: Int) { revealNewPage(index); close() }
+    // PDFBox opens the source file, so only request labels for a search or jump.
+    var needLabels by remember(note.id) { mutableStateOf(false) }
+    LaunchedEffect(jumping, query.isNotBlank()) { if (jumping || query.isNotBlank()) needLabels = true }
+    val labels by produceState<Map<Int, String>>(emptyMap(), note.id, needLabels) {
+        if (needLabels && note.pages.any { it.pdfIndex != null }) {
+            value = try { model.repository.pdfs.pdfPageLabels(note.id) }
+            catch (cancelled: kotlinx.coroutines.CancellationException) { throw cancelled }
+            catch (_: Exception) { emptyMap() }
         }
-        val canDrag = !pageBrowserGrid && pageQuery.isBlank() && pageFilter == PageFilter.ALL
-        val browserPages = rememberLazyListState()
-        val browserGrid = rememberLazyGridState()
-        LaunchedEffect(pageQuery, pageFilter, pageBrowserGrid) {
-            val current = visiblePages.indexOfFirst { it.value.id == page.id }
-            if (pageBrowserGrid) browserGrid.scrollToItem(current.coerceAtLeast(0))
-            else browserPages.scrollToItem(current.coerceAtLeast(0))
-        }
-        fun goToPage() {
-            val target = resolvePageLabel(note.pages, pdfLabels, pageNumber) ?: return
-            keyboard?.hide(); jumpTo(target); pageBrowser = false; pageNumber = ""
-        }
-        OutlinedTextField(pageQuery, { pageQuery = it }, Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24),
-            label = { Text("Find a page by name or number") }, placeholder = { Text("e.g. Quadratics or 12") }, singleLine = true,
-            shape = FolioShapes.shape,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-            leadingIcon = { Icon(FolioIcons.Search, null) }, trailingIcon = { if (pageQuery.isNotEmpty()) IconButton({ pageQuery = "" }) { Icon(FolioIcons.Close, "Clear page search") } })
-        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp24), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            PageFilter.entries.forEach { option ->
-                FilterChip(pageFilter == option, { pageFilter = option }, { Text(option.label) })
-            }
-        }
-        TextButton({ pageJumpExpanded = !pageJumpExpanded }, modifier = Modifier.padding(horizontal = FolioSpacing.dp24)) {
-            Icon(FolioIcons.Hash, null); Spacer(Modifier.width(FolioSpacing.dp8))
-            Text(if (pageJumpExpanded) "Hide page jump" else "Go to a page number")
-        }
-        if (pageJumpExpanded) Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            val jumpFocus = remember { androidx.compose.ui.focus.FocusRequester() }
-            LaunchedEffect(Unit) { jumpFocus.requestFocus() }
-            OutlinedTextField(pageNumber, { pageNumber = it.take(100) },
-                label = { Text("Page number, name or PDF label") }, supportingText = { Text(if (pageNumber.isNotBlank() && resolvePageLabel(note.pages, pdfLabels, pageNumber) == null) "No page matches. Enter a page number, title or PDF label." else "Use label:3 for printed PDF page 3, or name:12 for a page named 12.") }, singleLine = true,
-                isError = pageNumber.isNotBlank() && resolvePageLabel(note.pages, pdfLabels, pageNumber) == null,
-                shape = FolioShapes.shape,
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text, imeAction = ImeAction.Go),
-                keyboardActions = KeyboardActions(onGo = { goToPage() }),
-                modifier = Modifier.weight(1f).focusRequester(jumpFocus))
-            FilledTonalButton(::goToPage,
-                enabled = resolvePageLabel(note.pages, pdfLabels, pageNumber) != null) { Text("Go") }
-        }
-        Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24), verticalAlignment = Alignment.CenterVertically) {
-            Text(if (canDrag) "Long-press a page and drag to reorder it." else "${countOf(visiblePages.size, "page")} · tap to open", Modifier.weight(1f), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            TextButton({ pageBrowser = false; batching = true }) { Text("Select pages") }
-            IconButton({ pageBrowserGrid = !pageBrowserGrid }) {
-                Icon(if (pageBrowserGrid) FolioIcons.List else FolioIcons.Pages,
-                    if (pageBrowserGrid) "Show page list" else "Show page thumbnails")
-            }
-        }
-        val reorderColor = MaterialTheme.colorScheme.primary
-        val rowHeight = 112.dp
-        // Rows sit 8 dp apart, so one row of travel is the row plus its gap.
-        val rowHeightPx = with(LocalDensity.current) { (rowHeight + FolioSpacing.dp8).toPx() }
-        var dragFrom by remember { mutableStateOf<Int?>(null) }
-        var dragDelta by remember { mutableFloatStateOf(0f) }
-        var dragY by remember { mutableStateOf<Float?>(null) }
-        var dragScroll by remember { mutableFloatStateOf(0f) }
-        LaunchedEffect(dragFrom) {
-            while (dragY != null && dragFrom != null) {
-                val y = dragY!!
-                val height = browserPages.layoutInfo.viewportSize.height
-                val delta = when { y < 80f -> -18f; y > height - 80f -> 18f; else -> 0f }
-                if (delta != 0f) { var consumed = 0f; browserPages.scroll { consumed = scrollBy(delta) }; dragScroll += consumed }
-                kotlinx.coroutines.delay(24)
-            }
-        }
-        val insertion = dragFrom?.let { (it + ((dragDelta + dragScroll) / rowHeightPx).roundToInt()).coerceIn(0, note.pages.lastIndex) }
-        if (insertion != null) Text("Release to move page ${dragFrom!! + 1} to position ${insertion + 1}", Modifier.padding(horizontal = FolioSpacing.dp24), style = MaterialTheme.typography.labelMedium)
-        if (pageBrowserGrid && visiblePages.isNotEmpty()) LazyVerticalGrid(
-            columns = GridCells.Adaptive(144.dp), state = browserGrid,
-            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
-            contentPadding = PaddingValues(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp8),
-            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)
-        ) {
-            gridItems(visiblePages, key = { it.value.id }) { (index, item) ->
-                var menu by remember(item.id) { mutableStateOf(false) }
-                Surface(onClick = { jumpTo(index); pageBrowser = false }, shape = FolioShapes.shape,
-                    color = if (index == state.pageIndex) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
-                    Column(Modifier.padding(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                        PageThumbnail(note.id, item, model.thumbnails, Modifier.fillMaxWidth().height(152.dp), previewWidth = 144.dp)
-                        Text(item.displayTitle(index), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text("${index + 1}", Modifier.weight(1f), style = MaterialTheme.typography.labelMedium)
-                            IconButton({ model.togglePageBookmark(item.id) }) {
-                                Icon(if (item.bookmarked) FolioIcons.BookmarkFilled else FolioIcons.Bookmark, if (item.bookmarked) "Remove bookmark from page ${index + 1}" else "Bookmark page ${index + 1}")
-                            }
-                            Box {
-                                IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "Page ${index + 1} options") }
-                                PageRowMenu(item, menu, { menu = false },
-                                    canMoveUp = index > 0, canMoveDown = index < note.pages.lastIndex, canDelete = note.pages.size > 1,
-                                    onName = { namedPage = item; pageTitle = item.title }, onBookmark = { model.togglePageBookmark(item.id) },
-                                    onRedoFlag = { model.setPageRedoFlag(note.id, item.id, !item.redoFlag) },
-                                    onMoveTo = { movingPage = item.id; destinationPage = (index + 1).toString() },
-                                    onMoveUp = { model.movePage(index, index - 1) }, onMoveDown = { model.movePage(index, index + 1) },
-                                    onInsert = { revealNewPage(model.insertPage(index + 1)); pageBrowser = false }, onDuplicate = { model.duplicatePage(index)?.let { revealNewPage(it); pageBrowser = false } },
-                                    onDelete = { deletingPage = item.id })
-                            }
-                        }
-                    }
+    }
+    val visible = remember(note.pages, query, filter, labels) { browserResults(note.pages, labels, query, filter) }
+    val list = rememberLazyGridState()
+    LaunchedEffect(grid, query, filter, labels) {
+        if (visible.isNotEmpty()) list.scrollToItem(visible.indexOfFirst { it.value.id == page.id }.coerceAtLeast(0))
+    }
+    val canDrag = !grid && selected == null && query.isBlank() && filter == PageFilter.ALL
+    FolioPanel(title = if (selected == null) "Pages" else "${selected.size} selected", onDismissRequest = ::close,
+        actions = {
+            if (selected == null) {
+                IconButton({ jumping = !jumping }) {
+                    Icon(if (jumping) FolioIcons.Search else FolioIcons.Hash, if (jumping) "Search pages" else "Go to page")
                 }
             }
-        } else LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false), state = browserPages, contentPadding = PaddingValues(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            if (visiblePages.isEmpty()) item {
-                Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                    Icon(FolioIcons.SearchOff, null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Text("No pages match", style = MaterialTheme.typography.titleSmall)
-                    Text("Try another name or filter.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    FilledTonalButton({ pageQuery = ""; pageFilter = PageFilter.ALL }) { Text("Show all pages") }
-                }
+            IconButton({ grid = !grid }) {
+                Icon(if (grid) FolioIcons.List else FolioIcons.Pages, if (grid) "Show page list" else "Show thumbnails")
             }
-            items(visiblePages, key = { it.value.id }) { (index, item) ->
-                val dragging = dragFrom == index
-                PageRow(item, index, state.pageIndex == index, dragging,
-                    Modifier.height(rowHeight)
-                        .then(if (insertion == index && dragFrom != index) Modifier.drawBehind { drawLine(reorderColor, androidx.compose.ui.geometry.Offset.Zero, androidx.compose.ui.geometry.Offset(size.width, 0f), 4.dp.toPx()) } else Modifier)
-                        .zIndex(if (dragging) 1f else 0f)
-                        .graphicsLayer { translationY = if (dragging) dragDelta else 0f }
-                        .pointerInput(item.id, index, canDrag, note.pages.size) {
-                            if (canDrag) detectDragGesturesAfterLongPress(
-                                onDragStart = { dragFrom = index; dragDelta = 0f; dragScroll = 0f; dragY = browserPages.layoutInfo.visibleItemsInfo.firstOrNull { it.key == item.id }?.offset?.toFloat() ?: 0f },
-                                onDrag = { change, amount -> change.consume(); dragDelta += amount.y; dragY = (browserPages.layoutInfo.visibleItemsInfo.firstOrNull { it.key == item.id }?.offset ?: 0) + change.position.y },
-                                onDragEnd = {
-                                    val from = dragFrom
-                                    if (from != null) {
-                                        val to = (from + ((dragDelta + dragScroll) / rowHeightPx).roundToInt()).coerceIn(0, note.pages.lastIndex)
-                                        if (to != from) model.movePage(from, to)
-                                    }
-                                    dragFrom = null; dragDelta = 0f; dragY = null; dragScroll = 0f
-                                },
-                                onDragCancel = { dragFrom = null; dragDelta = 0f; dragY = null; dragScroll = 0f }
-                            )
-                        },
-                    onOpen = { jumpTo(index); pageBrowser = false },
-                    onMoveUp = { model.movePage(index, index - 1) }, onMoveDown = { model.movePage(index, index + 1) },
-                    onDuplicate = { model.duplicatePage(index)?.let { revealNewPage(it); pageBrowser = false } }, onInsert = { revealNewPage(model.insertPage(index + 1)); pageBrowser = false },
-                    onDelete = { deletingPage = item.id },
-                    onName = { namedPage = item; pageTitle = item.title },
-                    onBookmark = { model.togglePageBookmark(item.id) },
-                    onRedoFlag = { model.setPageRedoFlag(note.id, item.id, !item.redoFlag) },
-                    onMoveTo = { movingPage = item.id; destinationPage = (index + 1).toString() },
-                    canMoveUp = index > 0, canMoveDown = index < note.pages.lastIndex, canDelete = note.pages.size > 1,
-                    noteId = note.id, thumbnails = model.thumbnails)
+        }) {
+        if (jumping && selected == null) PageJump(browser, note.pages, labels, ::open)
+        else CollectionSearch(query, "Find by name, number or PDF label", Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16),
+            { query = it }, { query = "" }, {
+                if (selected == null && query.isNotBlank()) visible.singleOrNull()?.let { open(it.index) }
+            })
+        Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = FolioSpacing.dp16),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+            if (selected == null) TextButton({ jumping = false; selection = emptySet() }) {
+                Icon(FolioIcons.Checklist, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(FolioSpacing.dp4))
+                Text("Select")
+            } else {
+                TextButton({ selection = null }) { Text("Done") }
+                TextButton({ selection = selected + visible.map { it.value.id } }, enabled = visible.isNotEmpty()) {
+                    Text(if (visible.size == note.pages.size) "Select all" else "Select results")
+                }
+                TextButton({ selection = emptySet() }, enabled = selected.isNotEmpty()) { Text("Clear") }
+            }
+            if (!jumping) PageFilter.entries.forEach { option ->
+                com.folio.notes.ui.FilterChip(filter == option, { filter = option }, { Text(option.label) })
             }
         }
-        HorizontalDivider()
-        FlowRow(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp12),
-            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-            FilledTonalButton({ addPage(); pageBrowser = false }) {
-                Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Add page")
+        BrowserPages(list, visible, grid, canDrag, page.id, note, model.thumbnails, selected, model::movePage) { index, command ->
+            val item = note.pages[index]
+            when (command) {
+                PageCommand.OPEN -> if (selected == null) open(index)
+                    else selection = if (item.id in selected) selected - item.id else selected + item.id
+                PageCommand.NAME -> { overlays.namedPage.value = item; overlays.pageTitle.value = item.title }
+                PageCommand.BOOKMARK -> model.togglePageBookmark(item.id)
+                PageCommand.FLAG -> model.setPageRedoFlag(note.id, item.id, !item.redoFlag)
+                PageCommand.POSITION -> { overlays.movingPage.value = item.id; overlays.destinationPage.value = (index + 1).toString() }
+                PageCommand.UP -> model.movePage(index, index - 1)
+                PageCommand.DOWN -> model.movePage(index, index + 1)
+                PageCommand.INSERT -> reveal(model.insertPage(index + 1))
+                PageCommand.DUPLICATE -> model.duplicatePage(index)?.let(::reveal)
+                PageCommand.DELETE -> overlays.deletingPage.value = item.id
             }
-            OutlinedButton({ revealNewPage(model.insertPage(state.pageIndex + 1)); pageBrowser = false }) {
-                Text("Insert after ${state.pageIndex + 1}")
+        }
+        if (visible.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12), horizontalAlignment = Alignment.CenterHorizontally) {
+                ExpressiveMark(FolioIcons.SearchOff, 48.dp)
+                Text("No pages match", style = MaterialTheme.typography.titleMedium)
+                TextButton({ query = ""; filter = PageFilter.ALL; jumping = false }) { Text("Show all pages") }
             }
-            TextButton({ model.duplicatePage()?.let { revealNewPage(it) }; pageBrowser = false }) {
-                Icon(FolioIcons.Copy, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Duplicate")
-            }
-            TextButton({ pageBrowser = false; openPaperMenu(true) }) { Text("Choose paper") }
+        }
+        if (canDrag && visible.size > 1) {
+            Text("Hold a page and drag to reorder", Modifier.padding(horizontal = FolioSpacing.dp16),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (selected != null) PageSelection(note, model, selected, { selection = null }) { close(); onExport() }
+        else FolioButtonGroup(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp8)) {
+            clickableItem({ addPage(); close() }, "Add page", icon = { Icon(FolioIcons.Plus, null) })
+            clickableItem({ reveal(model.insertPage(state.pageIndex + 1)) }, "Insert after ${state.pageIndex + 1}")
+            clickableItem({ model.duplicatePage()?.let(::reveal) ?: close() }, "Duplicate")
+            clickableItem({ close(); openPaperMenu(true) }, "Choose paper")
         }
         EditorPageDialogs(note, model, overlays)
+    }
+}
+
+@Composable private fun PageJump(browser: EditorBrowserState, pages: List<NotePage>, labels: Map<Int, String>, open: (Int) -> Unit) {
+    var number by browser.number
+    val target = remember(pages, labels, number) { resolvePageLabel(pages, labels, number) }
+    val focus = remember { FocusRequester() }
+    fun go() { if (target != null) { number = ""; open(target) } }
+    LaunchedEffect(Unit) { focus.requestFocus() }
+    Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        val invalid = number.isNotBlank() && target == null
+        OutlinedTextField(number, { number = it.take(100) }, Modifier.weight(1f).focusRequester(focus),
+            label = { Text("Page number, name or PDF label") }, singleLine = true, shape = FolioShapes.shape,
+            isError = invalid, supportingText = { Text(if (invalid) "Enter a unique page name, number or label." else "Use label:3 for a PDF label or name:12 for a title.") },
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Go), keyboardActions = KeyboardActions(onGo = { go() }))
+        FilledTonalButton(::go, enabled = target != null) { Text("Go") }
+    }
+}
+
+@Composable private fun ColumnScope.BrowserPages(
+    list: LazyGridState, visible: List<IndexedValue<NotePage>>, grid: Boolean, canDrag: Boolean, currentId: String,
+    note: Notebook, thumbnails: PageThumbnailCache, selection: Set<String>?, move: (Int, Int) -> Unit,
+    command: (Int, PageCommand) -> Unit,
+) {
+    val rowHeight = 112.dp
+    val stride = with(LocalDensity.current) { (rowHeight.roundToPx() + FolioSpacing.dp8.roundToPx()).toFloat() }
+    val reorder = remember(stride, note.pages.size, canDrag) { PageReorder(stride, note.pages.lastIndex) }
+    if (canDrag) reorder.ScrollAtEdges(list)
+    if (visible.isEmpty()) return
+    BoxWithConstraints(Modifier.fillMaxWidth().weight(1f, fill = false)) {
+        val compact = maxWidth < 432.dp
+        LazyVerticalGrid(columns = if (grid) GridCells.Adaptive(168.dp) else GridCells.Fixed(1), state = list,
+            contentPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp4),
+            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            items(visible, key = { it.value.id }, contentType = { grid }) { (index, item) ->
+                val drag = if (canDrag) reorder.modifier(list, item.id, index, MaterialTheme.colorScheme.primary, move) else Modifier
+                PageBrowserItem(note.id, item, index, note.pages.lastIndex, thumbnails, grid, compact, item.id == currentId,
+                    selection?.contains(item.id), reorder.source == index, if (grid) Modifier else Modifier.height(rowHeight).then(drag)) {
+                    command(index, it)
+                }
+            }
+        }
     }
 }

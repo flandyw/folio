@@ -12,3 +12,24 @@ internal fun resolvePageLabel(pages: List<NotePage>, pdfLabels: Map<Int, String>
     return pages.indices.filter { index -> (!labelOnly && pages[index].title.trim().equals(wanted, true)) || (!nameOnly && pages[index].pdfIndex?.let { pdfLabels[it]?.equals(wanted, true) } == true) }.singleOrNull()
 }
 
+
+/** An explicit label or name is exact. Keep duplicate matches available to pick from. */
+internal fun browserResults(pages: List<NotePage>, labels: Map<Int, String>, query: String, filter: PageFilter): List<IndexedValue<NotePage>> {
+    val text = query.trim()
+    val labelOnly = text.startsWith("label:", true)
+    val nameOnly = text.startsWith("name:", true)
+    if (!labelOnly && !nameOnly) {
+        val number = text.toIntOrNull()
+        if (number != null && number in 1..pages.size) {
+            val page = pages[number - 1]
+            return if (page.matchesFilter(filter)) listOf(IndexedValue(number - 1, page)) else emptyList()
+        }
+        return organizePages(pages, text, filter, labels)
+    }
+    val wanted = text.substringAfter(':').trim()
+    if (wanted.isBlank()) return emptyList()
+    return pages.withIndex().filter { (_, page) ->
+        val candidate = if (labelOnly) page.pdfIndex?.let(labels::get) else page.title.trim()
+        page.matchesFilter(filter) && candidate.equals(wanted, ignoreCase = true)
+    }
+}

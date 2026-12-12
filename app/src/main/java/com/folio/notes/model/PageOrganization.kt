@@ -5,12 +5,23 @@ enum class PageFilter(val label: String) { ALL("All pages"), BOOKMARKED("Bookmar
 
 fun NotePage.displayTitle(index: Int): String = title.ifBlank { "Page ${index + 1}" }
 
-fun organizePages(pages: List<NotePage>, query: String = "", filter: PageFilter = PageFilter.ALL): List<IndexedValue<NotePage>> {
-    val words = query.trim().split(Regex("[\\s\\p{Z}]+")).filter { it.isNotBlank() }
+internal fun NotePage.matchesFilter(filter: PageFilter) = when (filter) {
+    PageFilter.ALL -> true
+    PageFilter.BOOKMARKED -> bookmarked
+    PageFilter.REDO -> redoFlag
+}
+
+private val pageWordBreak = Regex("[\\s\\p{Z}]+")
+
+fun organizePages(pages: List<NotePage>, query: String = "", filter: PageFilter = PageFilter.ALL,
+    labels: Map<Int, String> = emptyMap()): List<IndexedValue<NotePage>> {
+    val words = query.trim().split(pageWordBreak).filter { it.isNotBlank() }
     return pages.withIndex().filter { (index, page) ->
-        (filter != PageFilter.BOOKMARKED || page.bookmarked) &&
-            (filter != PageFilter.REDO || page.redoFlag) &&
-            words.all { word -> "Page ${index + 1} ${page.title}".contains(word, ignoreCase = true) }
+        if (!page.matchesFilter(filter)) return@filter false
+        if (words.isEmpty()) return@filter true
+        val label = page.pdfIndex?.let(labels::get).orEmpty()
+        val title = "Page ${index + 1} ${page.title} $label"
+        words.all { title.contains(it, ignoreCase = true) }
     }
 }
 
