@@ -24,6 +24,10 @@ internal fun browsePages(pages: List<NotePage>, labels: Map<Int, String>, query:
             val page = pages[number - 1]
             return if (page.matchesFilter(filter)) listOf(IndexedValue(number - 1, page)) else emptyList()
         }
+        // Out-of-range numbers can still be titles or printed labels, never partial page positions.
+        if (number != null) return pages.withIndex().filter { (_, page) ->
+            page.matchesFilter(filter) && (page.title.contains(text) || page.pdfIndex?.let(labels::get) == text)
+        }
         return organizePages(pages, text, filter, labels)
     }
     val wanted = text.substringAfter(':').trim()
