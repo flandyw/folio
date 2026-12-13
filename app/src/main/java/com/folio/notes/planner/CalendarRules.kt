@@ -44,10 +44,6 @@ object Calendar {
         return start.toLocalDate() to last.toLocalDate()
     }
 
-    fun eventsOn(events: List<JSONObject>, date: LocalDate) = events.filter { e ->
-        e.text("deleted_at").isEmpty() && eventDays(e)?.let { (first, last) -> date >= first && date <= last } == true
-    }.sortedBy { it.text("startTime") }
-
     fun dateLabel(iso: String) = local(iso)?.toLocalDate()?.toString().orEmpty()
     fun timeLabel(iso: String) = local(iso)?.toLocalTime()?.toString().orEmpty()
 
