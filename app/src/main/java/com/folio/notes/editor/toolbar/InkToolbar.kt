@@ -38,8 +38,7 @@ import com.folio.notes.model.DrawingTools
 import com.folio.notes.model.ShapePickerTools
 import com.folio.notes.model.StrokeStyle
 import com.folio.notes.model.Tool
-import com.folio.notes.settings.largeEditorControls
-import com.folio.notes.settings.showEditorToolNames
+import com.folio.notes.settings.LocalEditorControls
 import com.folio.notes.ui.FolioExpand
 import com.folio.notes.ui.FolioMenuItem
 import com.folio.notes.ui.FolioMenuPopover
@@ -59,7 +58,11 @@ import kotlin.math.sqrt
  */
 private class SlotSpec(val icon: ImageVector, val label: String, val hint: String = "", val options: Boolean = true)
 
-private fun spec(slot: ToolbarSlot): SlotSpec = when (slot) {
+private fun spec(slot: ToolbarSlot): SlotSpec = slotSpecs.getValue(slot)
+
+private val slotSpecs by lazy { ToolbarSlot.entries.associateWith(::createSpec) }
+
+private fun createSpec(slot: ToolbarSlot): SlotSpec = when (slot) {
     ToolbarSlot.PEN -> SlotSpec(FolioIcons.Pen, "Pen")
     ToolbarSlot.SHAPES -> SlotSpec(FolioIcons.Rectangle, "Shapes")
     ToolbarSlot.HIGHLIGHTER -> SlotSpec(FolioIcons.Highlighter, "Highlighter")
@@ -101,9 +104,7 @@ internal fun toolLabel(tool: Tool): String =
 private val DividerAir = 4.dp
 
 /** The strip's button edge; one more 2dp gap makes the pitch the capacity budget divides by. */
-private val ToolbarButton: Dp @Composable get() = if (largeEditorControls()) 48.dp else 36.dp
-private val ToolbarSlotPitch: Dp @Composable get() = (if (showEditorToolNames()) 76.dp else ToolbarButton) + 2.dp
-
+private val ToolbarButton: Dp @Composable get() = LocalEditorControls.current.button
 /** The second-level menus under the toolbar's … menu. */
 private enum class ToolSub { PRESETS }
 
@@ -167,8 +168,11 @@ private enum class ToolSub { PRESETS }
         stripGuard.begin()
     }
     // Boxing a missed allocation only means something on an imported PDF, so elsewhere the tool stays out of the way.
-    val toolbarLayout = (toolbarLayoutState?.layout ?: ToolbarLayouts.default()).without(
-        hiddenSlots + setOfNotNull(ToolbarSlot.MARK_AREA.takeIf { !markAreaAvailable }, ToolbarSlot.RULER.takeIf { onRuler == null }))
+    val savedLayout = toolbarLayoutState?.layout
+    val toolbarLayout = remember(savedLayout, hiddenSlots, markAreaAvailable, onRuler != null) {
+        (savedLayout ?: ToolbarLayouts.default()).without(
+            hiddenSlots + setOfNotNull(ToolbarSlot.MARK_AREA.takeIf { !markAreaAvailable }, ToolbarSlot.RULER.takeIf { onRuler == null }))
+    }
     val pinnedPresets = remember(presets, toolbarLayout.pinnedPresetIds, toolbarOptions.pinnedPresets) {
         if (!toolbarOptions.pinnedPresets) emptyList()
         else toolbarLayout.pinnedPresetIds.mapNotNull { id -> presets.find { it.id == id } }
@@ -178,7 +182,8 @@ private enum class ToolSub { PRESETS }
     val isShape = tool in ShapePickerTools
     val isDrawing = tool in DrawingTools
     // Text quick controls change the colour used for new text boxes.
-    val showQuickBar = quickBarOpen && (isDrawing || tool == Tool.ERASER || (tool == Tool.TEXT && onTextColor != null))
+    val hasQuickBar = isDrawing || tool == Tool.ERASER || (tool == Tool.TEXT && onTextColor != null)
+    val showQuickBar = quickBarOpen && hasQuickBar
     val feedback = LocalHapticFeedback.current
     fun tick() = feedback.performHapticFeedback(HapticFeedbackType.TextHandleMove)
     /** A light tick on real tool changes; tapping the active tool stays silent. */
@@ -197,15 +202,19 @@ private enum class ToolSub { PRESETS }
     // Keep the pen’s saved brush visible while another tool is active.
     val penBrush = if (tool == Tool.PEN) options.style else StrokeStyle.safeValueOf(toolPrefs.getString("PEN.style", null) ?: "SOLID")
     val widthPresetState = remember(toolPrefs) { WidthPresetState(toolPrefs) }
-    var colorSlotEditing by remember { mutableStateOf<Int?>(null) }
-    var widthSlotEditing by remember { mutableStateOf<Int?>(null) }
-    var brushPicker by remember { mutableStateOf(false) }
+    var colorSlotEditing by remember(tool) { mutableStateOf<Int?>(null) }
+    var widthSlotEditing by remember(tool, options.style) { mutableStateOf<Int?>(null) }
+    var brushPicker by remember(tool) { mutableStateOf(false) }
     // The popover opens under whichever control asked for it: the quick bar's settings icon, or the tool's own button.
     var paletteFromQuickBar by remember { mutableStateOf(false) }
     LaunchedEffect(palette) { if (!palette) paletteFromQuickBar = false }
     @Composable fun ToolSettingsPopover(fromQuickBar: Boolean = false) {
-        if (palette && paletteFromQuickBar == fromQuickBar) FolioPopover(onDismiss = { onPalette(false) }, width = 344.dp) {
-            ToolOptionsPanel(tool, options, onOptions, quick, toolPresetsState, onApplyPreset)
+        if (!palette || paletteFromQuickBar != fromQuickBar) return
+        // On short screens let the entire panel scroll so the header cannot crowd out controls.
+        val pinned = tool.hasSettingsTabs && androidx.compose.ui.platform.LocalConfiguration.current.screenHeightDp >=
+            460 * androidx.compose.ui.platform.LocalDensity.current.fontScale.coerceAtLeast(1f)
+        FolioPopover(onDismiss = { onPalette(false) }, width = 368.dp, scrollContent = !pinned) {
+            ToolOptionsPanel(tool, options, onOptions, quick, toolPresetsState, onApplyPreset, pinned)
         }
     }
     @Composable fun ShapePicker() {
@@ -227,7 +236,7 @@ private enum class ToolSub { PRESETS }
                         "Shapes, ${shapeLabel(shape).lowercase()}" + if (isShape) " (tap again to choose shape)" else "",
                         onLongClick = { claimStripLongPress(); if (!isShape) pick(lastShape); onPalette(true) })
                     Icon(FolioIcons.ChevronDown, null, Modifier.align(Alignment.BottomEnd).size(10.dp),
-                        tint = if (isShape) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant)
+                        tint = if (isShape) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant)
                     ShapePicker()
                 }
                 else -> {
@@ -272,7 +281,7 @@ private enum class ToolSub { PRESETS }
                     ToolbarSlot.SHAPES -> FolioMenuItem({ Text(spec.label) }, { close(); onPalette(false); shapePicker = true },
                         leadingIcon = { Icon(shapeIcon(if (isShape) tool else lastShape), null) }, trailingIcon = { Icon(FolioIcons.ChevronRight, null) })
                     ToolbarSlot.RULER -> FolioMenuItem({ Text(spec.label) }, { onRuler?.invoke(); close() }, leadingIcon = { Icon(spec.icon, null) }, selected = rulerOn)
-                    else -> FolioMenuItem({ Text(spec.label) }, { pick(slot.tools.first()); close() }, leadingIcon = { Icon(spec.icon, null) }, selected = tool in slot.tools)
+                    else -> FolioMenuItem({ Text(spec.label) }, { close(); if (tool in slot.tools && spec.options) onPalette(true) else pick(slot.tools.first()) }, leadingIcon = { Icon(spec.icon, null) }, selected = tool in slot.tools)
                 }
             }
             if (overflow.isNotEmpty()) HorizontalDivider()
@@ -307,8 +316,10 @@ private enum class ToolSub { PRESETS }
             if (ToolbarSlot.SHAPES in overflow) ShapePicker()
             Row(verticalAlignment = Alignment.CenterVertically) {
                 StripButton(FolioIcons.More, "More tools and actions", onClick = stripGuard.click { menu = true })
-                StripButton(if (quickBarOpen) FolioIcons.ChevronUp else FolioIcons.ChevronDown, if (quickBarOpen) "Hide ink options" else "Show ink options",
+                if (hasQuickBar) StripButton(if (quickBarOpen) FolioIcons.ChevronUp else FolioIcons.ChevronDown, if (quickBarOpen) "Hide ink options" else "Show ink options",
                     onClick = stripGuard.click { quickBarOpen = !quickBarOpen })
+                else if (toolbarLayout.order.any { tool in it.tools && spec(it).options })
+                    StripButton(FolioIcons.Tune, "Tool settings", onClick = stripGuard.click { onPalette(true) })
             }
             OverflowMenu(showUndo, showRedo, overflow)
         }
@@ -317,7 +328,7 @@ private enum class ToolSub { PRESETS }
     @Composable fun QuickColors() {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2), modifier = Modifier.padding(horizontal = FolioSpacing.dp2)) {
             quick.colors(colorGroup).forEachIndexed { index, c ->
-                // Tapping the colour in use, or holding any dot, edits that slot in a popover.
+                // Tapping the colour in use, or holding a slot, edits that slot in a popover.
                 Box {
                     InkColorDot(c, options.color == c, {
                         tick()
@@ -345,7 +356,7 @@ private enum class ToolSub { PRESETS }
             }
         }
     }
-    /** The three widths as dots that grow with the stored width, so a customised slot still reads in order. */
+    /** The three widths as strokes or eraser footprints that grow with the stored width, so a customised slot still reads in order. */
     @Composable fun WidthDots() {
         val group = WidthPresets.group(tool, options.style)
         val range = WidthPresets.range(group)
@@ -353,7 +364,7 @@ private enum class ToolSub { PRESETS }
         val selectedIndex = WidthPresets.selectedIndex(widths, options.width)
         widths.forEachIndexed { index, w ->
             val selected = index == selectedIndex
-            // Tapping the width in use, or holding any dot, edits that slot in a popover.
+            // Tapping the width in use, or holding a slot, edits that slot in a popover.
             Box {
                 Box(
                     Modifier.size(ToolbarButton - 4.dp).clip(FolioShapes.shape)
@@ -366,8 +377,11 @@ private enum class ToolSub { PRESETS }
                         .semanticsLabel("Width ${String.format(java.util.Locale.ROOT, "%.1f", w)}${if (selected) ", selected" else ""}"),
                     contentAlignment = Alignment.Center
                 ) {
-                    val size = (4f + 12f * sqrt(((w - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f))).dp
-                    Box(Modifier.size(size).background(if (selected) MaterialTheme.colorScheme.onSecondaryContainer else MaterialTheme.colorScheme.onSurfaceVariant, CircleShape))
+                    val size = (2f + 12f * sqrt(((w - range.start) / (range.endInclusive - range.start)).coerceIn(0f, 1f))).dp
+                    val swatch = if (tool == Tool.ERASER) Modifier.size(size + 4.dp)
+                        else Modifier.width(22.dp).height(size)
+                    Box(swatch.background(if (selected) MaterialTheme.colorScheme.onSecondaryContainer
+                        else MaterialTheme.colorScheme.onSurfaceVariant, if (tool == Tool.ERASER) CircleShape else FolioShapes.shape))
                 }
                 if (widthSlotEditing == index) WidthSlotPopover(
                     tool = tool, slot = index, width = if (selected) options.width else w, options = options,
@@ -394,7 +408,13 @@ private enum class ToolSub { PRESETS }
     @Composable fun QuickBar() = BoxWithConstraints {
         // In a narrow pane, widths/shapes and colours get their own row so neither
         // group disappears behind the other. Each row can still scroll in tiny panes.
-        val splitGroups = tool != Tool.TEXT && tool != Tool.ERASER && maxWidth < 440.dp
+        val hasBrush = StrokeStyle.brushes(tool).isNotEmpty()
+        val splitGroups = tool != Tool.TEXT && tool != Tool.ERASER && maxWidth.value < quickBarWidth(
+            button = ToolbarButton.value,
+            widths = if (isShape) 0 else widthPresetState.widths(tool, options.style).size,
+            shapes = if (isShape) recentShapes.size else 0,
+            colors = InkColors.SLOT_COUNT, brush = hasBrush,
+        )
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
             EditorGlassSurface(Modifier.widthIn(max = 640.dp)) {
                 Row(Modifier.padding(horizontal = EditorGroupInset).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically) {
@@ -406,16 +426,17 @@ private enum class ToolSub { PRESETS }
                             StripDivider(height = 18.dp)
                             Text("Text colour", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                         } else {
-                            if (StrokeStyle.brushes(tool).isNotEmpty()) BrushSwitch()
+                            if (hasBrush) BrushSwitch()
                             if (isShape) RecentShapes() else WidthDots()
+                            if (tool == Tool.ERASER) EraserShortcuts()
                             if (tool != Tool.ERASER && !splitGroups) { StripDivider(height = 18.dp); QuickColors() }
                         }
                     }
                     // Settings stay reachable even when the colours and widths need scrolling: width,
                     // opacity, colour and the tool's own options all live in that one popover.
                     Box {
-                        IconButton({ paletteFromQuickBar = !palette; onPalette(!palette) }, modifier = Modifier.size(ToolbarButton)) {
-                            Icon(FolioIcons.Tune, "Tool settings", Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        com.folio.notes.ui.FilledTonalIconButton({ paletteFromQuickBar = !palette; onPalette(!palette) }, modifier = Modifier.size(ToolbarButton)) {
+                            Icon(FolioIcons.Tune, "Tool settings", Modifier.size(20.dp))
                         }
                         ToolSettingsPopover(fromQuickBar = true)
                     }
@@ -436,31 +457,21 @@ private enum class ToolSub { PRESETS }
         Box(Modifier.onSizeChanged { onMainHeight(it.height) }) {
             header {
                 BoxWithConstraints {
-                    // Undo and redo follow Settings, and narrow panes drop redo, then undo, into the … menu.
-                    val showUndo = toolbarOptions.undo != UndoButtons.NONE && maxWidth >= 192.dp
-                    val showRedo = showUndo && toolbarOptions.undo == UndoButtons.BOTH && maxWidth >= 360.dp
-                    // 36dp buttons, 2dp gaps, two 1dp dividers with their air and the outer padding.
-                    // Budget the fixed buttons first, then whole tool slots; presets never crowd those slots out.
-                    val fixedWidth = 77.dp + (if (flat) FolioSpacing.dp4 else EditorGroupInset) * 2 + DividerAir * 3 / 2 +
-                        (if (showUndo) 41.dp + DividerAir * 3 / 2 else 0.dp) + (if (showRedo) 38.dp else 0.dp)
-                    val capacity = ((maxWidth - fixedWidth) / ToolbarSlotPitch).toInt().coerceIn(0, toolbarLayout.visible.size)
-                    // Tools yield slots to the menu as the pane narrows, but the tool in hand keeps a place on the strip.
-                    val primary = toolbarLayout.visible.take(capacity).toMutableList()
-                    val activeSlot = toolbarLayout.visible.firstOrNull { tool in it.tools }
-                    if (activeSlot != null && capacity > 0 && activeSlot !in primary) {
-                        primary[primary.lastIndex] = activeSlot
-                        primary.sortBy { toolbarLayout.order.indexOf(it) }
+                    val inset = EditorGroupInset
+                    val width = (maxWidth - inset * 2).value
+                    val button = ToolbarButton.value
+                    val slot = LocalEditorControls.current.slot.value
+                    val plan = remember(width, button, slot, toolbarLayout, tool, toolbarOptions.undo, pinnedPresets.size) {
+                        toolbarLayout.planStrip(width, button, slot, tool, toolbarOptions.undo, pinnedPresets.size)
                     }
-                    val showPresets = primary.size == toolbarLayout.visible.size &&
-                        maxWidth >= fixedWidth + ToolbarSlotPitch * primary.size + 104.dp * pinnedPresets.size
                     val stripHold = Modifier.longPressAction(stripGuard) {
                         // A tool or preset that claimed the gesture first keeps it; its own action stands alone.
                         if (System.currentTimeMillis() - childLongPressAt <= 400) stripGuard.begin()
                         else if (toolbarLayoutState != null) editToolbar = true
                     }
                     val strip: @Composable () -> Unit = {
-                        Row(Modifier.padding(horizontal = if (flat) FolioSpacing.dp4 else EditorGroupInset).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
-                            Strip(showUndo, showRedo, primary, showPresets)
+                        Row(Modifier.padding(horizontal = inset).fillMaxHeight(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+                            Strip(plan.undo, plan.redo, plan.primary, plan.presets)
                         }
                     }
                     // The editor bar already is the surface, so its tools sit on it without a pill.

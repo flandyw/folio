@@ -24,7 +24,8 @@ import kotlin.math.roundToInt
 
 /** The accent swatches offered next to the free colour chooser. */
 val AccentPresets: List<Color> = listOf(
-    Color(0xFFA64B30), // terracotta, Folio's own
+    Color(0xFF294FCC), // cobalt
+    Color(0xFFA64B30), // terracotta
     Color(0xFF4C662B), // sage
     Color(0xFF0061A4), // ocean
     Color(0xFF6A4AA3), // plum

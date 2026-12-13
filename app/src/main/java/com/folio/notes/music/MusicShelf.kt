@@ -61,12 +61,17 @@ private val musicQueryWhitespace = Regex("[\\s\\p{Z}]+")
  * Every whitespace-separated term must match somewhere — title, composer, part, rehearsal notes or
  * a rehearsal-mark name — so "shostakovich cello" narrows the shelf rather than widening it.
  */
-internal fun MusicScore.matchesQuery(query: String): Boolean {
+internal fun MusicScore.matchesQuery(query: String): Boolean = musicQueryMatcher(query)(this)
+
+/** [matchesQuery] with the query split once, for filtering a whole shelf. */
+internal fun musicQueryMatcher(query: String): (MusicScore) -> Boolean {
     val terms = query.trim().split(musicQueryWhitespace).filter { it.isNotEmpty() }
-    if (terms.isEmpty()) return true
-    return terms.all { term ->
-        title.contains(term, true) || composer.contains(term, true) || part.contains(term, true) ||
-            notes.contains(term, true) || marks.any { it.name.contains(term, true) }
+    if (terms.isEmpty()) return { true }
+    return { score ->
+        terms.all { term ->
+            score.title.contains(term, true) || score.composer.contains(term, true) || score.part.contains(term, true) ||
+                score.notes.contains(term, true) || score.marks.any { it.name.contains(term, true) }
+        }
     }
 }
 
@@ -101,8 +106,10 @@ internal fun previousMark(page: Int, marks: List<MusicMark>): MusicMark? =
     marks.filter { it.page < page }.maxByOrNull { it.page }
 
 internal fun filterRehearsalMarks(marks: List<MusicMark>, query: String): List<IndexedValue<MusicMark>> {
-    val term = query.trim()
-    return marks.withIndex().filter { it.value.name.contains(term, ignoreCase = true) }.sortedBy { it.value.page }
+    // One space for any run of spaces, so "First  Coda" still finds the mark "First Coda" as a phrase.
+    fun spaced(text: String) = text.trim().replace(musicQueryWhitespace, " ")
+    val term = spaced(query)
+    return marks.withIndex().filter { spaced(it.value.name).contains(term, ignoreCase = true) }.sortedBy { it.value.page }
 }
 
 internal fun MusicScore.withRenamedMark(target: IndexedValue<MusicMark>, draft: String): MusicScore {
@@ -176,13 +183,14 @@ internal fun organizeScores(
     folder: String? = null,
 ): List<MusicScore> {
     val composer = filter.composer.trim()
+    val matches = musicQueryMatcher(query)
     val filtered = scores
         .filter { folder == null || it.folder == folder }
         .filter { !filter.favoritesOnly || it.starred }
         .filter { !filter.annotatedOnly || it.annotationCount() > 0 }
         .filter { !filter.unfinishedOnly || it.isUnfinished() }
         .filter { composer.isEmpty() || it.composer.trim().equals(composer, true) }
-        .filter { it.matchesQuery(query) }
+        .filter(matches)
     return when (sort) {
         MusicSort.ADDED -> filtered.reversed()
         MusicSort.TITLE -> filtered.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })

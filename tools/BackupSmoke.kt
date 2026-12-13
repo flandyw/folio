@@ -203,10 +203,11 @@ private fun checkRuler() {
 }
 
 private fun checkToolbarLayout() {
-    // Older saves knew nothing of the ruler and laser: they slot in beside their default neighbours.
+    // Older saves knew nothing of image, ruler and laser: they slot in beside their default neighbours.
     val old = ToolbarLayouts.normalize(listOf(ToolbarSlot.PEN, ToolbarSlot.HAND, ToolbarSlot.STICKY_NOTE, ToolbarSlot.MARK_AREA), setOf(ToolbarSlot.HAND), null)
     check(old.order.toSet() == ToolbarSlot.entries.toSet() && old.order.size == ToolbarSlot.entries.size)
-    check(old.order.indexOf(ToolbarSlot.RULER) == old.order.indexOf(ToolbarSlot.STICKY_NOTE) + 1)
+    check(old.order.indexOf(ToolbarSlot.IMAGE) == old.order.indexOf(ToolbarSlot.STICKY_NOTE) + 1)
+    check(old.order.indexOf(ToolbarSlot.RULER) == old.order.indexOf(ToolbarSlot.IMAGE) + 1)
     check(old.order.indexOf(ToolbarSlot.LASER) == old.order.indexOf(ToolbarSlot.RULER) + 1)
     // Hidden means "in the … menu"; nothing else is ever pushed there.
     check(old.overflow == listOf(ToolbarSlot.HAND) && ToolbarSlot.HAND !in old.visible && ToolbarLayouts.default().overflow.isEmpty())

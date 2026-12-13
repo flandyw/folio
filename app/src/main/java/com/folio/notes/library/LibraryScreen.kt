@@ -5,7 +5,6 @@ import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledIconButton
 import com.folio.notes.ui.FilledTonalButton
-import com.folio.notes.ui.FilledTonalIconButton
 import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.OutlinedButton
 import com.folio.notes.ui.TextButton
@@ -15,15 +14,12 @@ import com.folio.notes.ui.FolioIcons
 import kotlinx.coroutines.flow.first
 import com.folio.notes.model.countOf
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.*
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.lazy.grid.*
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
+import com.folio.notes.ui.CollectionSearch
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -43,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -159,10 +154,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
     val otherPane = focalContent != null || showMusic
     val pickingNotebook = selectionCaption != null
     val libraryPeer = section == LibrarySection.VCAA || section == LibrarySection.TRASH
-    fun navShown(item: SidebarItem) = SidebarItem.shown(item, hiddenNav, when (item) {
-        SidebarItem.MUSIC -> showMusic
-        SidebarItem.VCAA -> !otherPane && section == LibrarySection.VCAA
-    })
+    val showVcaa = SidebarItem.shown(SidebarItem.VCAA, hiddenNav, !otherPane && section == LibrarySection.VCAA)
     // Picking a notebook for the workspace browses folders but never reorganizes them.
     val drag = if (pickingNotebook) null else libraryDrag
     var sortMenu by remember { mutableStateOf(false) }
@@ -227,7 +219,8 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
         val branch = LibraryFolders.path(state.folders, state.folderId).map { it.id }
         if (branch.any { it !in expandedFolders }) expandedFolders = (expandedFolders + branch).distinct()
     }
-    val visibleIds = remember(notes) { notes.map { it.id }.toSet() }
+    val noteIds = remember(notes) { notes.map { it.id } }
+    val visibleIds = remember(noteIds) { noteIds.toSet() }
     val selection = remember(selectedIds, visibleIds) { selectedIds.filter { it in visibleIds }.toSet() }
     LaunchedEffect(visibleIds, libraryDrag.active) { if (!libraryDrag.active) selectedIds = selectedIds.filter { it in visibleIds } }
     // Clearing the box also drops the keyboard, so the shelf is usable at once.
@@ -332,6 +325,12 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
     }
     fun showTrash() { selecting = false; selectedIds = emptyList(); section = LibrarySection.TRASH; onLibrary() }
     BackHandler(enabled = !otherPane && !pickingNotebook && libraryPeer) { section = LibrarySection.LIBRARY }
+    fun openScores() {
+        selecting = false
+        selectedIds = emptyList()
+        focusManager.clearFocus()
+        onMusic()
+    }
     @Composable fun CreateMenuItems(close: () -> Unit) {
         PopoverRow(FolioIcons.Plus, "New notebook") { close(); onNew() }
         PopoverRow(FolioIcons.EditNote, "Quick note") { close(); onQuickNote() }
@@ -341,19 +340,19 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
         PopoverRow(FolioIcons.Pdf, "Import PDF document") { close(); onImport() }
         PopoverRow(FolioIcons.Book, "VCAA exam library") { close(); selecting = false; selectedIds = emptyList(); section = LibrarySection.VCAA; onLibrary() }
         PopoverRow(FolioIcons.Archive, "Import Folio backup") { close(); onImportArchive() }
+        if (!pickingNotebook && !showMusic) PopoverRow(FolioIcons.Music, "Sheet music") { close(); openScores() }
     }
     @Composable fun CreateMenu() {
         if (newButtonMenu) FolioActionPopover("Create or import", { newButtonMenu = false }) { CreateMenuItems { newButtonMenu = false } }
     }
     @Composable fun SearchBox(modifier: Modifier) {
-        OutlinedTextField(query, { query = it }, modifier,
-            placeholder = { Text(when { openFolder != null -> "Search ${openFolder.name}"; tag != null -> "Search $tag"; place == LibraryPlace.FAVORITES -> "Search favourites"; else -> "Search notebooks, pages, tags" }, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-            leadingIcon = { Icon(FolioIcons.Search, null) },
-            trailingIcon = { if (query.isNotEmpty()) IconButton({ clearQuery() }) { Icon(FolioIcons.Close, "Clear search") } },
-            singleLine = true, shape = FolioShapes.shape,
-            colors = OutlinedTextFieldDefaults.colors(unfocusedBorderColor = Color.Transparent,
-                unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh, focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search), keyboardActions = KeyboardActions(onSearch = { debouncedQuery = query; focusManager.clearFocus() }))
+        val hint = when {
+            openFolder != null -> "Search ${openFolder.name}"
+            tag != null -> "Search $tag"
+            place == LibraryPlace.FAVORITES -> "Search favourites"
+            else -> "Search notebooks, pages, tags"
+        }
+        CollectionSearch(query, hint, modifier, { query = it }, ::clearQuery, { debouncedQuery = query })
     }
     // Never put the library's palm guard above the native handwriting surface.
     BoxWithConstraints(Modifier.fillMaxSize().notebookDragHost(libraryDrag).then(if (focalContent == null && !showMusic) Modifier.guardUiTouches() else Modifier)) {
@@ -371,11 +370,10 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
             !otherPane && section == target) { if (target == LibrarySection.TRASH) showTrash() else { section = target; onLibrary() } }
         // The sidebar, the rail and the bottom bar all show this one list.
         val destinations = buildList {
-            add(NavDestination("Library", FolioIcons.Pages, onShelf) { libraryHome() })
+            add(NavDestination("Library", FolioIcons.Library, onShelf || showMusic) { libraryHome() })
             if (!pickingNotebook) {
                 if (onFocal != null) add(NavDestination("Focal", FolioIcons.School, focalContent != null, onFocal))
-                if (navShown(SidebarItem.VCAA)) add(peer(LibrarySection.VCAA))
-                if (navShown(SidebarItem.MUSIC)) add(NavDestination("Music", FolioIcons.Music, showMusic, onMusic))
+                if (showVcaa) add(peer(LibrarySection.VCAA))
             }
         }
         val footer = listOfNotNull(if (pickingNotebook) null else peer(LibrarySection.TRASH), NavDestination("Settings", FolioIcons.Tune, false, onSettings))
@@ -384,17 +382,28 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (showSidebar) LibraryNavPanel(destinations, footer, { setSidebar(false) },
                     create = {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                            Button(onNew, modifier = Modifier.weight(1f)) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New notebook", maxLines = 1) }
-                            Box {
-                                FilledTonalIconButton({ newButtonMenu = true }) { Icon(FolioIcons.ChevronDown, "More ways to create") }
-                                CreateMenu()
-                            }
+                        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                            SplitButtonLayout(
+                                leadingButton = {
+                                    SplitButtonDefaults.LeadingButton(onNew) {
+                                        Icon(FolioIcons.Plus, null)
+                                        Spacer(Modifier.width(FolioSpacing.dp8))
+                                        Text("New notebook", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    }
+                                },
+                                trailingButton = {
+                                    SplitButtonDefaults.TrailingButton({ newButtonMenu = true }) {
+                                        Icon(FolioIcons.ChevronDown, "More ways to create", Modifier.folioDisclosure(newButtonMenu))
+                                    }
+                                },
+                            )
+                            CreateMenu()
                         }
                     },
                     browsing = onShelf, state.folders, state.folderId, place, tag, allTags, expandedFolders.toSet(), counts, drag,
                     onPlace = { showPlace(it) }, onFolder = { browse(it) }, onExpand = { toggleExpanded(it) }, onTag = { showTag(it) },
                     onHoverOpen = { browseForDrag(it) }, onNewFolder = { startNewFolder(null) },
+                    onScores = if (pickingNotebook) null else ::openScores,
                     onFiles = if (pickingNotebook) null else ::openFiles,
                     onFinishDrag = ::finishDrag, modifier = Modifier.guardUiTouches(), filesActive = section == LibrarySection.FILES)
                 else if (wide && showNavigation) NavigationRail(
@@ -450,7 +459,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                 else IconButton({ sortMenu = true }) { Icon(FolioIcons.Sort, "Sort: ${sort.label}") }
                                 if (sortMenu) FolioActionPopover("Sort notebooks", { sortMenu = false }) {
                                     LibrarySort.entries.forEach { option ->
-                                        PopoverRow(if (sort == option) FolioIcons.Check else null, option.label, selected = sort == option) { sort = option; sortMenu = false }
+                                        PopoverRow(null, option.label, selected = sort == option) { sort = option; sortMenu = false }
                                     }
                                 }
                             }
@@ -475,6 +484,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                         HorizontalDivider(Modifier.padding(vertical = FolioSpacing.dp8))
                                         FolderMenuItems(close, { startNewFolder(openFolder.id) }, { renameFolder = openFolder }, { colourFolder = openFolder }, { moveFolder = openFolder }, { deleteFolder = openFolder })
                                     }
+                                    if (!showSidebar) PopoverRow(FolioIcons.Music, "Sheet music") { close(); openScores() }
                                     if (!showSidebar) PopoverRow(FolioIcons.Tablet, "Tablet files") { close(); openFiles() }
                                 }
                                 if (!wide && !pickingNotebook) PopoverRow(FolioIcons.Delete, "Trash") { close(); showTrash() }
@@ -510,13 +520,17 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                     // The sidebar's tree covers the top level; inside a folder, and whenever it is folded, folders are tiles.
                     val folderTiles = if (!showSidebar || openFolder != null || searchActive) folders else emptyList()
                     val selectionBar = selecting && !libraryDrag.active && !pickingNotebook
-                LazyVerticalGrid(columns = if (listView) GridCells.Fixed(1) else GridCells.Adaptive(coverWidth), modifier = Modifier.fillMaxSize().notebookRangeSelect(selecting && !pickingNotebook, libraryGridState, notes.map { it.id }, selectedIds) { selectedIds = it }.then(if (drag != null) Modifier.notebookDragScroll(drag) { libraryGridState.scrollBy(it) } else Modifier)
+                LazyVerticalGrid(columns = if (listView) GridCells.Fixed(1) else GridCells.Adaptive(coverWidth), modifier = Modifier.fillMaxSize().notebookRangeSelect(selecting && !pickingNotebook, libraryGridState, noteIds, selectedIds) { selectedIds = it }.then(if (drag != null) Modifier.notebookDragScroll(drag) { libraryGridState.scrollBy(it) } else Modifier)
                         .notebookDropTarget(if (backgroundDrop != null) drag else null, backgroundDrop ?: NotebookDropDestination.Favorites),
                     state = libraryGridState,
                     // The floating selection bar covers the bottom of the shelf, so the last row scrolls clear of it.
                     contentPadding = PaddingValues(start = FolioDestinationInset, end = FolioDestinationInset, bottom = if (selectionBar) 148.dp else FolioDestinationInset), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(if (listView) FolioSpacing.dp8 else FolioSpacing.dp24)) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "header") {
                         Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+                            if (!pickingNotebook && !selecting && !scoped) {
+                                WritingHome(state.notes, model.thumbnails, roomy, !state.loading,
+                                    onOpenNotebook, onQuickNote, onQuickCanvas, onImport)
+                            }
                             if (!welcoming) {
                             if (!roomy) SearchBox(Modifier.fillMaxWidth())
                             // Without the sidebar, places and tags are one touch-sized chip row.
@@ -524,20 +538,6 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                 onPlace = { showPlace(it) }, onTag = { showTag(it) }, onHoverOpen = { browseForDrag(it) })
                             if (path.isNotEmpty()) ExplorerBreadcrumbs(listOf("Library" to { browse(null) }) + path.map { folder -> folder.name to { browse(folder.id) } },
                                 drag, listOf(null) + path.map { it.id }, ::browseForDrag)
-                            // Home only: pick up where you left off, or start something new in one tap.
-                            if (!pickingNotebook && !selecting && !scoped) {
-                                @Composable fun Starters(modifier: Modifier) {
-                                    QuickStartTile(FolioIcons.EditNote, "Quick note", "A dated page, ready to write", !state.loading, modifier, onQuickNote)
-                                    QuickStartTile(FolioIcons.Infinity, "Canvas", "Endless space for working", !state.loading, modifier, onQuickCanvas)
-                                }
-                                if (roomy) Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                                    ContinueWorkingCard(state.notes, model.thumbnails, onOpenNotebook, Modifier.weight(1f).fillMaxHeight())
-                                    Starters(Modifier.width(184.dp).fillMaxHeight())
-                                } else {
-                                    ContinueWorkingCard(state.notes, model.thumbnails, onOpenNotebook, Modifier.fillMaxWidth())
-                                    Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) { Starters(Modifier.weight(1f)) }
-                                }
-                            }
                             if (!pickingNotebook) SavedLibraryViews(org.json.JSONObject().put("query", query).put("place", place.name).put("folder", state.folderId.orEmpty()).put("tag", tag.orEmpty()).put("kind", kind.name).put("sort", sort.name).put("exam", examFilter.toUxJson()), savingView, { savingView = it }) { saved ->
                                 query = saved.optString("query"); debouncedQuery = query
                                 place = LibraryPlace.entries.find { it.name == saved.optString("place") } ?: LibraryPlace.ALL
@@ -641,9 +641,9 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                         if (notes.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "notes-label") { LibraryGroupLabel("Notebooks") }
                     }
                     if (notes.isEmpty() && folderTiles.isEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "empty") {
-                            Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = 48.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
+                            Column(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp24), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
                                 // The grid cards' book proportions, tilted and lifted so it reads as an illustration rather than a card.
-                                Box(Modifier.padding(vertical = FolioSpacing.dp8).size(132.dp, 186.dp).rotate(-4f).shadow(12.dp, FolioShapes.shape)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
+                                Box(Modifier.padding(vertical = FolioSpacing.dp8).size(104.dp, 144.dp).rotate(-4f).shadow(8.dp, FolioShapes.shape)) { NotebookCover(Notebook(title = "Your next idea", cover = 1), Modifier.fillMaxSize()) }
                                 Text(when {
                                     searchActive -> "No notebooks match “${query.trim()}”"
                                     filtersActive -> "No notebooks found"
@@ -651,7 +651,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                     openFolder != null -> "This folder is ready"
                                     place == LibraryPlace.FAVORITES -> "Keep the good ones close"
                                     place == LibraryPlace.UNFILED -> "Everything has a home"
-                                    welcoming -> "Welcome to Folio"
+                                    welcoming -> "Your first notebook"
                                     else -> "Good things start here."
                                 }, style = MaterialTheme.typography.headlineSmall, textAlign = TextAlign.Center)
                                 Text(when {
@@ -660,7 +660,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                     openFolder != null -> "Create a notebook or folder here, or drag notebooks in from the library."
                                     place == LibraryPlace.FAVORITES -> "Choose Add to favourites in a notebook's menu, or drag it onto Favourites."
                                     place == LibraryPlace.UNFILED -> "Every notebook is filed in a folder."
-                                    welcoming -> "Create a notebook for handwriting, or import a PDF to annotate. Works completely offline."
+                                    welcoming -> "Choose a cover and paper, or start writing straight away with Quick note."
                                     else -> "Create a notebook or import a PDF to get started."
                                 }, style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8, Alignment.CenterHorizontally)) {
@@ -673,14 +673,13 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                                     if (!pickingNotebook && !searchActive && !filtersActive) {
                                         Button(onNew) { Text(if (openFolder != null) "New notebook here" else "Create a notebook"); Spacer(Modifier.width(FolioSpacing.dp8)); Icon(FolioIcons.Forward, null, Modifier.size(18.dp)) }
                                         if (openFolder != null) TextButton({ startNewFolder(openFolder.id) }) { Icon(FolioIcons.FolderAdd, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New folder") }
-                                        if (home && place == LibraryPlace.ALL && state.notes.isEmpty()) OutlinedButton(onImport) { Icon(FolioIcons.Pdf, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Import a PDF") }
                                     }
                                 }
                             }
                     }
                     // Inside a folder its name is already on screen; elsewhere each notebook says where it lives.
                     val showFolder = searchActive || (state.folderId == null && place != LibraryPlace.UNFILED)
-                    items(notes, key = { it.id }) { note ->
+                    items(notes, key = { it.id }, contentType = { if (listView) "row" else "cover" }) { note ->
                         val pinScope = LibraryBrowse.pinScope(note, place, openFolder?.id, tag)
                         val pinned = LibraryBrowse.isPinned(note, place, openFolder?.id, tag)
                         val pin: (() -> Unit)? = if (pickingNotebook) null else pinScope?.let { scope ->
@@ -698,52 +697,30 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                             notebookFolderTarget(note.folderId, state.folderId, state.folders, selecting, pickingNotebook)?.let { id ->
                                 { openContainingFolder(id) }
                             }
-                        val selectionColor by animateColorAsState(
-                            if (note.id in selection) MaterialTheme.colorScheme.secondaryContainer
-                            else MaterialTheme.colorScheme.surfaceContainerLow,
-                            animationSpec = folioSpring(), label = "notebookSelection",
-                        )
+                        val excluded = note.id in state.backupExcludedNotebookIds
+                        val itemModifier = dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring()))
+                            .semantics { if (selecting) this.selected = note.id in selection }
+                        val menu: @Composable () -> Unit = {
+                            if (!selecting) NotebookMenu(
+                                title = note.title, rename = { rename = note }, move = { move = note }, delete = { delete = note },
+                                examDetails = { examDetails = note }, recordMark = if (note.exam.isTagged) ({ pendingMark = note }) else null,
+                                duplicate = { model.duplicateNotebook(note) }, createLike = { model.createLike(note) },
+                                onChangeCover = { coverFor = note.id }, onTags = { notebookTags = setOf(note.id) },
+                                starred = note.starred, star = star, pinned = pinned, pin = pin,
+                                openContainingFolder = openFolderAction, backupExcluded = excluded,
+                                onBackupToggle = { model.setBackupExcluded(setOf(note.id), !excluded) },
+                            )
+                        }
+                        val entry = NotebookEntry(note, folder, pinned, excluded, selecting, note.id in selection)
                         if (listView) FolioSwipeRow(
-                            dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring())).semantics { if (selecting) this.selected = note.id in selection },
-                            shape = FolioShapes.shape,
+                            itemModifier, shape = FolioShapes.shape,
                             startToEnd = if (selecting || pickingNotebook) null else swipe(note, swipeRight),
                             endToStart = if (selecting || pickingNotebook) null else swipe(note, swipeLeft),
-                        ) { Surface(
-                            shape = FolioShapes.shape,
-                            color = selectionColor,
-                            modifier = Modifier.fillMaxWidth().combinedClickable(onClickLabel = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}", onClick = open, onLongClick = longPress)
                         ) {
-                                Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                                    if (selecting) {
-                                        Checkbox(note.id in selection, { toggleSelection(note.id) }, Modifier.semanticsLabel(if (note.id in selection) "Deselect ${note.title}" else "Select ${note.title}"))
-                                    }
-                                    NotebookListThumbnail(note, model.thumbnails, Modifier.width(38.dp).height(50.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                                            if (pinned) Icon(FolioIcons.Pin, "Pinned", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                            if (note.starred) Icon(FolioIcons.StarFilled, "Favorite", Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
-                                            Text(note.title, Modifier.weight(1f, fill = false), maxLines = 1, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
-                                        }
-                                        Text(listOfNotNull(folder, "${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"}", libraryLastEditedLabel(note.updated)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                                        if (note.id in state.backupExcludedNotebookIds) Text("Excluded from library backups", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                    if (!selecting) NotebookMenu({ rename = note }, { move = note }, { delete = note }, { examDetails = note }, if (note.exam.isTagged) ({ pendingMark = note }) else null, { model.duplicateNotebook(note) }, note.id in state.backupExcludedNotebookIds, { model.setBackupExcluded(setOf(note.id), note.id !in state.backupExcludedNotebookIds) }, { coverFor = note.id }, onTags = { notebookTags = setOf(note.id) }, title = note.title, pinned = pinned, pin = pin, createLike = { model.createLike(note) }, starred = note.starred, star = star, openContainingFolder = openFolderAction)
-                                }
-                            } } else NotebookCard(
-                                note, model.thumbnails, folder, open, star,
-                                { rename = note }, { move = note }, { delete = note }, { examDetails = note }, if (note.exam.isTagged) ({ pendingMark = note }) else null,
-                                selecting, note.pages.count { it.redoFlag },
-                                selected = note.id in selection, onLongPress = longPress,
-                                onChangeCover = { coverFor = note.id },
-                                onTags = { notebookTags = setOf(note.id) },
-                                pinned = pinned, pin = pin,
-                                duplicate = { model.duplicateNotebook(note) }, createLike = { model.createLike(note) },
-                                openContainingFolder = openFolderAction,
-                                backupExcluded = note.id in state.backupExcludedNotebookIds,
-                                onBackupToggle = { model.setBackupExcluded(setOf(note.id), note.id !in state.backupExcludedNotebookIds) },
-                                modifier = dragModifier.then(if (wide) Modifier else Modifier.animateItem(placementSpec = folioSpring())).semantics { if (selecting) this.selected = note.id in selection }
-                            )
+                            NotebookRow(entry, model.thumbnails, open, longPress, menu)
+                        } else {
+                            NotebookCard(entry, model.thumbnails, open, longPress, star, itemModifier, menu)
+                        }
                     }
 
                 }
@@ -754,7 +731,7 @@ enum class LibrarySection { LIBRARY, FILES, VCAA, TRASH }
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                                 IconButton({ selecting = false; selectedIds = emptyList() }) { Icon(FolioIcons.Close, "Done selecting") }
                                 Text("${selection.size} selected", Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }, style = MaterialTheme.typography.titleSmall)
-                                TextButton({ selectedIds = if (selection.size == notes.size) emptyList() else notes.map { it.id } }, enabled = notes.isNotEmpty()) { Text(if (selection.size == notes.size && notes.isNotEmpty()) "Deselect all" else "Select all") }
+                                TextButton({ selectedIds = if (selection.size == notes.size) emptyList() else noteIds }, enabled = notes.isNotEmpty()) { Text(if (selection.size == notes.size && notes.isNotEmpty()) "Deselect all" else "Select all") }
                             }
                             Row(Modifier.horizontalScroll(rememberScrollState()), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                                 TextButton({ bulkMove = true }, enabled = selection.isNotEmpty()) { Icon(FolioIcons.FolderOpen, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp4)); Text("Move") }

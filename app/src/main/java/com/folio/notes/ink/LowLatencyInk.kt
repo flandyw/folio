@@ -34,7 +34,7 @@ internal class LowLatencyInk private constructor(private val decor: ViewGroup) {
      * New window-space points as x, y, diameter triples plus the predicted tail (x, y pairs, drawn at the tip's
      * width), clipped to [clip] (window space). [first] starts a new stroke on the render thread. Immutable.
      */
-    private class Chunk(val points: FloatArray, val tail: FloatArray, val color: Int, val clip: RectF, val first: Boolean)
+    private class Chunk(val samples: FloatArray, val realSize: Int, val color: Int, val clip: RectF, val first: Boolean)
 
     private val surface = SurfaceView(decor.context).apply {
         setZOrderOnTop(true)
@@ -57,6 +57,7 @@ internal class LowLatencyInk private constructor(private val decor: ViewGroup) {
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fill = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private var drawn = FloatArray(3 * 256)
+    private val blocks = StrokeBlocks()
     private var drawnCount = 0
     private var widest = 0f
     private val tailBox = RectF()
@@ -71,11 +72,11 @@ internal class LowLatencyInk private constructor(private val decor: ViewGroup) {
         override fun onDrawFrontBufferedLayer(canvas: Canvas, bufferWidth: Int, bufferHeight: Int, param: Chunk) {
             if (param.first) { drawnCount = 0; widest = 0f; tailBox.setEmpty() }
             val before = drawnCount
-            val p = param.points
-            if (3 * drawnCount + p.size > drawn.size) drawn = drawn.copyOf(maxOf(2 * drawn.size, 3 * drawnCount + p.size))
-            p.copyInto(drawn, 3 * drawnCount)
-            drawnCount += p.size / 3
-            for (i in 2 until p.size step 3) widest = maxOf(widest, p[i])
+            val p = param.samples
+            if (3 * drawnCount + param.realSize > drawn.size) drawn = drawn.copyOf(maxOf(2 * drawn.size, 3 * drawnCount + param.realSize))
+            p.copyInto(drawn, 3 * drawnCount, endIndex = param.realSize)
+            drawnCount += param.realSize / 3
+            for (i in 2 until param.realSize step 3) widest = maxOf(widest, p[i])
             paint.color = param.color; fill.color = param.color
             canvas.save()
             canvas.clipRect(param.clip)
@@ -84,17 +85,22 @@ internal class LowLatencyInk private constructor(private val decor: ViewGroup) {
                 canvas.save()
                 canvas.clipRect(tailBox)
                 canvas.drawColor(Color.TRANSPARENT, PorterDuff.Mode.CLEAR)
-                drawSegments(canvas, 0, before, tailBox)
+                if (before == 1) canvas.drawCircle(drawn[0], drawn[1], drawn[2] / 2f, fill)
+                blocks.intersecting(before, tailBox.left, tailBox.top, tailBox.right, tailBox.bottom) { start, end ->
+                    drawSegments(canvas, start, end, tailBox)
+                }
                 canvas.restore()
             }
-            drawSegments(canvas, maxOf(before - 1, 0), drawnCount, null)
+            blocks.append(drawn, before, drawnCount)
+            drawSegments(canvas, maxOf(before - 1, 0), drawnCount)
             tailBox.setEmpty()
-            val t = param.tail
-            if (t.size >= 4 && drawnCount > 0) {
+            val t = param.samples
+            val tip = param.realSize
+            if (t.size - tip >= 4 && drawnCount > 0) {
                 val d = drawn[3 * drawnCount - 1]
                 paint.strokeWidth = d
-                tailBox.set(t[0], t[1], t[0], t[1])
-                for (i in 2 until t.size step 2) {
+                tailBox.set(t[tip], t[tip + 1], t[tip], t[tip + 1])
+                for (i in tip + 2 until t.size step 2) {
                     canvas.drawLine(t[i - 2], t[i - 1], t[i], t[i + 1], paint)
                     tailBox.union(t[i], t[i + 1])
                 }
@@ -106,19 +112,19 @@ internal class LowLatencyInk private constructor(private val decor: ViewGroup) {
         override fun onDrawMultiBufferedLayer(canvas: Canvas, bufferWidth: Int, bufferHeight: Int, params: Collection<Chunk>) = Unit
     }
 
-    /** Draws stroke points [from] until [to] as round-capped segments, only those touching [box] when given. */
-    private fun drawSegments(canvas: Canvas, from: Int, to: Int, box: RectF?) {
+    /** Draws stroke points [from] until [to] as round-capped segments. */
+    private fun drawSegments(canvas: Canvas, from: Int, to: Int, repair: RectF? = null) {
         val d = drawn
         if (to - from == 1 && drawnCount == 1) {
-            if (box == null || box.contains(d[0], d[1])) canvas.drawCircle(d[0], d[1], d[2] / 2f, fill)
+            canvas.drawCircle(d[0], d[1], d[2] / 2f, fill)
             return
         }
         for (i in from + 1 until to) {
             val a = 3 * (i - 1); val b = 3 * i
-            if (box != null) {
-                val r = maxOf(d[a + 2], d[b + 2]) / 2f
-                if (minOf(d[a], d[b]) - r > box.right || maxOf(d[a], d[b]) + r < box.left ||
-                    minOf(d[a + 1], d[b + 1]) - r > box.bottom || maxOf(d[a + 1], d[b + 1]) + r < box.top) continue
+            if (repair != null) {
+                val r = d[b + 2] * .5f + 1f
+                if (minOf(d[a], d[b]) - r > repair.right || maxOf(d[a], d[b]) + r < repair.left ||
+                    minOf(d[a + 1], d[b + 1]) - r > repair.bottom || maxOf(d[a + 1], d[b + 1]) + r < repair.top) continue
             }
             paint.strokeWidth = d[b + 2]
             canvas.drawLine(d[a], d[a + 1], d[b], d[b + 1], paint)
@@ -164,7 +170,8 @@ internal class LowLatencyInk private constructor(private val decor: ViewGroup) {
         val ox = where[0] + originX; val oy = where[1] + originY
         val taper = InkTaper.length()
         val count = (points.size - from).coerceAtLeast(0)
-        val out = FloatArray(3 * count)
+        val n = if (tailCount >= 2) tailCount else 0
+        val out = FloatArray(3 * count + 2 * n)
         var o = 0
         for (i in from until points.size) {
             val p = points[i]
@@ -174,12 +181,10 @@ internal class LowLatencyInk private constructor(private val decor: ViewGroup) {
             out[o++] = oy + p.y * scale
             out[o++] = strokeWidth * InkRenderer.penPressureScale(p.pressure) * InkTaper.scaleAt(along, taper) * scale
         }
-        val n = if (tailCount >= 2) tailCount else 0
         hadTail = n > 0
-        val window2 = FloatArray(2 * n)
-        for (i in 0 until n) { window2[2 * i] = ox + tail[2 * i] * scale; window2[2 * i + 1] = oy + tail[2 * i + 1] * scale }
+        for (i in 0 until n) { out[o++] = ox + tail[2 * i] * scale; out[o++] = oy + tail[2 * i + 1] * scale }
         window.set(localClip.left + where[0], localClip.top + where[1], localClip.right + where[0], localClip.bottom + where[1])
-        val chunk = Chunk(out, window2, color, RectF(window), first)
+        val chunk = Chunk(out, count * 3, color, RectF(window), first)
         if (count > 0) first = false
         dirty = true
         try { target.renderFrontBufferedLayer(chunk) } catch (_: Throwable) { }

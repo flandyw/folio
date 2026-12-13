@@ -17,7 +17,7 @@ import com.folio.notes.editor.toolbar.FolioPopover
     title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit,
 ) {
     FolioPopover(onDismiss) {
-        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium,
+        Text(title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
             maxLines = 2, overflow = TextOverflow.Ellipsis)
         content()
     }
@@ -42,7 +42,7 @@ import com.folio.notes.editor.toolbar.FolioPopover
 
 /** The same inset action rows in both the editor palettes and the app's menus. */
 @Composable internal fun PopoverRow(
-    icon: ImageVector?, label: String, enabled: Boolean = true, destructive: Boolean = false, selected: Boolean = false, onClick: () -> Unit
+    icon: ImageVector?, label: String, enabled: Boolean = true, destructive: Boolean = false, selected: Boolean? = null, onClick: () -> Unit
 ) {
     FolioMenuItem(text = { Text(label) }, onClick = onClick,
         leadingIcon = icon?.let { { Icon(it, null) } }, enabled = enabled, destructive = destructive, selected = selected)

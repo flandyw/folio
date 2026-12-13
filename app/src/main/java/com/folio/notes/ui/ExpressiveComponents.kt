@@ -12,8 +12,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.folio.notes.input.longPressAction
 import com.folio.notes.input.rememberLongPressGuard
-import com.folio.notes.settings.largeEditorControls
-import com.folio.notes.settings.showEditorToolNames
+import com.folio.notes.settings.LocalEditorControls
 
 /**
  * Material 3e button group with the standard overflow affordance: connected buttons that grow on
@@ -47,24 +46,25 @@ import com.folio.notes.settings.showEditorToolNames
     onLongClick: (() -> Unit)? = null,
 ) {
     val hold = rememberLongPressGuard()
-    val large = largeEditorControls()
-    val showNames = showEditorToolNames()
-    val touchSize = if (large) 48.dp else 36.dp
-    Box(Modifier.width(if (showNames) 76.dp else touchSize).height(if (showNames) touchSize + 20.dp else touchSize).then(if (onLongClick != null) Modifier.longPressAction(hold, onLongClick) else Modifier), contentAlignment = Alignment.Center) {
+    val controls = LocalEditorControls.current
+    val showNames = controls.labels
+    Box(Modifier.width(controls.slot).height(controls.height)
+        .then(if (onLongClick != null) Modifier.longPressAction(hold, onLongClick) else Modifier),
+        contentAlignment = Alignment.Center) {
         FilledTonalIconToggleButton(
             checked = selected,
             // Tapping the active pen still opens its options rather than deselecting the tool.
             onCheckedChange = { hold.click(onClick)() },
             shapes = FolioButtonShapes.iconToggle,
-            modifier = Modifier.size(touchSize).align(if (showNames) Alignment.TopCenter else Alignment.Center).folioSelected(selected),
+            modifier = Modifier.size(controls.button).align(if (showNames) Alignment.TopCenter else Alignment.Center).folioSelected(selected),
             colors = IconButtonDefaults.filledTonalIconToggleButtonColors(
                 containerColor = Color.Transparent,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                checkedContainerColor = MaterialTheme.colorScheme.primary,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimary,
             ),
-        ) { Icon(icon, label, Modifier.size(20.dp)) }
-        if (showNames) Text(label.substringBefore(" —"), Modifier.align(Alignment.BottomCenter), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        ) { Icon(icon, label, Modifier.size(if (controls.large) 26.dp else 22.dp)) }
+        if (showNames) Text(label.substringBefore(":").substringBefore(" (").substringBefore(" —"), Modifier.align(Alignment.BottomCenter), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
 
     }
 }

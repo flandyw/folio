@@ -30,7 +30,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -77,10 +76,10 @@ import kotlin.math.roundToInt
  * dividers keep the colours they have in the Folio style and only the arrangement differs.
  */
 internal object BarTones {
-    val container @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHigh
+    val container @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surface
     val content @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurface
     /** Behind the tabs, a step deeper; the active tab wears [container] so it runs straight into the bar. */
-    val strip @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainerHighest
+    val strip @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.surfaceContainer
     val stripContent @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.onSurfaceVariant
     val divider @Composable @ReadOnlyComposable get() = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .6f)
 }
@@ -93,7 +92,7 @@ internal object BarTones {
 internal class EditorTabChip(val id: String, val title: String, val split: Boolean = false)
 
 /** Height of the tool row; the tab strip above it is [TabStripHeight]. */
-internal val BarRowHeight = 40.dp
+internal val BarRowHeight @Composable get() = EditorFloatingGroupHeight
 /** Side inset of both rows. */
 internal val BarInset = FolioSpacing.dp4
 private val TabStripHeight = 40.dp
@@ -470,7 +469,7 @@ private enum class TabClose { NONE, TAB, SPLIT }
     enabled: Boolean,
     /** Room for the split glyph before the title; grows from 0 as the pair forms. */
     leading: Dp = 0.dp,
-    /** Square, footless edges where the split pair's two halves meet. */
+    /** Square edges where the split pair's two halves meet. */
     joinStart: Boolean = false,
     joinEnd: Boolean = false,
 ) {
@@ -500,16 +499,12 @@ private enum class TabClose { NONE, TAB, SPLIT }
                 val h = size.height
                 val w = size.width
                 val rtl = layoutDirection == LayoutDirection.Rtl
-                if (active || held) {
-                    // Chrome's flared feet, curving the raised tab into the tool row.
-                    val r = 8.dp.toPx()
-                    val feet = Path().apply {
-                        if (!(if (rtl) joinEnd else joinStart)) { moveTo(-r, h); lineTo(0f, h); lineTo(0f, h - r); quadraticTo(0f, h, -r, h); close() }
-                        if (!(if (rtl) joinStart else joinEnd)) { moveTo(w + r, h); lineTo(w, h); lineTo(w, h - r); quadraticTo(w, h, w + r, h); close() }
-                    }
-                    drawPath(feet, raised)
-                }
                 drawContent()
+                if (active || held) {
+                    val inset = 16.dp.toPx()
+                    val y = h - 1.dp.toPx()
+                    drawLine(accent, Offset(inset, y), Offset(w - inset, y), 2.dp.toPx())
+                }
                 // Over the fill and just inside the edge, so it shows on the raised split pair too.
                 if (divider) {
                     val half = .5.dp.toPx()

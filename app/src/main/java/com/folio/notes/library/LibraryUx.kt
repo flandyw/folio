@@ -5,11 +5,7 @@ import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 
-import com.folio.notes.ui.FolioIcons
 import com.folio.notes.app.NameDialog
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.horizontalScroll
@@ -21,27 +17,17 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.app.AppPrefs
-import com.folio.notes.editor.page.PageThumbnailCache
 import com.folio.notes.exam.ExamFilter
 import com.folio.notes.exam.ExamStatus
 import com.folio.notes.exam.ExamType
 import com.folio.notes.exam.VceSubject
-import com.folio.notes.model.Notebook
-import com.folio.notes.model.hiddenFromLibrary
 import com.folio.notes.settings.rememberPref
 import com.folio.notes.settings.rememberPrefs
 import com.folio.notes.settings.write
-import com.folio.notes.ui.FolioShapes
-import com.folio.notes.workspace.NotebookPositionCodec
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -73,36 +59,6 @@ internal fun Modifier.notebookRangeSelect(enabled: Boolean, grid: LazyGridState,
             detectDragGestures(onDragStart = { position = it; original = current; anchor = null; dragY = it.y; dragPosition = it; extendScrolling = ::extend; extend(it) },
                 onDrag = { event, delta -> event.consume(); position += delta; dragY = position.y; dragPosition = position; extend(position) },
                 onDragEnd = { dragY = null; anchor = null; extendScrolling = null }, onDragCancel = { dragY = null; anchor = null; extendScrolling = null })
-        }
-    }
-}
-
-@Composable internal fun ContinueWorkingCard(notes: List<Notebook>, thumbnails: PageThumbnailCache, onOpen: (String) -> Unit, modifier: Modifier = Modifier) {
-    val note = remember(notes) { notes.filterNot { it.hiddenFromLibrary }.maxByOrNull { it.updated } } ?: return
-    val context = androidx.compose.ui.platform.LocalContext.current
-    // The page the notebook was left on, from the per-notebook position store the editor writes.
-    val pageId = remember(note.id, note.pages) {
-        NotebookPositionCodec.decode(context.getSharedPreferences("notebook_positions", 0).getString(note.id, null))?.pageId
-    }
-    val index = (note.pages.indexOfFirst { it.id == pageId }).takeIf { it >= 0 } ?: 0
-    val page = note.pages.getOrNull(index)
-    val widthPx = with(androidx.compose.ui.platform.LocalDensity.current) { 120.dp.roundToPx() }
-    var preview by remember(note.id, page?.id, page?.revision) { mutableStateOf<android.graphics.Bitmap?>(null) }
-    LaunchedEffect(note.id, page?.id, page?.revision) { page?.let { preview = thumbnails.thumbnail(note.id, it, widthPx) } }
-    val image = remember(preview) { preview?.asImageBitmap() }
-    val progress = if (note.pages.isEmpty()) 0f else (index + 1f) / note.pages.size
-    Surface({ onOpen(note.id) }, modifier, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.secondaryContainer) {
-        Row(Modifier.padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.width(72.dp).height(96.dp).clip(FolioShapes.shape).background(Color.White).border(1.dp, MaterialTheme.colorScheme.outlineVariant, FolioShapes.shape), contentAlignment = Alignment.Center) {
-                if (image != null) Image(image, "Preview of page ${index + 1} of ${note.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-                else Icon(FolioIcons.Book, null)
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
-                Text("Continue", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                Text(note.title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Text("Page ${index + 1} of ${note.pages.size} · ${libraryLastEditedLabel(note.updated)}", style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                LinearProgressIndicator({ progress }, Modifier.fillMaxWidth().padding(top = FolioSpacing.dp4))
-            }
         }
     }
 }

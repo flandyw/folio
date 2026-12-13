@@ -160,15 +160,23 @@ import java.util.Date
         }
     }
     deleting?.let { ids ->
-        val selected = state.trash.filter { it.notebook.id in ids }
+        // `ids` is the request as made; what it would delete now excludes notebooks restored, removed or busy since.
+        val targets = trashDeleteTargets(ids, state.trash, state.trashBusyIds, visible)
+        val selected = targets.entries
         AlertDialog(onDismissRequest = { deleting = null }, modifier = Modifier.guardUiTouches(),
             properties = androidx.compose.ui.window.DialogProperties(dismissOnClickOutside = false),
-            title = { Text(if (selected.size == 1) "Delete “${selected.single().notebook.title}” forever?" else "Delete ${selected.size} notebooks forever?") },
-            text = { Text((if (filtering && selected.size > 1) "This empties all of Trash, including notebooks your search hides. " else "") +
+            title = { Text(when (selected.size) {
+                0 -> "Nothing left to delete"
+                1 -> "Delete “${selected.single().notebook.title}” forever?"
+                else -> "Delete ${selected.size} notebooks forever?"
+            }) },
+            text = { Text(if (selected.isEmpty()) "These notebooks were restored, removed or are still saving." else
+                (if (targets.hidden > 0) "This includes ${countOf(targets.hidden, "notebook")} your search hides. " else "") +
                 "This permanently deletes ${if (selected.size == 1) "the notebook and all its" else "the notebooks and all their"} pages, ink, and attached files from this device. This can't be undone.") },
             dismissButton = { TextButton({ deleting = null }) { Text("Cancel") } },
             confirmButton = {
-                TextButton({ model.deleteTrashedNotebooks(ids); deleting = null }, enabled = enabled && ids.any { it in available },
+                // Only what the dialog names: a notebook that stops being busy later was never part of this consent.
+                TextButton({ model.deleteTrashedNotebooks(selected.mapTo(mutableSetOf()) { it.notebook.id }); deleting = null }, enabled = enabled && selected.isNotEmpty(),
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)) { Text("Delete forever") }
             })
     }

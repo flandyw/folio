@@ -14,6 +14,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.folio.notes.input.guardUiTouches
@@ -57,13 +60,16 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
 @Composable internal fun GradesTab(references: List<ExamReference>, exams: List<LoggedExam>) {
     val subjects = remember(references) { references.map { it.subject }.distinct().sorted() }
     val latest = remember(exams) { exams.maxByOrNull { it.completedAt } }
-    var pickedSubject by rememberSaveable { mutableStateOf(latest?.subject.orEmpty()) }
-    val subject = if (pickedSubject in subjects) pickedSubject else subjects.firstOrNull().orEmpty()
+    // Untouched fields ("" / null) follow the latest result, so results that arrive after the tab opens still set the defaults.
+    var pickedSubject by rememberSaveable { mutableStateOf("") }
+    val latestSubject = latest?.let { l -> subjects.find { comparisonName(it) == comparisonName(l.subject) } }
+    val subject = if (pickedSubject in subjects) pickedSubject else latestSubject ?: subjects.firstOrNull().orEmpty()
     val ofSubject = remember(references, subject) { references.filter { it.subject == subject } }
     val papers = remember(ofSubject) { ofSubject.associateBy({ comparisonName(it.paper) }, { paperLabel(it.paper) }) }
     var pickedPaper by rememberSaveable { mutableStateOf("") }
-    val paper = if (pickedPaper in papers) pickedPaper else latest?.takeIf { it.subject == subject }?.let { comparisonName(it.paper) }?.takeIf { it in papers } ?: papers.keys.firstOrNull().orEmpty()
-    var scoreText by rememberSaveable { mutableStateOf(latest?.let { "%.1f".format(it.percentage) } ?: "75") }
+    val paper = if (pickedPaper in papers) pickedPaper else latest?.let { comparisonReference(it, ofSubject) }?.let { comparisonName(it.paper) }?.takeIf { it in papers } ?: papers.keys.firstOrNull().orEmpty()
+    var enteredScore by rememberSaveable { mutableStateOf<String?>(null) }
+    val scoreText = enteredScore ?: latest?.let { "%.1f".format(it.percentage) } ?: "75"
     val score = parseComparisonScore(scoreText)
     val insights = remember(ofSubject, paper, score) { score?.let { yearInsights(ofSubject.filter { comparisonName(it.paper) == paper }, it) }.orEmpty() }
     var resultSubject by rememberSaveable { mutableStateOf(ALL_SUBJECTS) }
@@ -72,7 +78,8 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
     // One canonical option drives both the chip and the filter, whatever casing was saved or restored.
     val shownSubject = gradesSubjectOption(resultSubjects, resultSubject)
     val results = remember(exams, shownSubject, resultSort) { gradesResults(exams, shownSubject, GradesSort.of(resultSort)) }
-    var linkError by remember { mutableStateOf(false) }
+    // The reference whose report failed to open; a different comparison makes it irrelevant.
+    var linkError by remember(subject, paper) { mutableStateOf<String?>(null) }
     var copied by remember(results) { mutableStateOf(false) }
     val clipboard = LocalClipboard.current
     val uri = LocalUriHandler.current
@@ -82,11 +89,12 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
     LazyColumn(Modifier.fillMaxSize().guardUiTouches(), listState, contentPadding = PaddingValues(FolioDestinationInset, FolioSpacing.dp12, FolioDestinationInset, 120.dp),
         verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         if (references.isEmpty()) item { EmptyHint("VCAA grade data is unavailable.") } else {
-            item { FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                Box(Modifier.weight(1f).widthIn(min = 280.dp)) { ChoiceField("Subject", subject, subjects, { pickedSubject = it; pickedPaper = "" }) }
-                Box(Modifier.weight(1f).widthIn(min = 280.dp)) { ChoiceField("Exam", papers[paper].orEmpty(), papers.values.toList(), { label -> pickedPaper = papers.entries.first { it.value == label }.key }) }
-            } }
-            item { OutlinedTextField(scoreText, { scoreText = it }, Modifier.widthIn(max = 320.dp).fillMaxWidth(), label = { Text("Score to compare (%)") }, singleLine = true,
+            item { BoxWithConstraints { val minField = minOf(280.dp, maxWidth)
+                FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+                Box(Modifier.weight(1f).widthIn(min = minField)) { ChoiceField("Subject", subject, subjects, { pickedSubject = it; pickedPaper = "" }) }
+                Box(Modifier.weight(1f).widthIn(min = minField)) { ChoiceField("Exam", papers[paper].orEmpty(), papers.values.toList(), { label -> pickedPaper = papers.entries.first { it.value == label }.key }) }
+            } } }
+            item { OutlinedTextField(scoreText, { enteredScore = it }, Modifier.widthIn(max = 320.dp).fillMaxWidth(), label = { Text("Score to compare (%)") }, singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal), isError = score == null,
                 supportingText = if (score == null) { { Text("Enter a number from 0 to 100.") } } else null) }
             item { Text("A+ cutoffs are official. Mean, median and percentile are estimated from grouped grade bands.", style = MaterialTheme.typography.bodySmall,
@@ -101,14 +109,15 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
             insights.mapNotNull { y -> y.aPlus?.let { "${y.reference.year}" to it } }.takeIf { it.size >= 2 }?.let { cut -> item(key = "aplus") {
                 com.folio.notes.progress.ScoreTrend("A+ cutoff", cut, "The official A+ boundary as a percentage of the paper")
             } }
-            if (linkError) item(key = "link-error") { Text("Could not open the VCAA report.", color = MaterialTheme.colorScheme.error) }
             items(insights.reversed(), key = { it.reference.id }) { y ->
-                Surface({ linkError = runCatching { uri.openUri(y.reference.sourceUrl) }.isFailure }, Modifier.fillMaxWidth(), shape = com.folio.notes.ui.FolioShapes.shape,
+                Surface({ linkError = y.reference.id.takeIf { runCatching { uri.openUri(y.reference.sourceUrl) }.isFailure } }, Modifier.fillMaxWidth(), shape = com.folio.notes.ui.FolioShapes.shape,
                     color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                         Text("${y.reference.year} · ${y.grade ?: "ungraded"}${y.percentile?.let { " · ${ordinal(it)} percentile" } ?: ""}", style = MaterialTheme.typography.titleMedium)
                         Text("Cohort ${y.cohort?.toString() ?: "—"} · A+ from ${pct(y.aPlus)} · mean ${pct(y.mean)} · median ${pct(y.median)}", style = MaterialTheme.typography.bodySmall)
                         Text("Tap to open the VCAA report", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        if (linkError == y.reference.id) Text("Could not open the VCAA report.", Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
                     }
                 }
             }
@@ -137,7 +146,7 @@ private fun paperLabel(name: String) = name.lowercase().replace(Regex("\\b[a-z]"
                 val canCompare = match != null
                 Surface({
                     match?.let { pickedSubject = it.subject; pickedPaper = comparisonName(it.paper) }
-                    scoreText = "%.1f".format(exam.percentage)
+                    enteredScore = "%.1f".format(exam.percentage)
                     scope.launch { listState.animateScrollToItem(0) }
                 }, Modifier.fillMaxWidth(), enabled = canCompare, shape = com.folio.notes.ui.FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Column(Modifier.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {

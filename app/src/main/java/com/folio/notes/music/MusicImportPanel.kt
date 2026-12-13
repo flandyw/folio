@@ -62,6 +62,7 @@ import kotlinx.coroutines.withContext
     // Which part the preview page belongs to, so the user can see the boundary they are checking.
     val previewParts = parsed.indices.filter { parsed[it].getOrNull()?.contains(previewPage) == true }
     val listState = rememberLazyListState()
+    val filmstrip = rememberLazyListState()
     val initialParts = remember(source.id) { instruments.size }
     // A part added by hand lands below the fold on a phone, so bring it into view.
     LaunchedEffect(instruments.size) { if (instruments.size > initialParts) listState.animateScrollToItem(instruments.size) }
@@ -125,7 +126,15 @@ import kotlinx.coroutines.withContext
                                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                                 }
                                 val activePages = parsed.getOrNull(activePart)?.getOrNull().orEmpty()
-                                LazyRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+                                // Previous/Next, the slider and Show move the preview; bring its tile in only
+                                // when it is off the strip, so browsing the strip by hand is never pulled back.
+                                LaunchedEffect(previewPage) {
+                                    val info = filmstrip.layoutInfo
+                                    val tile = info.visibleItemsInfo.find { it.index == previewPage }
+                                    if (tile == null || tile.offset < info.viewportStartOffset || tile.offset + tile.size > info.viewportEndOffset)
+                                        filmstrip.animateScrollToItem(previewPage)
+                                }
+                                LazyRow(Modifier.fillMaxWidth(), state = filmstrip, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
                                     contentPadding = PaddingValues(horizontal = FolioSpacing.dp4)) {
                                     items((0 until source.pages).toList(), key = { it }) { index ->
                                         FilmstripTile(index = index, file = model.store.pdf(source.id), cache = model.pageCache,

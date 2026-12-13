@@ -10,7 +10,7 @@ import androidx.compose.foundation.*
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.grid.*
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -20,7 +20,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.editor.page.PageThumbnailCache
@@ -34,11 +33,63 @@ import com.folio.notes.ui.PopoverRow
 import com.folio.notes.ui.PopoverTile
 import com.folio.notes.ui.folioSelected
 
-@Composable internal fun NotebookCard(note: Notebook, thumbnails: PageThumbnailCache, folder: String?, open: () -> Unit, star: () -> Unit, rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, selecting: Boolean = false, redoCount: Int = 0, selected: Boolean = false, onLongPress: () -> Unit = {}, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, openContainingFolder: (() -> Unit)? = null, modifier: Modifier = Modifier) {
+internal data class NotebookEntry(
+    val note: Notebook, val folder: String?, val pinned: Boolean, val backupExcluded: Boolean,
+    val selecting: Boolean, val selected: Boolean,
+) {
+    val actionLabel get() = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}"
+}
+
+@Composable private fun NotebookDetails(entry: NotebookEntry) {
+    val note = entry.note
+    val pages = note.pages.size
+    val summary = listOfNotNull(entry.folder, "$pages ${if (pages == 1) "page" else "pages"}", libraryLastEditedLabel(note.updated))
+    Text(summary.joinToString(" · "), style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    if (entry.backupExcluded) Text("Excluded from library backups", style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable internal fun NotebookRow(
+    entry: NotebookEntry, thumbnails: PageThumbnailCache, open: () -> Unit, onLongPress: () -> Unit,
+    menu: @Composable () -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val note = entry.note
+    val fill by animateColorAsState(if (entry.selected) colors.secondaryContainer else colors.surfaceContainerLow,
+        MaterialTheme.motionScheme.fastEffectsSpec(), label = "Notebook selection")
+    Surface(shape = FolioShapes.shape, color = fill,
+        modifier = Modifier.fillMaxWidth().combinedClickable(onClickLabel = entry.actionLabel, onClick = open, onLongClick = onLongPress)) {
+        Row(Modifier.padding(horizontal = FolioSpacing.dp12, vertical = FolioSpacing.dp8),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+            if (entry.selecting) Checkbox(entry.selected, null)
+            NotebookListThumbnail(note, thumbnails, Modifier.width(44.dp).height(56.dp))
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
+                    if (entry.pinned) Icon(FolioIcons.Pin, "Pinned", Modifier.size(16.dp), tint = colors.primary)
+                    if (note.starred) Icon(FolioIcons.StarFilled, "Favourite", Modifier.size(16.dp), tint = colors.primary)
+                    Text(note.title, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleMedium)
+                }
+                NotebookDetails(entry)
+            }
+            menu()
+        }
+    }
+}
+
+@Composable internal fun NotebookCard(
+    entry: NotebookEntry, thumbnails: PageThumbnailCache, open: () -> Unit, onLongPress: () -> Unit,
+    star: () -> Unit, modifier: Modifier, menu: @Composable () -> Unit,
+) {
+    val note = entry.note
+    val selected = entry.selected
+    val selecting = entry.selecting
     Column(modifier) {
         Box {
-            NotebookFace(note, thumbnails, Modifier.fillMaxWidth().then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, FolioShapes.shape) else Modifier).combinedClickable(onClickLabel = if (selecting) "Toggle selection for ${note.title}" else "Open ${note.title}", onClick = open, onLongClick = onLongPress))
-            if (pinned) Surface(
+            NotebookFace(note, thumbnails, Modifier.fillMaxWidth().then(if (selected) Modifier.border(3.dp, MaterialTheme.colorScheme.primary, FolioShapes.shape) else Modifier).combinedClickable(onClickLabel = entry.actionLabel, onClick = open, onLongClick = onLongPress))
+            if (entry.pinned) Surface(
                 modifier = Modifier.align(Alignment.BottomStart).padding(FolioSpacing.dp8),
                 shape = FolioShapes.shape,
                 color = MaterialTheme.colorScheme.primaryContainer,
@@ -66,19 +117,24 @@ import com.folio.notes.ui.folioSelected
             }
         }
         Row(Modifier.padding(top = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f).combinedClickable(onClick = open, onLongClick = onLongPress)) {
-                                Text(note.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                                Text(listOfNotNull("${note.pages.size} ${if (note.pages.size == 1) "page" else "pages"}", folder, libraryLastEditedLabel(note.updated)).joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                            }
-            if (!selecting) NotebookMenu(rename, move, delete, examDetails, recordMark, duplicate, backupExcluded, onBackupToggle, onChangeCover, onTags, title = note.title, pinned = pinned, pin = pin, createLike = createLike, starred = note.starred, star = star, openContainingFolder = openContainingFolder)
+            Column(Modifier.weight(1f).combinedClickable(onClick = open, onLongClick = onLongPress)) {
+                Text(note.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                NotebookDetails(entry)
+            }
+            menu()
         }
-        if (note.tags.isNotEmpty()) Text(note.tags.joinToString(" · "), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        if (backupExcluded) Text("Excluded from library backups", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        val redoCount = remember(note.pages) { note.pages.count { it.redoFlag } }
         ExamBadges(note, modifier = Modifier.padding(top = FolioSpacing.dp4), redoCount = redoCount)
     }
 }
 
-@Composable internal fun NotebookMenu(rename: () -> Unit, move: () -> Unit, delete: () -> Unit, examDetails: () -> Unit = {}, recordMark: (() -> Unit)? = null, duplicate: () -> Unit = {}, backupExcluded: Boolean = false, onBackupToggle: () -> Unit = {}, onChangeCover: () -> Unit = {}, onTags: () -> Unit = {}, title: String = "Notebook options", pinned: Boolean = false, pin: (() -> Unit)? = null, createLike: (() -> Unit)? = null, starred: Boolean = false, star: (() -> Unit)? = null, openContainingFolder: (() -> Unit)? = null) {
+@Composable internal fun NotebookMenu(
+    title: String, rename: () -> Unit, move: () -> Unit, delete: () -> Unit,
+    examDetails: () -> Unit, recordMark: (() -> Unit)?, duplicate: () -> Unit,
+    backupExcluded: Boolean, onBackupToggle: () -> Unit, onChangeCover: () -> Unit, onTags: () -> Unit,
+    pinned: Boolean, pin: (() -> Unit)?, createLike: () -> Unit, starred: Boolean, star: () -> Unit,
+    openContainingFolder: (() -> Unit)?,
+) {
     var menu by remember { mutableStateOf(false) }
     Box {
         IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "Options for $title") }
@@ -90,8 +146,8 @@ import com.folio.notes.ui.folioSelected
                 PopoverTile(FolioIcons.Copy, "Duplicate", Modifier.weight(1f)) { run(duplicate) }
             }
             openContainingFolder?.let { action -> PopoverRow(FolioIcons.FolderOpen, "Open containing folder") { run(action) } }
-            star?.let { action -> PopoverRow(if (starred) FolioIcons.StarFilled else FolioIcons.Star, if (starred) "Remove from favourites" else "Add to favourites") { run(action) } }
-            createLike?.let { action -> PopoverRow(FolioIcons.AddPage, "Create another like this") { run(action) } }
+            PopoverRow(if (starred) FolioIcons.StarFilled else FolioIcons.Star, if (starred) "Remove from favourites" else "Add to favourites") { run(star) }
+            PopoverRow(FolioIcons.AddPage, "Create another like this") { run(createLike) }
             pin?.let { action ->
                 PopoverRow(FolioIcons.Pin, if (pinned) "Unpin" else "Pin to top") { run(action) }
             }
@@ -114,7 +170,7 @@ import com.folio.notes.ui.folioSelected
  * keeps its decorative cover and its title either way.
  */
 @Composable fun NotebookFace(note: Notebook, thumbnails: PageThumbnailCache, modifier: Modifier = Modifier) {
-    val preview = rememberNotebookPreview(note, thumbnails, with(LocalDensity.current) { 260.dp.roundToPx() })
+    val preview = if (note.pageCover) rememberNotebookPreview(note, thumbnails, with(LocalDensity.current) { 260.dp.roundToPx() }) else null
     val first = note.pages.firstOrNull()
     // Reserve the page's own aspect up front so the card never jumps when the preview
     // arrives a frame later; the decorative cover simply fills the same box until then.
@@ -144,17 +200,17 @@ import com.folio.notes.ui.folioSelected
 @Composable internal fun NotebookListThumbnail(note: Notebook, thumbnails: PageThumbnailCache, modifier: Modifier = Modifier) {
     val preview = rememberNotebookPreview(note, thumbnails, with(LocalDensity.current) { 44.dp.roundToPx() })
     val imageBitmap = remember(preview) { preview?.asImageBitmap() }
-    val isPdf = note.pages.any { it.pdfIndex != null }
+    val isPdf = remember(note.pages) { note.pages.any { it.pdfIndex != null } }
     Box(modifier.clip(FolioShapes.shape).background(Color.White), contentAlignment = Alignment.Center) {
         if (imageBitmap != null) Image(imageBitmap, "First page preview of ${note.title}", Modifier.fillMaxSize(), contentScale = ContentScale.Fit)
-        else Icon(if (isPdf) FolioIcons.Pdf else FolioIcons.Book, if (isPdf) "PDF notebook ${note.title}" else "Notebook ${note.title}")
+        else Icon(if (isPdf) FolioIcons.Pdf else FolioIcons.Book, if (isPdf) "PDF notebook ${note.title}" else "Notebook ${note.title}", tint = Color.DarkGray)
     }
 }
 
 /** The first page's preview, drawn once per revision and served from the cache after that. */
 @Composable private fun rememberNotebookPreview(note: Notebook, thumbnails: PageThumbnailCache, widthPx: Int): Bitmap? {
     val first = note.pages.firstOrNull()
-    var preview by remember(note.id, first?.id, first?.revision, widthPx) { mutableStateOf<Bitmap?>(null) }
+    var preview by remember(note.id, first?.id, widthPx) { mutableStateOf<Bitmap?>(null) }
     // Keep the previous preview until the new revision arrives so covers never flash blank.
     LaunchedEffect(note.id, first?.id, first?.revision, widthPx) {
         first?.let { preview = thumbnails.thumbnail(note.id, it, widthPx) }
@@ -163,5 +219,5 @@ import com.folio.notes.ui.folioSelected
 }
 
 @Composable fun NotebookCover(note: Notebook, modifier: Modifier = Modifier, compact: Boolean = false) {
-    CoverFace(note.title, note.pages.any { it.pdfIndex != null }, note.cover, modifier, compact)
+    CoverFace(note.title, remember(note.pages) { note.pages.any { it.pdfIndex != null } }, note.cover, modifier, compact)
 }

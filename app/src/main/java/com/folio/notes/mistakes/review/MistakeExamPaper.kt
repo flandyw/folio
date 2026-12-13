@@ -52,6 +52,7 @@ import com.folio.notes.app.FolioState
 import com.folio.notes.app.FolioViewModel
 import com.folio.notes.editor.toolbar.ToolOptions
 import com.folio.notes.ink.InkView
+import com.folio.notes.editor.applyTool
 import com.folio.notes.input.LocalStylusActivity
 import com.folio.notes.mistakes.ExamTrackMistake
 import com.folio.notes.mistakes.MistakeAttachment
@@ -283,12 +284,7 @@ private val paperInk = Color(0xFF1B1B1B)
                 if (ok) {
                     selectTool(effect.tool)
                     // The double-tap is a broadcast, not input: hand the view its tool now, not on the next frame.
-                    inkView?.let { view ->
-                        val o = tools.options.value
-                        view.tool = effect.tool; view.inkColor = o.color; view.inkWidth = o.width; view.inkOpacity = o.opacity
-                        view.pressureEnabled = o.pressure; view.pressureSensitivity = o.pressureSensitivity
-                        view.pressureVariation = o.pressureVariation; view.pressureCurve = o.pressureCurve
-                    }
+                    inkView?.applyTool(effect.tool, tools.options.value)
                     androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()
                 }
             }

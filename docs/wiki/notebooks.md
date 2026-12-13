@@ -16,6 +16,10 @@ Notebooks hold either finite pages or infinite canvases. Built-in paper styles i
 
 The continuous editor scrolls smoothly through finite pages, while the page browser and thumbnails let you jump quickly. Infinite canvases pan and zoom freely in every direction.
 
+Open **Pages** to switch between thumbnails and a list. Search by number, title or PDF label. Use `name:12` for a page titled 12 or `label:12` for a printed PDF number. Choose **#** or press **Ctrl+G** to jump directly. To reorder, clear the search, choose **All pages** in list view, then hold and drag a page.
+
+Tap **Select** to pick pages in either view. **Select results** adds every matching page to the selection. Changing the filter keeps your previous picks, including hidden pages. Export, move, duplicate or delete the selection from the bottom bar. At least one page must remain.
+
 Undo and redo cover both page content and structural edits. Content history (including grouped cross-page edits) is saved to disk; page structure history is kept for the current session. See [Page navigation](../page-navigation.md) and [Continuous editor](../continuous-editor.md) for viewport anchors and device checks.
 
 A **peek view** pins a region of a page for quick reference while you work elsewhere: hold to glance, or tap to keep it open. The saved peek anchor belongs to the notebook.

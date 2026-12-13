@@ -20,7 +20,6 @@ import com.folio.notes.model.CanvasSelection
 import com.folio.notes.model.InkPoint
 import com.folio.notes.model.PageImage
 import com.folio.notes.model.PeekAnchor
-import com.folio.notes.model.StrokeStyle
 import com.folio.notes.model.TextBox
 import com.folio.notes.model.Tool
 import com.folio.notes.pdf.PdfLink
@@ -44,7 +43,6 @@ internal data class InkSurfaceConfig(
     val graphStyle: GraphStyle = GraphStyle.DEFAULT,
     val palmRejectMs: Long = AppPrefs.DEFAULT_PALM_MS,
     val panMultiplier: Float = 1f,
-    val inkStyle: StrokeStyle = StrokeStyle.SOLID,
     val activeLayer: Int = 0,
     val followEnabled: Boolean = false,
     val rulerEnabled: Boolean = false,

@@ -165,6 +165,7 @@ internal class PopoverPositionProvider(private val margin: Int, private val gap:
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     width: Dp = 320.dp,
+    scrollContent: Boolean = true,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val density = LocalDensity.current
@@ -181,7 +182,8 @@ internal class PopoverPositionProvider(private val margin: Int, private val gap:
             modifier = modifier.width(minOf(width, availableWidth)).heightIn(max = maxHeight),
             progress = progress,
         ) {
-            Column(Modifier.verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), content = content)
+            val body = if (scrollContent) Modifier.verticalScroll(rememberScrollState()) else Modifier
+            Column(body.padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12), content = content)
         }
     }
 }
@@ -284,10 +286,18 @@ internal fun ToolOptions.withBrush(tool: Tool, brush: StrokeStyle, widths: Width
     }
 }
 
-/** A thick/thin sample stroke in the tool's own colour and opacity, so a slider change is visible at once. */
-@Composable internal fun StrokeSample(width: Float, color: Color, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(56.dp).background(inkPreviewPaper(color), FolioShapes.shape), contentAlignment = Alignment.Center) {
-        Box(Modifier.fillMaxWidth(0.8f).height(width.coerceIn(1f, 48f).dp).background(color, FolioShapes.shape))
+/** Show the actual circular footprint on ruled paper, including the largest 72 pt eraser. */
+@Composable internal fun EraserSample(width: Float) {
+    val colors = MaterialTheme.colorScheme
+    androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(80.dp).background(colors.surfaceContainerLow, FolioShapes.shape)) {
+        val inset = 16.dp.toPx()
+        for (i in -2..2) {
+            val y = center.y + i * 14.dp.toPx()
+            drawLine(colors.outlineVariant, center.copy(x = inset, y = y), center.copy(x = size.width - inset, y = y), 1.dp.toPx())
+        }
+        val radius = width.dp.toPx() / 2
+        drawCircle(colors.surface, radius)
+        drawCircle(colors.primary, radius, style = androidx.compose.ui.graphics.drawscope.Stroke(2.dp.toPx()))
     }
 }
 
@@ -298,7 +308,7 @@ private val ExtraInks: List<Int> = listOf(
 
 /**
  * Edits one quick-colour slot: tap a swatch, type a hex value or drag the hue/shade sliders.
- * Every pick is written to the slot straight away ([onPick]), so there is nothing to confirm.
+ * Sliders preview locally and publish one colour on release. Swatch and hex picks apply immediately.
  */
 @Composable internal fun ColorSlotPopover(
     group: String, slot: Int, color: Int, onPick: (Int) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit
@@ -308,21 +318,27 @@ private val ExtraInks: List<Int> = listOf(
     var hue by remember(color) { mutableFloatStateOf(hsv[0]) }
     var sat by remember(color) { mutableFloatStateOf(hsv[1]) }
     var value by remember(color) { mutableFloatStateOf(hsv[2]) }
-    fun pushHsv() = onPick(android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, value)) or (0xFF shl 24))
+    fun currentColor() = android.graphics.Color.HSVToColor(floatArrayOf(hue, sat, value))
+    fun commitColor() {
+        val picked = currentColor()
+        hex = InkColors.hex(picked)
+        if (picked != color) onPick(picked)
+    }
+    val preview = remember(hue, sat, value) { currentColor() }
     val validHex = hex.length == 6 && hex.all { it in "0123456789abcdefABCDEF" }
     val hexKeyboard = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
-    val swatches = (InkColors.paletteFor(group).colors + InkColors.swatches + ExtraInks).distinct()
+    val swatches = remember(group) { (InkColors.paletteFor(group).colors + InkColors.swatches + ExtraInks).distinct() }
 
     FolioPopover(onDismiss) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-            Box(Modifier.size(32.dp).background(Color(color), CircleShape).then(Modifier.semanticsLabel("Current colour #${InkColors.hex(color)}")))
+            Box(Modifier.size(32.dp).background(Color(preview), CircleShape).semanticsLabel("Current colour #${InkColors.hex(preview)}"))
             Text("Quick colour ${slot + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onReset) { Text("Reset") }
         }
         FlowRowCompat(swatches, color, onPick)
-        PopoverSlider("Hue", "${hue.toInt()}°", hue, 0f..360f, { hue = it; pushHsv() }, description = "Hue")
-        PopoverSlider("Saturation", "${(sat * 100).toInt()}%", sat, 0f..1f, { sat = it; pushHsv() }, description = "Saturation")
-        PopoverSlider("Brightness", "${(value * 100).toInt()}%", value, 0f..1f, { value = it; pushHsv() }, description = "Brightness")
+        PopoverSlider("Hue", "${hue.toInt()}°", hue, 0f..360f, { hue = it }, onFinished = ::commitColor)
+        PopoverSlider("Saturation", "${(sat * 100).toInt()}%", sat, 0f..1f, { sat = it }, onFinished = ::commitColor)
+        PopoverSlider("Brightness", "${(value * 100).toInt()}%", value, 0f..1f, { value = it }, onFinished = ::commitColor)
         OutlinedTextField(hex, { input ->
             hex = input.removePrefix("#").take(6)
             if (hex.length == 6 && hex.all { it in "0123456789abcdefABCDEF" }) onPick((0xFF000000L or hex.toLong(16)).toInt())
@@ -343,7 +359,7 @@ private val ExtraInks: List<Int> = listOf(
     }
 }
 
-/** Edits one of the three width dots: a slider with a live sample, applied as you drag. */
+/** Edits one of the three width dots: a slider with a live sample, saved on release. */
 @Composable internal fun WidthSlotPopover(
     tool: Tool, slot: Int, width: Float, options: ToolOptions, onPick: (Float) -> Unit, onReset: () -> Unit, onDismiss: () -> Unit
 ) {
@@ -351,12 +367,14 @@ private val ExtraInks: List<Int> = listOf(
     val range = WidthPresets.range(group)
     val label = if (tool == Tool.ERASER) "Eraser size" else "Stroke width"
     FolioPopover(onDismiss, width = 300.dp) {
+        var preview by remember(tool, slot, width) { mutableFloatStateOf(width) }
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("$label ${slot + 1}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
             TextButton(onReset) { Text("Reset") }
         }
-        if (tool == Tool.ERASER) StrokeSample(4f, MaterialTheme.colorScheme.outline)
-        else InkSample(tool, options.color, width, options.opacity, options.style)
-        PopoverSlider(label, String.format(Locale.ROOT, "%.1f pt", width), width, range, { onPick(WidthPresets.clamp(group, it)) })
+        if (tool == Tool.ERASER) EraserSample(preview)
+        else InkSample(tool, options.color, preview, options.opacity, options.style)
+        PopoverSlider(label, String.format(Locale.ROOT, "%.1f pt", preview), preview, range,
+            { preview = WidthPresets.clamp(group, it) }, onFinished = { onPick(preview) })
     }
 }

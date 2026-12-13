@@ -1,22 +1,16 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.ui
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,35 +18,45 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 
-/**
- * The sections inside one destination (Progress, Planner): a strip of pills directly under the
- * heading, on the heading's inset, scrolling sideways when a pane is too narrow for all of them.
- * It never floats over content, so lists need no extra bottom room for it.
- */
+/** One horizontally scrollable group. A restored selection follows the pane through resizes. */
 @Composable
 fun FolioSectionTabs(tabs: List<Pair<String, ImageVector>>, selected: String, onSelect: (String) -> Unit, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
+    val scroll = rememberScrollState()
+    val target = remember { BringIntoViewRequester() }
     Row(
-        modifier.fillMaxWidth().horizontalScroll(rememberScrollState())
-            .padding(start = FolioDestinationInset, end = FolioDestinationInset, bottom = FolioSpacing.dp12).selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+        modifier.fillMaxWidth().horizontalScroll(scroll)
+            .padding(start = FolioDestinationInset, end = FolioDestinationInset, bottom = FolioSpacing.dp12)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp4),
     ) {
         tabs.forEach { (label, icon) ->
-            val active = label == selected
-            val container by animateColorAsState(if (active) scheme.secondaryContainer else scheme.surfaceContainerLow, label = "sectionTab")
-            Surface(
-                Modifier.clip(FolioShapes.shape).selectable(active, onClick = { onSelect(label) }, role = Role.Tab),
-                shape = FolioShapes.shape, color = container,
-                contentColor = if (active) scheme.onSecondaryContainer else scheme.onSurfaceVariant,
-            ) {
-                Row(
-                    Modifier.heightIn(min = 48.dp).padding(horizontal = FolioSpacing.dp16),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
-                ) {
-                    Icon(icon, null, Modifier.size(18.dp))
-                    Text(label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            key(label) {
+                val active = label == selected
+                SectionTab(label, icon, active, if (active) Modifier.bringIntoViewRequester(target) else Modifier) {
+                    onSelect(label)
                 }
             }
+        }
+    }
+    LaunchedEffect(selected, scroll.viewportSize, scroll.maxValue) {
+        if (scroll.viewportSize > 0 && scroll.maxValue > 0 && tabs.any { it.first == selected }) target.bringIntoView()
+    }
+}
+
+@Composable private fun SectionTab(label: String, icon: ImageVector, active: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val motion = MaterialTheme.motionScheme
+    val container by animateColorAsState(if (active) scheme.primary else scheme.surfaceContainer,
+        motion.fastEffectsSpec(), label = "Tab background")
+    val content by animateColorAsState(if (active) scheme.onPrimary else scheme.onSurfaceVariant,
+        motion.fastEffectsSpec(), label = "Tab content")
+    Surface(modifier.clip(FolioShapes.shape).selectable(active, role = Role.Tab, onClick = onClick),
+        shape = FolioShapes.shape, color = container, contentColor = content) {
+        Row(Modifier.heightIn(min = 48.dp).padding(horizontal = FolioSpacing.dp16),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+            Icon(icon, null, Modifier.size(20.dp).folioSelected(active))
+            Text(label, style = if (active) MaterialTheme.typography.labelLargeEmphasized else MaterialTheme.typography.labelLarge,
+                maxLines = 1)
         }
     }
 }

@@ -362,11 +362,7 @@ import com.folio.notes.editor.follow.WritingFollowToolbar
                 if (!zoomPaneOpen && temporaryTool == null && music?.performance != true) {
                     val chosen = editor.tools.options.value
                     editor.surfaces.mainSurfaces().forEach { view ->
-                        view.tool = effect.tool
-                        view.inkColor = chosen.color; view.inkWidth = chosen.width; view.inkOpacity = chosen.opacity
-                        view.laserDuration = chosen.laserDuration
-                        view.pressureEnabled = chosen.pressure; view.pressureSensitivity = chosen.pressureSensitivity
-                        view.pressureVariation = chosen.pressureVariation; view.pressureCurve = chosen.pressureCurve
+                        view.applyTool(effect.tool, chosen)
                     }
                 }
                 androidx.compose.runtime.snapshots.Snapshot.sendApplyNotifications()

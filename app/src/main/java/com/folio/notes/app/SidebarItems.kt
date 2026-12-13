@@ -6,7 +6,6 @@ package com.folio.notes.app
  * so a destination added later shows up for everyone until they turn it off. Pure: no Android imports.
  */
 enum class SidebarItem(val label: String, val summary: String) {
-    MUSIC("Music", "Sheet music shelf and reader"),
     VCAA("VCAA exams", "Search and import official past papers");
 
     companion object {

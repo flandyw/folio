@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 package com.folio.notes.settings
 
+import com.folio.notes.ui.ExpressiveMark
+import com.folio.notes.ui.MarkTone
 import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.FolioIcons
 import android.content.SharedPreferences
@@ -76,7 +78,7 @@ internal inline fun SharedPreferences.write(block: SharedPreferences.Editor.() -
         if (title != null) {
             Text(
                 title, Modifier.padding(horizontal = FolioSpacing.dp16).semantics { heading() },
-                style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary,
+                style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary,
             )
         }
         Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
@@ -92,7 +94,7 @@ internal inline fun SharedPreferences.write(block: SharedPreferences.Editor.() -
 }
 
 @Composable internal fun SettingsDivider() {
-    HorizontalDivider(Modifier.padding(horizontal = FolioSpacing.dp16), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .5f))
+    HorizontalDivider(thickness = FolioSpacing.dp2, color = MaterialTheme.colorScheme.surface)
 }
 
 private val RowPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical = FolioSpacing.dp12)
@@ -132,7 +134,7 @@ private val RowPadding = PaddingValues(horizontal = FolioSpacing.dp16, vertical 
     val clickable = if (onClick != null) base.clickableRow(enabled, onClick) else base
     Row(clickable.padding(RowPadding), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
         if (leadingContent != null) leadingContent()
-        else if (leading != null) Icon(leading, null, Modifier.size(24.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        else if (leading != null) ExpressiveMark(leading, 40.dp, MarkTone.Secondary)
         RowText(title, subtitle, enabled, Modifier.weight(1f))
         when {
             trailing != null -> trailing()

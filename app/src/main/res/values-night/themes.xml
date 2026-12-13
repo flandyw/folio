@@ -4,11 +4,11 @@
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>
         <item name="android:windowActionModeOverlay">true</item>
-        <item name="android:colorAccent">#AD4B2D</item>
-        <item name="android:windowBackground">#1C1D19</item>
+        <item name="android:colorAccent">#AEC5FF</item>
+        <item name="android:windowBackground">#101521</item>
     </style>
     <style name="Theme.Folio.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">#1C1D19</item>
+        <item name="windowSplashScreenBackground">#101521</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
         <item name="postSplashScreenTheme">@style/Theme.Folio</item>
     </style>

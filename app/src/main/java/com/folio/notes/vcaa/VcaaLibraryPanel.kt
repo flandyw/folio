@@ -148,7 +148,8 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
     }
     val currentFilters = VcaaFilterSet(study, year, type, query, provider, availability, reportsOnly, sort)
     val hasFilters = !currentFilters.isEmpty
-    val paperCount = rows?.count { it is VcaaRow.Paper }
+    // The count and sort label describe only a finished search for the current inputs; stale cards stay meanwhile.
+    val paperCount = if (rowsCurrent) rows?.count { it is VcaaRow.Paper } else null
     val canImport = !state.busy && !state.loading && !state.loadFailed
     val pickedSet = remember(picked) { picked.toSet() }
     val selectable = remember(rows, owned, index) {
@@ -203,8 +204,9 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                 }
                 Column(Modifier.weight(1f).fillMaxHeight()) {
                     Column(Modifier.padding(horizontal = FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), singleLine = true, shape = FolioShapes.shape,
-                            placeholder = { Text(if (study != null) "Search $study" else "Search every subject, year and paper", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                        val searchLabel = if (study != null) "Search $study" else "Search every subject, year and paper"
+                        OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().semanticsLabel(searchLabel), singleLine = true, shape = FolioShapes.shape,
+                            placeholder = { Text(searchLabel, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                             leadingIcon = { Icon(FolioIcons.Search, null) },
                             trailingIcon = { if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear search") } },
                             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
@@ -241,11 +243,14 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                         }
                         linkError?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error) }
                         if (index != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                            Text(paperCount?.let { "$it ${if (it == 1) "paper" else "papers"} · ${sort.label.lowercase()}" }.orEmpty(),
+                            Text(paperCount?.let { "$it ${if (it == 1) "paper" else "papers"} · ${sort.label.lowercase()}" } ?: if (rows != null) "Searching…" else "",
                                 Modifier.weight(1f), style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             if (hasFilters) TextButton({ resetFilters() }) { Text("Clear all") }
                         }
                     }
+                    // The previous search's cards stay below while this one runs, with their controls disabled.
+                    if (!loadError && !rowsCurrent && !rows.isNullOrEmpty()) LinearProgressIndicator(
+                        Modifier.fillMaxWidth().padding(horizontal = FolioDestinationInset).semanticsLabel("Updating papers"))
                     when {
                         loadError -> Column(Modifier.padding(FolioDestinationInset)) {
                             Text("Could not load the VCAA catalogue.", color = MaterialTheme.colorScheme.error)
@@ -273,14 +278,14 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
                                     is VcaaRow.Paper -> {
                                         val exam = row.exam
                                         val notebook = index?.ownedBy(exam, owned)
-                                        // Cards from the previous search stay (undimmed, so typing never flickers) but ignore taps until the new one lands.
+                                        // Cards from the previous search stay so the grid never flickers, but their controls are disabled until the new one lands.
                                         PaperCard(exam, notebook, showStudy = study == null, selecting = selecting, checked = exam.url in pickedSet,
-                                            enabled = canImport,
-                                            onToggle = { if (rowsCurrent) picked = if (exam.url in pickedSet) picked - exam.url else picked + exam.url },
-                                            onPreview = { if (rowsCurrent) previewUrl = exam.url },
-                                            onImport = { if (rowsCurrent) import(listOf(exam)) },
-                                            onOpen = { if (rowsCurrent) notebook?.let { model.open(it.id) } },
-                                            onReport = { if (rowsCurrent) openResource(it) })
+                                            current = rowsCurrent, canImport = canImport,
+                                            onToggle = { picked = if (exam.url in pickedSet) picked - exam.url else picked + exam.url },
+                                            onPreview = { previewUrl = exam.url },
+                                            onImport = { import(listOf(exam)) },
+                                            onOpen = { notebook?.let { model.open(it.id) } },
+                                            onReport = { openResource(it) })
                                     }
                                 }
                             }
@@ -444,9 +449,11 @@ private fun SubjectRow(name: String, count: Int, subject: VceSubject?, selected:
 
 @Composable
 private fun PaperCard(
-    exam: VcaaExam, owned: Notebook?, showStudy: Boolean, selecting: Boolean, checked: Boolean, enabled: Boolean,
+    exam: VcaaExam, owned: Notebook?, showStudy: Boolean, selecting: Boolean, checked: Boolean, current: Boolean, canImport: Boolean,
     onToggle: () -> Unit, onPreview: () -> Unit, onImport: () -> Unit, onOpen: () -> Unit, onReport: (String) -> Unit,
 ) {
+    // Opening a paper you own never waits on an import; only importing and picking do.
+    val enabled = current && canImport
     val pickable = selecting && owned == null
     Surface(
         Modifier.fillMaxWidth().then(if (pickable) Modifier.toggleable(checked, enabled, Role.Checkbox, onValueChange = { onToggle() }) else Modifier),
@@ -482,28 +489,30 @@ private fun PaperCard(
                 FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     var resourcesExpanded by remember { mutableStateOf(false) }
                     Box {
-                        TextButton({ resourcesExpanded = true }) {
+                        TextButton({ resourcesExpanded = true }, enabled = current) {
                             Icon(FolioIcons.Paper, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(FolioSpacing.dp8))
                             Text(if (exam.reports.isEmpty()) "Exam PDF" else "Reports & PDF")
                         }
-                        FolioMenuPopover(resourcesExpanded, { resourcesExpanded = false }, title = "Official documents") {
+                        // A menu left open when the card goes stale closes rather than acting for the old search.
+                        LaunchedEffect(current) { if (!current) resourcesExpanded = false }
+                        FolioMenuPopover(resourcesExpanded && current, { resourcesExpanded = false }, title = "Official documents") {
                             FolioMenuItem({ Text("Original exam PDF") }, {
-                                resourcesExpanded = false; onReport(exam.url)
+                                resourcesExpanded = false; if (current) onReport(exam.url)
                             })
                             exam.reports.forEach { (label, url) ->
-                                FolioMenuItem({ Text(label) }, { resourcesExpanded = false; onReport(url) })
+                                FolioMenuItem({ Text(label) }, { resourcesExpanded = false; if (current) onReport(url) })
                             }
                         }
                     }
-                    TextButton(onPreview) {
+                    TextButton(onPreview, enabled = current) {
                         Icon(FolioIcons.Visible, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(FolioSpacing.dp8))
                         Text("Preview")
                     }
                 }
                 if (!selecting) {
-                    if (owned != null) FilledTonalButton(onOpen, Modifier.fillMaxWidth(), enabled = enabled) { Text("Open in library") }
+                    if (owned != null) FilledTonalButton(onOpen, Modifier.fillMaxWidth(), enabled = current) { Text("Open in library") }
                     else FilledTonalButton(onImport, Modifier.fillMaxWidth(), enabled = enabled) {
                         Icon(FolioIcons.Download, null, Modifier.size(18.dp))
                         Spacer(Modifier.width(FolioSpacing.dp8))

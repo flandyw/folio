@@ -1,6 +1,6 @@
 # Folio brand
 
-The mark is a stack of three note pages (a teal back sheet, a cream middle sheet, and a paper front sheet with a terracotta corner tab and three handwriting lines) set on a powder-blue tile.
+The mark is a stack of three note pages (a sky-blue back sheet, a pale-blue middle sheet, and a paper front sheet with a coral ribbon and three handwriting lines) set on a cobalt tile.
 
 | File | Use |
 | --- | --- |
@@ -16,13 +16,13 @@ The artwork uses Android's 108-unit adaptive-icon grid with all shapes inside th
 
 | Role | Hex |
 | --- | --- |
-| Tile | `#B6D0DE` |
-| Back sheet | `#467D8B` |
-| Middle sheet | `#F1E0CD` |
-| Paper | `#FBF8F3` (app light background) |
-| Tab | `#AD4B2D` (app default accent) |
-| Lines | `#8BA8B0` |
-| Shadow | `#1F3A44` at 14% |
+| Tile | `#294FCC` |
+| Back sheet | `#81ACFF` |
+| Middle sheet | `#B9D9FF` |
+| Paper | `#FCFDFF` (app light background) |
+| Ribbon | `#FF795A` |
+| Lines | `#294FCC` |
+| Shadow | `#102967` at 14% |
 
 ## Rules
 
