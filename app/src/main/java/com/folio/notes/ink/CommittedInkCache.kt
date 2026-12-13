@@ -25,16 +25,6 @@ internal fun appendedInkStart(previous: List<Stroke>, current: List<Stroke>): In
 /** Appended strokes drawn as vectors over the raster before they are painted into it. */
 internal const val INK_TAIL_MAX = 16
 
-/**
- * Where the vector tail starts when [current] is the rastered [previous] plus at most [limit] strokes;
- * -1 when the raster itself has to be painted. Painting into the bitmap makes the GPU take the whole
- * page-sized texture again, so doing it once per [limit] strokes instead of on every pen-up is what
- * keeps the frame after a stroke lands cheap.
- */
-internal fun vectorTailStart(previous: List<Stroke>, current: List<Stroke>, limit: Int = INK_TAIL_MAX): Int {
-    return tailStart(appendedInkStart(previous, current), current.size, limit)
-}
-
 private fun tailStart(start: Int, size: Int, limit: Int = INK_TAIL_MAX) =
     if (start == 0 || size - start > limit) -1 else start
 
