@@ -107,7 +107,7 @@ internal fun MusicScore.detailsEdited(title: String, composer: String, part: Str
     val filterFocus = LocalFocusManager.current
     var filter by rememberSaveable { mutableStateOf("") }
     val shown = scores.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.title })
-        .filter { it.matchesQuery(filter) }
+        .filter(musicQueryMatcher(filter))
     FolioPanel("Add to ${set.name}", dismiss) {
         Column(Modifier.padding(start = FolioSpacing.dp24, end = FolioSpacing.dp24, bottom = FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text("${set.scores.size} in the set · new scores join at the end", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)

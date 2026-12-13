@@ -24,7 +24,7 @@ import com.folio.notes.editor.dialogs.EditorPageDialogs
 import com.folio.notes.model.NotePage
 import com.folio.notes.model.Notebook
 import com.folio.notes.model.PageFilter
-import com.folio.notes.model.browserResults
+import com.folio.notes.model.browsePages
 import com.folio.notes.model.resolvePageLabel
 import com.folio.notes.ui.CollectionSearch
 import com.folio.notes.ui.ExpressiveMark
@@ -63,7 +63,7 @@ import com.folio.notes.ui.TextButton
             catch (_: Exception) { emptyMap() }
         }
     }
-    val visible = remember(note.pages, query, filter, labels) { browserResults(note.pages, labels, query, filter) }
+    val visible = remember(note.pages, query, filter, labels) { browsePages(note.pages, labels, query, filter) }
     val list = rememberLazyGridState()
     LaunchedEffect(grid, query, filter, labels) {
         if (visible.isNotEmpty()) list.scrollToItem(visible.indexOfFirst { it.value.id == page.id }.coerceAtLeast(0))

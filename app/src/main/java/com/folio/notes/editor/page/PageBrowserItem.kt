@@ -6,6 +6,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -57,7 +58,10 @@ internal enum class PageCommand { OPEN, NAME, BOOKMARK, FLAG, POSITION, UP, DOWN
         }
     }
     @Composable fun Card(layout: Modifier) {
-        Surface({ run(PageCommand.OPEN) }, layout.semantics { selected = checked ?: current },
+        Surface({ run(PageCommand.OPEN) }, layout.semantics {
+            if (checked != null) selected = checked
+            if (current) stateDescription = "Current page"
+        },
             shape = FolioShapes.shape, color = fill, shadowElevation = if (dragging) 6.dp else 0.dp) {
             if (grid) {
                 Column(Modifier.padding(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {

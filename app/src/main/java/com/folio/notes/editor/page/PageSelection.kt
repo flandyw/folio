@@ -15,6 +15,7 @@ import androidx.compose.ui.unit.dp
 import com.folio.notes.app.FolioViewModel
 import com.folio.notes.model.Notebook
 import com.folio.notes.model.countOf
+import com.folio.notes.model.lastPageBlockStart
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
 import com.folio.notes.ui.FolioShapes
@@ -54,7 +55,8 @@ import com.folio.notes.ui.TextButton
     }
     if (move) {
         var input by remember { mutableStateOf("") }
-        val target = input.toIntOrNull()?.takeIf { it in 1..note.pages.size }
+        val lastStart = lastPageBlockStart(note.pages.size, indices.size)
+        val target = input.toIntOrNull()?.takeIf { it in 1..lastStart }
         fun commit() {
             if (target == null || !enabled) return
             model.movePages(note.id, selected, target - 1)
@@ -63,7 +65,7 @@ import com.folio.notes.ui.TextButton
         AlertDialog(onDismissRequest = { move = false }, title = { Text("Move $count") },
             text = {
                 OutlinedTextField(input, { input = it.filter(Char::isDigit).take(8) }, singleLine = true, shape = FolioShapes.shape,
-                    label = { Text("Destination position") }, supportingText = { Text("Enter 1 to ${note.pages.size}") },
+                    label = { Text("Destination position") }, supportingText = { Text("First selected page can start at 1 to $lastStart") },
                     isError = input.isNotEmpty() && target == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
                     keyboardActions = KeyboardActions(onDone = { commit() }))

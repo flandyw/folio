@@ -60,7 +60,9 @@ internal data class NoteSearchSource(val pages: List<Pair<String, Int>>, val han
      * composition has not seen yet changes the source and restarts the read anyway.
      */
     fun describes(snapshot: List<Pair<String, Int>>): Boolean =
-        snapshot.map { it.first } == pages.map { it.first } && snapshot.zip(pages).all { (loaded, known) -> loaded.second >= known.second }
+        snapshot.size == pages.size && snapshot.indices.all { i ->
+            snapshot[i].first == pages[i].first && snapshot[i].second >= pages[i].second
+        }
 }
 
 /** Search hits with what they were computed for: the notebook, the query and the source pages. */
@@ -95,7 +97,9 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: 
         var ocr by remember(note.id) { mutableStateOf<Map<Int, String>>(emptyMap()) }
         var indexProgress by remember { mutableStateOf<String?>(null) }
         var searchError by remember { mutableStateOf<String?>(null) }
-        val currentSource = NoteSearchSource(note.pages.map { it.id to it.revision }, handwriting)
+        val currentSource = remember(note.pages, handwriting) {
+            NoteSearchSource(note.pages.map { it.id to it.revision }, handwriting)
+        }
         LaunchedEffect(note.id, currentSource) {
             pages = null; pagesSource = null; loadFailed = false; pdf = emptyList(); ocr = emptyMap(); searchError = null
             val source = currentSource

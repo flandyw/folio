@@ -14,7 +14,7 @@ internal fun resolvePageLabel(pages: List<NotePage>, pdfLabels: Map<Int, String>
 
 
 /** An explicit label or name is exact. Keep duplicate matches available to pick from. */
-internal fun browserResults(pages: List<NotePage>, labels: Map<Int, String>, query: String, filter: PageFilter): List<IndexedValue<NotePage>> {
+internal fun browsePages(pages: List<NotePage>, labels: Map<Int, String>, query: String, filter: PageFilter): List<IndexedValue<NotePage>> {
     val text = query.trim()
     val labelOnly = text.startsWith("label:", true)
     val nameOnly = text.startsWith("name:", true)

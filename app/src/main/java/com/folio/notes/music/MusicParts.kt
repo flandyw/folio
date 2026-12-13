@@ -60,12 +60,15 @@ internal object MusicParts {
         return pages.map { (name, indices) -> MusicPartSuggestion(name, indices, inferred[name] ?: 0) }
     }
 
+    // Unicode spaces too (a pasted "3 – 6" often carries thin or no-break spaces); digits stay ASCII.
+    private val pageRangeToken = Regex("^[\\s\\p{Z}]*(\\d+)[\\s\\p{Z}]*(?:[-–—][\\s\\p{Z}]*(\\d+)[\\s\\p{Z}]*)?$")
+
     /** Strict page entry: a typo must not silently import a different instrument. */
     fun parsePages(text: String, pageCount: Int): List<Int> {
         require(text.isNotBlank()) { "Enter pages, for example 3-6, 9" }
         val pages = sortedSetOf<Int>()
         text.split(',', ';').forEach { token ->
-            val match = Regex("^\\s*(\\d+)\\s*(?:[-–—]\\s*(\\d+)\\s*)?$").matchEntire(token)
+            val match = pageRangeToken.matchEntire(token)
                 ?: error("Use page numbers or ranges, for example 3-6, 9")
             val first = match.groupValues[1].toIntOrNull() ?: error("Page number is too large")
             val last = match.groupValues[2].takeIf { it.isNotEmpty() }?.toIntOrNull() ?: if (match.groupValues[2].isEmpty()) first else error("Page number is too large")
