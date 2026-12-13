@@ -87,32 +87,6 @@ fun normalizeExportIndices(raw: Collection<Int>, pageCount: Int): List<Int> {
     return raw.filter { it in 0 until pageCount }.distinct().sorted()
 }
 
-/**
- * Parses a human page range like "1-3, 5" (1-based, as shown in the UI) into 0-based indices.
- * Unknown text is ignored; reversed ranges are read low-to-high; everything is clamped to the
- * notebook so "1-99" on a 3-page notebook simply means all three pages.
- */
-fun parsePageRange(input: String, pageCount: Int): List<Int> {
-    if (pageCount <= 0) return emptyList()
-    val found = linkedSetOf<Int>()
-    input.split(',', ' ', ';', '\n', '\t').forEach { token ->
-        val part = token.trim()
-        if (part.isEmpty()) return@forEach
-        if ('-' in part || '–' in part || '—' in part) {
-            val bounds = part.split('-', '–', '—').map { it.trim() }
-            if (bounds.size != 2) return@forEach
-            val start = bounds[0].toIntOrNull()?.minus(1) ?: return@forEach
-            val end = bounds[1].toIntOrNull()?.minus(1) ?: return@forEach
-            val low = minOf(start, end).coerceIn(0, pageCount - 1)
-            val high = maxOf(start, end).coerceIn(0, pageCount - 1)
-            for (index in low..high) found += index
-        } else {
-            part.toIntOrNull()?.minus(1)?.let { if (it in 0 until pageCount) found += it }
-        }
-    }
-    return found.sorted()
-}
-
 internal sealed interface TypedPageRange {
     data class Valid(val indices: List<Int>) : TypedPageRange
     data class Invalid(val token: String, val reason: Reason) : TypedPageRange
