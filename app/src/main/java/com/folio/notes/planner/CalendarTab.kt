@@ -27,6 +27,8 @@ import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -218,8 +220,10 @@ private fun dayTitle(date: LocalDate, today: LocalDate): String {
     }
     if (importing) TimetableDialog(timetable, { importing = false }) { parsed -> if (saveTimetable(parsed)) null else "Could not save the timetable. Try again." }
     if (showingWeek && activeTimetable != null) {
-        val week = remember(day, activeTimetable) { timetableWeekPreview(day, activeTimetable) }
-        TimetableWeekDialog(week) { showingWeek = false }
+        // Starts on the selected day's week each time it opens; stepping weeks never moves the Calendar's selection.
+        var anchor by remember(day) { mutableStateOf(day) }
+        val week = remember(anchor, activeTimetable) { timetableWeekPreview(anchor, activeTimetable) }
+        TimetableWeekDialog(week, onPrevious = { anchor = anchor.minusWeeks(1) }, onNext = { anchor = anchor.plusWeeks(1) }) { showingWeek = false }
     }
 }
 
@@ -446,13 +450,20 @@ private const val CELL_LINES = 3
     }
 }
 
-@Composable private fun TimetableWeekDialog(week: List<TimetableWeekDay>, onDismiss: () -> Unit) {
+@Composable private fun TimetableWeekDialog(week: List<TimetableWeekDay>, onPrevious: () -> Unit, onNext: () -> Unit, onDismiss: () -> Unit) {
     val dateFormat = DateTimeFormatter.ofPattern("EEEE d MMMM")
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text("Week of classes") },
         text = {
-            Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.fillMaxWidth()) {
+            Row(Modifier.fillMaxWidth().padding(bottom = FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onPrevious) { Icon(FolioIcons.ChevronLeft, "Previous week") }
+                Text(timetableWeekRange(week), Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.titleSmall, textAlign = TextAlign.Center)
+                IconButton(onNext) { Icon(FolioIcons.ChevronRight, "Next week") }
+            }
+            Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) {
                 week.forEachIndexed { index, day ->
                     if (index > 0) HorizontalDivider(Modifier.padding(vertical = FolioSpacing.dp8))
                     Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -472,6 +483,7 @@ private const val CELL_LINES = 3
                         }
                     }
                 }
+            }
             }
         },
         confirmButton = { TextButton(onDismiss) { Text("Close") } },

@@ -30,3 +30,17 @@ internal fun selectedTrashIds(
 ): Set<String> = visible.mapNotNullTo(mutableSetOf()) { entry ->
     entry.notebook.id.takeIf { it in selected && it in available }
 }
+
+/** What a delete confirmation would remove now: the requested notebooks still in Trash and not busy, and how many the list hides. */
+internal class TrashDeleteTargets(val entries: List<TrashedNotebook>, val hidden: Int)
+
+internal fun trashDeleteTargets(
+    requested: Set<String>,
+    trash: List<TrashedNotebook>,
+    busy: Set<String>,
+    visible: List<TrashedNotebook>
+): TrashDeleteTargets {
+    val entries = trash.filter { it.notebook.id in requested && it.notebook.id !in busy }
+    val shown = visible.mapTo(mutableSetOf()) { it.notebook.id }
+    return TrashDeleteTargets(entries, entries.count { it.notebook.id !in shown })
+}

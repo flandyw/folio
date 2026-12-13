@@ -486,6 +486,7 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     val previous = previousMark(page, score.marks)
     val following = nextMark(page, score.marks)
     val matches = filterRehearsalMarks(score.marks, query)
+    val focus = androidx.compose.ui.platform.LocalFocusManager.current
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Icon(FolioIcons.Bookmarks, null, Modifier.size(20.dp))
         Text("Rehearsal marks", Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
@@ -500,6 +501,9 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth().semanticsLabel("Filter rehearsal marks"),
         singleLine = true, shape = FolioShapes.shape, placeholder = { Text("Filter marks by name") },
         leadingIcon = { Icon(FolioIcons.Search, null) },
+        // Search keeps the filter and drops the keyboard so it stops covering the matching marks.
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
         trailingIcon = {
             if (query.isNotEmpty()) IconButton({ query = "" }) {
                 Icon(FolioIcons.Close, "Clear mark filter")

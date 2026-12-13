@@ -74,7 +74,10 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
     val lifecycle = LocalLifecycleOwner.current
     var destination by rememberSaveable { mutableStateOf("Overview") }
     var subject by rememberSaveable { mutableStateOf(ALL_SUBJECTS) }
+    // Each search view keeps its own text; Subject is shared across them.
     var query by rememberSaveable { mutableStateOf("") }
+    var planQuery by rememberSaveable { mutableStateOf("") }
+    var notebookQuery by rememberSaveable { mutableStateOf("") }
     var provider by rememberSaveable { mutableStateOf("All providers") }
     var paperFilter by rememberSaveable { mutableStateOf("All papers") }
     var yearFilter by rememberSaveable { mutableStateOf("All years") }
@@ -249,7 +252,8 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                                         toggleableItem(listSection == label, label, { listSection = label }, icon = { Icon(icon, null, Modifier.size(18.dp)) })
                                     }
                                 }
-                                SearchField(query, { query = it }, if (listSection == "Progression") "Search planned papers" else "Search exam notebooks")
+                                if (listSection == "Progression") SearchField(planQuery, { planQuery = it }, "Search planned papers")
+                                else SearchField(notebookQuery, { notebookQuery = it }, "Search exam notebooks")
                                 Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                     MenuChip("Subject", subject, listOf(ALL_SUBJECTS) + subjects, { subject = it }, FolioIcons.School)
 
@@ -257,15 +261,20 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                             }
                         }
                         when (listSection) {
-                            "Progression" -> progressionItems(state.cache.progression, exams, subject, query, enabled,
+                            "Progression" -> progressionItems(state.cache.progression, exams, subject, planQuery.trim(), enabled,
                                 canEdit = enabled && "user_state:examProgression" !in state.cache.conflicts, onEdit = { showPlan = true },
                                 onResult = { detailId = it }, onLog = { draft = it })
                             else -> {
-                                val notebookList = notes.filter { it.exam.isTagged && it.countsAsExam && (subject == ALL_SUBJECTS || comparisonName(focalNotebookSubject(it)) == comparisonName(subject)) &&
-                                    "${it.title} ${it.exam.summaryLine()}".contains(query, true) }.sortedByDescending { it.exam.year ?: 0 }
+                                val eligible = notes.filter { it.exam.isTagged && it.countsAsExam }
+                                val notebookList = eligible.filter { (subject == ALL_SUBJECTS || comparisonName(focalNotebookSubject(it)) == comparisonName(subject)) &&
+                                    "${it.title} ${it.exam.summaryLine()}".contains(notebookQuery.trim(), true) }.sortedByDescending { it.exam.year ?: 0 }
                                 items(notebookList, key = { "note:${it.id}" }) { note -> NotebookRow(note) { onOpenNotebook(note.id) } }
-                                if (notebookList.isEmpty()) wide("notebooks-empty") {
+                                if (eligible.isEmpty()) wide("notebooks-empty") {
                                     EmptyState(FolioIcons.Book, "No exam notebooks", "Tag a notebook with its subject and exam details to include it here.")
+                                } else if (notebookList.isEmpty()) wide("notebooks-empty") {
+                                    EmptyState(FolioIcons.Book, "No matching notebooks", "No exam notebooks match this subject or search.") {
+                                        OutlinedButton({ notebookQuery = ""; subject = ALL_SUBJECTS }) { Text("Clear filters") }
+                                    }
                                 }
                             }
                         }
