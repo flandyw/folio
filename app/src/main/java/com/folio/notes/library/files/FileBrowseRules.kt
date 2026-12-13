@@ -9,8 +9,6 @@ internal fun fileQueryWords(query: String): List<String> = query.trim().split(fi
 
 internal fun matchesFileWords(name: String, words: List<String>): Boolean = words.all { name.contains(it, ignoreCase = true) }
 
-internal fun matchesFileName(name: String, query: String): Boolean = matchesFileWords(name, fileQueryWords(query))
-
 /** Notebook archives Folio imports: `.folio` notebooks and `.zip` backups. */
 internal fun isFolioArchiveName(name: String): Boolean = name.endsWith(".folio", true) || name.endsWith(".zip", true)
 
