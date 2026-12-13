@@ -66,8 +66,17 @@ object PdfSearch {
         if (haystack.isEmpty() || at !in haystack.indices) return ""
         val start = (at - SNIPPET_BEFORE).coerceAtLeast(0)
         val end = (at + length + SNIPPET_AFTER).coerceAtMost(haystack.length)
-        return (if (start > 0) "… " else "") + haystack.substring(start, end).trim() +
+        return (if (start > 0) "… " else "") + clip(haystack, start, end).trim() +
             (if (end < haystack.length) " …" else "")
+    }
+
+    /** [text] between [start] and [end], moved inward so neither edge splits a surrogate pair. */
+    fun clip(text: String, start: Int, end: Int): String {
+        var from = start
+        var to = end
+        if (from in 1 until text.length && Character.isLowSurrogate(text[from]) && Character.isHighSurrogate(text[from - 1])) from++
+        if (to in 1 until text.length && Character.isHighSurrogate(text[to - 1]) && Character.isLowSurrogate(text[to])) to--
+        return text.substring(from, maxOf(from, to))
     }
 
     /** Line breaks, tabs and doubled spaces become one space, so matches span layout freely. */
