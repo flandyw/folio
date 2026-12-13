@@ -38,13 +38,6 @@ internal fun formatStudyClock(millis: Long): String {
     return String.format(Locale.ROOT, "%d:%02d:%02d", seconds / 3600, (seconds / 60) % 60, seconds % 60)
 }
 
-/** The toolbar pill: mm:ss under an hour, h:mm:ss after. */
-internal fun formatStudyChipClock(millis: Long): String {
-    val seconds = (millis / 1000L).coerceAtLeast(0L)
-    return if (seconds >= 3600L) formatStudyClock(millis)
-    else String.format(Locale.ROOT, "%02d:%02d", (seconds / 60) % 60, seconds % 60)
-}
-
 /** Active time of a running or paused shared session: its intervals, never less than what the server reported. */
 internal fun focalEntryElapsed(entry: FocalStudyEntry, now: Long): Long =
     entry.intervals.sumOf { ((it.endAt ?: now) - it.startAt).coerceAtLeast(0L) }.coerceAtLeast(entry.activeMillis)
