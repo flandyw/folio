@@ -13,6 +13,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.folio.notes.app.AppPrefs
@@ -43,6 +44,9 @@ import org.json.JSONObject
     var renameIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var renameDraft by rememberSaveable { mutableStateOf("") }
     var renameAttempted by rememberSaveable { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
+    // Saving under an existing name (any case) replaces that workspace, so the field and button say so first.
+    val replacing = entries.firstOrNull { name.isNotBlank() && it.optString("name").equals(name.trim(), true) }?.optString("name")
     fun save(items: List<JSONObject>) { prefs.write { putString(AppPrefs.UX_WORKSPACES, JSONArray(items).toString()) } }
     // Shared by the button and the keyboard's Done, so Done never saves what the disabled button would refuse.
     fun saveCurrent() {
@@ -53,14 +57,17 @@ import org.json.JSONObject
         Column(Modifier.weight(1f, false).verticalScroll(rememberScrollState()).padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Text("Save a notebook pair with its page positions, zoom, pane order, page link, and split ratio. Workspaces stay on this device.")
             OutlinedTextField(name, { name = it.take(80) }, Modifier.fillMaxWidth(), label = { Text("Workspace name") }, singleLine = true,
+                supportingText = replacing?.let { { Text("Saving replaces the workspace “$it”.") } },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Done),
                 keyboardActions = KeyboardActions(onDone = { saveCurrent() }))
-            Button(::saveCurrent, enabled = name.isNotBlank() && state.companion != null) { Text("Save current pair") }
+            Button(::saveCurrent, enabled = name.isNotBlank() && state.companion != null) { Text(if (replacing != null) "Replace “$replacing”" else "Save current pair", maxLines = 1, overflow = TextOverflow.Ellipsis) }
             if (state.companion == null) Text("Close this panel and tap the toolbar's split button to open a second document, then save the pair here.")
             if (entries.isEmpty()) {
                 Text("No saved workspaces yet. Save a document pair to reopen both pages and their layout together.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             } else {
                 OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text("Search workspaces") }, singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
                     trailingIcon = {
                         if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear workspace search") }
                     })
