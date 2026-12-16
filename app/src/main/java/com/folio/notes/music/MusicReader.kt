@@ -34,6 +34,7 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.input.ImeAction
@@ -647,8 +648,27 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
     voice: MetronomeVoice, onVoice: (MetronomeVoice) -> Unit, volume: Float, onVolume: (Float) -> Unit,
     leadBars: Int, audioError: String?) {
     var bpm by remember(score.bpm) { mutableFloatStateOf(score.bpm.toFloat()) }
+    var tempoInput by remember(score.id) { mutableStateOf("") }
+    var tempoError by remember(score.id) { mutableStateOf(false) }
     val taps = remember { MetronomeTaps() }
-    fun tempo(value: Int) { val clamped = value.coerceIn(30, 240); bpm = clamped.toFloat(); model.score(score.id) { it.copy(bpm = clamped) } }
+    val focus = LocalFocusManager.current
+    val tempoRange = 30..240
+    fun tempo(value: Int) {
+        val clamped = value.coerceIn(tempoRange)
+        bpm = clamped.toFloat()
+        tempoInput = ""
+        tempoError = false
+        model.score(score.id) { it.copy(bpm = clamped) }
+    }
+    fun applyTempo() {
+        val value = tempoInput.trim().toIntOrNull()
+        if (value == null || value !in tempoRange) {
+            tempoError = true
+            return
+        }
+        tempo(value)
+        focus.clearFocus()
+    }
     fun meter(value: Int) { model.score(score.id) { it.copy(beats = value.coerceIn(1, 12), beatAccents = emptyList()) } }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         Icon(FolioIcons.Speed, null, Modifier.size(20.dp))
@@ -670,11 +690,25 @@ private enum class ReaderPopover { MARKS, METRONOME, PAGES, MORE, ORDER, JUMPS, 
         }
         FilledTonalIconButton({ tempo(bpm.roundToInt() + 1) }, enabled = bpm < 240) { Icon(FolioIcons.Plus, "Faster") }
     }
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        OutlinedTextField(tempoInput, {
+            tempoInput = it
+            tempoError = false
+        }, Modifier.weight(1f), singleLine = true, shape = FolioShapes.shape,
+            label = { Text("BPM") }, isError = tempoError,
+            supportingText = if (tempoError) {
+                { Text("Enter a whole number from ${tempoRange.first} to ${tempoRange.last} BPM.") }
+            } else null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done),
+            keyboardActions = KeyboardActions(onDone = { applyTempo() }))
+        Button(::applyTempo, modifier = Modifier.padding(top = FolioSpacing.dp8)) { Text("Apply") }
+    }
     Slider(bpm, { bpm = it }, modifier = Modifier.semantics {
             contentDescription = "Tempo in beats per minute"
             stateDescription = "${bpm.roundToInt()} beats per minute"
-        }, valueRange = 30f..240f, steps = 240 - 30 - 1, onValueChangeFinished = { tempo(bpm.roundToInt()) })
-    // Coarse steps for finding a tempo quickly, then the slider for the exact number.
+        }, valueRange = tempoRange.first.toFloat()..tempoRange.last.toFloat(),
+        steps = tempoRange.last - tempoRange.first - 1, onValueChangeFinished = { tempo(bpm.roundToInt()) })
+    // Coarse steps for finding a tempo quickly.
     Row(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
         OutlinedButton({ tempo(bpm.roundToInt() - 5) }, modifier = Modifier.weight(1f).semanticsLabel("Decrease tempo by 5 beats per minute"), enabled = bpm > 30) { Text("−5") }
         OutlinedButton({ tempo(nearestTempo(bpm.roundToInt()).bpm) }, modifier = Modifier.weight(1f)) { Text(nearestTempo(bpm.roundToInt()).label) }
