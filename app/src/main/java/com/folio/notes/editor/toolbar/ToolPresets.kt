@@ -51,6 +51,27 @@ object ToolPresets {
         return presets.map { if (it.id == id) it.copy(name = normalizedName(name)) else it }
     }
 
+    fun moveUp(presets: List<ToolPreset>, id: String): List<ToolPreset> = move(presets, id, -1)
+
+    fun moveDown(presets: List<ToolPreset>, id: String): List<ToolPreset> = move(presets, id, 1)
+
+    private fun move(presets: List<ToolPreset>, id: String, offset: Int): List<ToolPreset> {
+        val index = presets.indexOfFirst { it.id == id }
+        val target = index + offset
+        if (index < 0 || target !in presets.indices) return presets
+        return presets.toMutableList().apply { add(target, removeAt(index)) }
+    }
+
+    fun duplicate(presets: List<ToolPreset>, id: String, newId: String): List<ToolPreset> {
+        if (presets.size >= MAX_PRESETS || presets.any { it.id == newId }) return presets
+        val source = presets.firstOrNull { it.id == id } ?: return presets
+        val name = generateSequence(1) { it + 1 }.map { number ->
+            val suffix = if (number == 1) " Copy" else " Copy $number"
+            source.name.take(MAX_NAME - suffix.length).trimEnd() + suffix
+        }.first { candidate -> presets.none { it.name.equals(candidate, ignoreCase = true) } }
+        return presets + source.copy(id = newId, name = name)
+    }
+
     fun encode(presets: List<ToolPreset>): String = JSONArray().apply {
         presets.forEach { preset ->
             put(JSONObject().apply {
@@ -127,24 +148,28 @@ class ToolPresetState(private val prefs: SharedPreferences) {
         if (_presets.size >= ToolPresets.MAX_PRESETS &&
             _presets.none { it.name.equals(preset.name, ignoreCase = true) }
         ) return false
-        val updated = ToolPresets.upsert(_presets.toList(), preset)
-        _presets.clear()
-        _presets.addAll(updated)
-        persist()
+        replacePresets(ToolPresets.upsert(presets, preset))
         return true
     }
 
     fun rename(id: String, name: String): Boolean {
-        val updated = ToolPresets.rename(_presets.toList(), id, name) ?: return false
-        _presets.clear()
-        _presets.addAll(updated)
-        persist()
+        val updated = ToolPresets.rename(presets, id, name) ?: return false
+        replacePresets(updated)
         return true
     }
 
+    fun moveUp(id: String) = replacePresets(ToolPresets.moveUp(presets, id))
+
+    fun moveDown(id: String) = replacePresets(ToolPresets.moveDown(presets, id))
+
+    fun duplicate(id: String) = replacePresets(ToolPresets.duplicate(presets, id, UUID.randomUUID().toString()))
+
     fun delete(id: String) {
-        val updated = ToolPresets.remove(_presets.toList(), id)
-        if (updated.size == _presets.size) return
+        replacePresets(ToolPresets.remove(presets, id))
+    }
+
+    private fun replacePresets(updated: List<ToolPreset>) {
+        if (updated == presets) return
         _presets.clear()
         _presets.addAll(updated)
         persist()
