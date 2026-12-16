@@ -52,6 +52,7 @@ internal fun validatePlan(raw: String): JSONObject {
         val year = exam.getDouble("examYear"); require(year in 1990.0..2100.0 && year % 1 == 0.0) { "Years must be whole numbers from 1990 to 2100." }
         val marks = exam.getDouble("marks"); require(marks.isFinite() && marks > 0 && marks <= 500) { "Marks must be greater than 0 and at most 500." }
         require(exam.optString("phase").length <= 200) { "Phase labels must be at most 200 characters." }
+        exam.put("examYear", year.toInt())
         require(keys.add(paperKey(exam))) { "Remove duplicate subject/provider/year/paper combinations." }
     }
     require(array.objects().size == array.length()) { "Each paper must be an object." }

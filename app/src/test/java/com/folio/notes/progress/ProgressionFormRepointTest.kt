@@ -2,6 +2,7 @@ package com.folio.notes.progress
 
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
 import org.junit.Test
 
 class ProgressionFormRepointTest {
@@ -50,5 +51,28 @@ class ProgressionFormRepointTest {
 
         assertEquals(-1, progressionFormIndex(sorted, null, adding = true))
         assertEquals(-2, progressionFormIndex(sorted, null, adding = false))
+    }
+
+    @Test fun rejectsDuplicatePapersWithDifferentNumericYearRepresentations() {
+        val raw = """
+            {"version":1,"name":"Chemistry","exams":[
+                {"subject":"Chemistry","provider":"VCAA","examYear":2024.0,"paper":"Exam 1","marks":100},
+                {"subject":"Chemistry","provider":"VCAA","examYear":2024,"paper":"Exam 1","marks":100}
+            ]}
+        """.trimIndent()
+
+        val error = assertThrows(IllegalArgumentException::class.java) { validatePlan(raw) }
+        assertEquals("Remove duplicate subject/provider/year/paper combinations.", error.message)
+    }
+
+    @Test fun normalizesAnImportedYearBeforeMergingWithExistingPapers() {
+        val raw = """
+            {"version":1,"name":"Chemistry","exams":[
+                {"subject":"Chemistry","provider":"VCAA","examYear":2024.0,"paper":"Exam 1","marks":100}
+            ]}
+        """.trimIndent()
+        val imported = validatePlan(raw).getJSONArray("exams").getJSONObject(0)
+
+        assertEquals(editingKey, paperKey(imported))
     }
 }
