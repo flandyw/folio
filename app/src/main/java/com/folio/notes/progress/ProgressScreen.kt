@@ -60,6 +60,10 @@ import java.time.temporal.TemporalAdjusters
 import java.util.Locale
 
 internal const val ALL_SUBJECTS = "All subjects"
+internal const val ALL_PROVIDERS = "All providers"
+
+internal fun filterInsightExams(exams: List<LoggedExam>, subject: String, provider: String): List<LoggedExam> =
+    exams.filter { (subject == ALL_SUBJECTS || it.subject == subject) && (provider == ALL_PROVIDERS || it.provider == provider) }
 
 /** Full-width grid item: headers, banners and anything that should not sit beside a card. */
 internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridItemScope.() -> Unit) =
@@ -79,6 +83,7 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
     var planQuery by rememberSaveable { mutableStateOf("") }
     var notebookQuery by rememberSaveable { mutableStateOf("") }
     var provider by rememberSaveable { mutableStateOf("All providers") }
+    var insightsProvider by rememberSaveable { mutableStateOf(ALL_PROVIDERS) }
     var paperFilter by rememberSaveable { mutableStateOf("All papers") }
     var yearFilter by rememberSaveable { mutableStateOf("All years") }
     var completionFilter by rememberSaveable { mutableStateOf(ExamCompletionFilter.ANY_TIME) }
@@ -280,13 +285,15 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                         }
                     }
                     else -> {
+                        val providers = (listOf(ALL_PROVIDERS) + exams.map { it.provider }.filter(String::isNotBlank).sorted()).distinct()
                         wide("insight-filters") {
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 MenuChip("Subject", subject, listOf(ALL_SUBJECTS) + subjects, { subject = it }, FolioIcons.School)
+                                MenuChip("Provider", insightsProvider, providers, { insightsProvider = it })
                                 AssistChip({ showDifficulty = true }, { Text("Provider difficulty") }, leadingIcon = { Icon(FolioIcons.Tune, null, Modifier.size(AssistChipDefaults.IconSize)) })
                             }
                         }
-                        insightsItems(exams.filter { subject == ALL_SUBJECTS || it.subject == subject }, mistakes, state.catalog.references,
+                        insightsItems(filterInsightExams(exams, subject, insightsProvider), mistakes, state.catalog.references,
                             state.cache.difficulty, onMistakes = onMistakes)
                     }
                 }
