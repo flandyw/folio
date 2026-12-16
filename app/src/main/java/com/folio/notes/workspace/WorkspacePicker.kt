@@ -36,6 +36,10 @@ data class SplitChooserFilter(val pdfsOnly: Boolean = false, val subject: String
     val isActive: Boolean get() = pdfsOnly || subject != null
 }
 
+internal fun splitChooserSubjectKey(subject: String): String = buildString(subject.length) {
+    subject.trim().codePoints().forEach { appendCodePoint(Character.toLowerCase(Character.toUpperCase(it))) }
+}
+
 /** Pure rules for the in-pane document chooser that opens a split. */
 object SplitChooser {
     /** Notebooks that never open beside the editor: practice pages, music scores, hidden copies. */
@@ -48,8 +52,8 @@ object SplitChooser {
         .filter(::eligible)
         .map { it.exam.subjectLabel.trim() }
         .filter { it.isNotEmpty() }
-        .distinctBy { it.lowercase() }
-        .sortedBy { it.lowercase() }
+        .distinctBy(::splitChooserSubjectKey)
+        .sortedBy(::splitChooserSubjectKey)
         .toList()
 
     fun choices(
@@ -60,11 +64,11 @@ object SplitChooser {
         filter: SplitChooserFilter = SplitChooserFilter(),
     ): SplitChoices {
         val matches = libraryQueryMatcher(query)
-        val subject = filter.subject?.trim()?.lowercase()
+        val subject = filter.subject?.let(::splitChooserSubjectKey)
         val usable = notes.filter { note ->
             eligible(note) &&
                 (!filter.pdfsOnly || note.pages.any { it.pdfIndex != null }) &&
-                (subject == null || note.exam.subjectLabel.trim().lowercase() == subject) &&
+                (subject == null || splitChooserSubjectKey(note.exam.subjectLabel) == subject) &&
                 matches(note)
         }
         val byId = usable.associateBy { it.id }

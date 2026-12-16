@@ -35,6 +35,18 @@ class SplitChooserFilterTest {
             filter = SplitChooserFilter(subject = "DANCE")).recent)
     }
 
+    @Test fun subjectsWithTurkishDottedIShareOneChipAndMatchEitherCase() {
+        val lower = Notebook(title = "One", exam = ExamTags(subjectText = "Bilişim"), updated = 2)
+        val upper = Notebook(title = "Two", exam = ExamTags(subjectText = "BİLİŞİM"), updated = 1)
+        val notes = listOf(lower, upper)
+
+        assertEquals(listOf("Bilişim"), SplitChooser.subjects(notes))
+        for (note in notes) {
+            assertEquals(notes, SplitChooser.choices(notes, emptyList(), null,
+                filter = SplitChooserFilter(subject = note.exam.subjectText)).recent)
+        }
+    }
+
     @Test fun filtersIntersectSearchAndEligibilityWithoutChangingGrouping() {
         val current = Notebook(title = "Review current", exam = ExamTags(subjectText = "Dance"),
             pages = listOf(NotePage(pdfIndex = 0)))

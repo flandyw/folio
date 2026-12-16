@@ -55,6 +55,7 @@ import com.folio.notes.ui.TextButton
     var pdfsOnly by rememberSaveable { mutableStateOf(false) }
     var subject by rememberSaveable { mutableStateOf<String?>(null) }
     val filter = SplitChooserFilter(pdfsOnly, subject)
+    val subjectKey = subject?.let(::splitChooserSubjectKey)
     val subjects = remember(state.notes) { SplitChooser.subjects(state.notes) }
     val keyboard = LocalSoftwareKeyboardController.current
     fun clearFilters() {
@@ -106,8 +107,8 @@ import com.folio.notes.ui.TextButton
                     ) {
                         item { FilterChip(!filter.isActive, ::clearFilters, { Text("All") }, shape = FolioShapes.shape) }
                         item { FilterChip(pdfsOnly, { pdfsOnly = !pdfsOnly }, { Text("PDFs") }, shape = FolioShapes.shape) }
-                        items(subjects, key = { it.lowercase() }) { label ->
-                            val selected = subject?.lowercase() == label.lowercase()
+                        items(subjects, key = ::splitChooserSubjectKey) { label ->
+                            val selected = subjectKey == splitChooserSubjectKey(label)
                             FilterChip(selected, { subject = if (selected) null else label },
                                 { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 modifier = Modifier.widthIn(max = 200.dp), shape = FolioShapes.shape)
