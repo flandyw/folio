@@ -23,11 +23,26 @@ internal data class VcaaFilterShortcut(val name: String, val filters: VcaaFilter
 internal object VcaaFilterShortcuts {
     const val MAX_NAME_LENGTH = 60
 
-    fun nameError(name: String, shortcuts: List<VcaaFilterShortcut>): String? = when {
+    fun nameError(name: String, shortcuts: List<VcaaFilterShortcut>, editingName: String? = null): String? = when {
         name.isBlank() -> "Enter a name."
         name.trim().length > MAX_NAME_LENGTH -> "Use $MAX_NAME_LENGTH characters or fewer."
-        shortcuts.any { it.name.equals(name.trim(), ignoreCase = true) } -> "A saved filter already has this name."
+        shortcuts.any { it.name != editingName && it.name.equals(name.trim(), ignoreCase = true) } ->
+            "A saved filter already has this name."
         else -> null
+    }
+
+    fun rename(shortcuts: List<VcaaFilterShortcut>, oldName: String, name: String): List<VcaaFilterShortcut> {
+        val index = shortcuts.indexOfFirst { it.name == oldName }
+        val trimmed = name.trim()
+        if (index < 0 || oldName == trimmed || nameError(name, shortcuts, oldName) != null) return shortcuts
+        return shortcuts.toMutableList().apply { this[index] = this[index].copy(name = trimmed) }
+    }
+
+    fun move(shortcuts: List<VcaaFilterShortcut>, name: String, offset: Int): List<VcaaFilterShortcut> {
+        val from = shortcuts.indexOfFirst { it.name == name }
+        val to = from + offset
+        if (from < 0 || to !in shortcuts.indices || from == to) return shortcuts
+        return shortcuts.toMutableList().apply { add(to, removeAt(from)) }
     }
 
     fun encode(shortcuts: List<VcaaFilterShortcut>): String = JSONArray(shortcuts.map { (name, filters) ->
