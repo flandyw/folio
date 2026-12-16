@@ -18,6 +18,8 @@ import com.folio.notes.ui.TextButton
 import com.folio.notes.model.StrokeStyle
 import com.folio.notes.model.Tool
 import com.folio.notes.settings.rememberPrefs
+import com.folio.notes.ui.FolioMenuItem
+import com.folio.notes.ui.FolioMenuPopover
 import com.folio.notes.ui.FolioSpacing
 
 /**
@@ -39,19 +41,40 @@ import com.folio.notes.ui.FolioSpacing
     }
     if (saved.isEmpty()) Text("Save this tool setup as a preset to bring it back in one tap.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     else Column(verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        saved.forEach { preset ->
-            val styleSuffix = if (preset.style != StrokeStyle.SOLID) " · ${preset.style.brushLabel(preset.tool).lowercase()}" else ""
-            val hold = rememberLongPressGuard()
-            InputChip(
-                selected = preset.tool == tool && preset.color == options.color && preset.width == options.width && preset.style == options.style,
-                onClick = hold.click { onApply?.invoke(preset) },
-                label = { Text("${preset.name} · ${preset.tool.name.lowercase()}$styleSuffix") },
-                                trailingIcon = { Row {
-                    IconButton({ layout.togglePin(preset.id) }) { Icon(FolioIcons.Bookmark, if (preset.id in layout.layout.pinnedPresetIds) "Unpin ${preset.name}" else "Pin ${preset.name} to toolbar", tint = if (preset.id in layout.layout.pinnedPresetIds) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant) }
-                    IconButton({ renameName = preset.name; renamingId = preset.id }) { Icon(FolioIcons.Pencil, "Rename ${preset.name}") }
-                    IconButton({ presets.delete(preset.id) }) { Icon(FolioIcons.Close, "Delete ${preset.name}") }
-                } }
-            )
+        saved.forEachIndexed { index, preset ->
+            key(preset.id) {
+                val styleSuffix = if (preset.style != StrokeStyle.SOLID) " · ${preset.style.brushLabel(preset.tool).lowercase()}" else ""
+                val hold = rememberLongPressGuard()
+                val pinned = preset.id in layout.layout.pinnedPresetIds
+                var actionsOpen by remember { mutableStateOf(false) }
+                InputChip(
+                    selected = preset.tool == tool && preset.color == options.color && preset.width == options.width && preset.style == options.style,
+                    onClick = hold.click { onApply?.invoke(preset) },
+                    label = { Text("${preset.name} · ${preset.tool.name.lowercase()}$styleSuffix") },
+                    trailingIcon = {
+                        Row {
+                            IconButton({ layout.togglePin(preset.id) }) {
+                                Icon(FolioIcons.Bookmark, if (pinned) "Unpin ${preset.name}" else "Pin ${preset.name} to toolbar", tint = if (pinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
+                            }
+                            Box {
+                                IconButton({ actionsOpen = true }) { Icon(FolioIcons.MoreVertical, "Actions for ${preset.name}") }
+                                FolioMenuPopover(actionsOpen, { actionsOpen = false }, title = preset.name) {
+                                    FolioMenuItem({ Text("Move up") }, { actionsOpen = false; presets.moveUp(preset.id) }, enabled = index > 0,
+                                        leadingIcon = { Icon(FolioIcons.Up, null) })
+                                    FolioMenuItem({ Text("Move down") }, { actionsOpen = false; presets.moveDown(preset.id) }, enabled = index < saved.lastIndex,
+                                        leadingIcon = { Icon(FolioIcons.Down, null) })
+                                    FolioMenuItem({ Text("Duplicate") }, { actionsOpen = false; presets.duplicate(preset.id) }, enabled = saved.size < ToolPresets.MAX_PRESETS,
+                                        leadingIcon = { Icon(FolioIcons.Copy, null) })
+                                    FolioMenuItem({ Text("Rename") }, { actionsOpen = false; renameName = preset.name; renamingId = preset.id },
+                                        leadingIcon = { Icon(FolioIcons.Pencil, null) })
+                                    FolioMenuItem({ Text("Delete") }, { actionsOpen = false; presets.delete(preset.id) },
+                                        leadingIcon = { Icon(FolioIcons.Close, null) }, destructive = true)
+                                }
+                            }
+                        }
+                    }
+                )
+            }
         }
         Text("Tap to apply. Pin a preset here to keep it on the toolbar.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
