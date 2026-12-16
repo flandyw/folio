@@ -17,6 +17,7 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -300,8 +301,7 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
         }
         if (showingShortcuts) VcaaShortcutPanel(
             shortcuts, currentFilters, onDismiss = { showingShortcuts = false },
-            onSave = { saveShortcuts(shortcuts + it) },
-            onRemove = { saveShortcuts(shortcuts - it) },
+            onChange = ::saveShortcuts,
             onApply = { filters ->
                 applyFilters(filters)
                 showingShortcuts = false
@@ -338,23 +338,40 @@ internal fun VcaaScreen(state: FolioState, model: FolioViewModel, folderId: Stri
 @Composable
 private fun VcaaShortcutPanel(
     shortcuts: List<VcaaFilterShortcut>, current: VcaaFilterSet, onDismiss: () -> Unit,
-    onSave: (VcaaFilterShortcut) -> Unit, onRemove: (VcaaFilterShortcut) -> Unit, onApply: (VcaaFilterSet) -> Unit,
+    onChange: (List<VcaaFilterShortcut>) -> Unit, onApply: (VcaaFilterSet) -> Unit,
 ) {
     val focus = LocalFocusManager.current
     var draft by rememberSaveable { mutableStateOf<String?>(null) }
+    var editingName by rememberSaveable { mutableStateOf<String?>(null) }
     val name = draft
-    val error = name?.let { VcaaFilterShortcuts.nameError(it, shortcuts) }
-    fun save() {
-        if (name == null || error != null || current.isEmpty) return
-        onSave(VcaaFilterShortcut(name.trim(), current))
+    val targetName = editingName
+    val filters = if (targetName == null) current else shortcuts.firstOrNull { it.name == targetName }?.filters
+    val error = name?.let { VcaaFilterShortcuts.nameError(it, shortcuts, targetName) }
+    val canSave = name != null && error == null && filters?.isEmpty == false
+    fun cancelEdit() {
         focus.clearFocus()
         draft = null
+        editingName = null
     }
-    FolioPanel(if (name == null) "Saved filters" else "Save current filters", onDismiss) {
+    fun save() {
+        if (!canSave) return
+        val next = if (targetName == null) shortcuts + VcaaFilterShortcut(name.trim(), filters)
+            else VcaaFilterShortcuts.rename(shortcuts, targetName, name)
+        if (next != shortcuts) onChange(next)
+        cancelEdit()
+    }
+    val title = when {
+        name == null -> "Saved filters"
+        targetName == null -> "Save current filters"
+        else -> "Rename saved filter"
+    }
+    FolioPanel(title, onDismiss) {
         Column(Modifier.padding(start = FolioSpacing.dp24, end = FolioSpacing.dp24, bottom = FolioSpacing.dp16),
             verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             if (name != null) {
-                Text(current.summary(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                filters?.let {
+                    Text(it.summary(), style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
                 OutlinedTextField(name, { draft = it }, Modifier.fillMaxWidth(), singleLine = true,
                     label = { Text("Shortcut name") },
                     isError = name.isNotEmpty() && error != null,
@@ -363,15 +380,15 @@ private fun VcaaShortcutPanel(
                     keyboardActions = KeyboardActions(onDone = { save() }),
                 )
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                    TextButton({ focus.clearFocus(); draft = null }) { Text("Cancel") }
-                    Button(::save, enabled = error == null && !current.isEmpty) { Text("Save") }
+                    TextButton(::cancelEdit) { Text("Cancel") }
+                    Button(::save, enabled = canSave) { Text(if (targetName == null) "Save" else "Rename") }
                 }
             } else {
                 Text(if (current.isEmpty) "Search, change a filter or change the sort order to save a shortcut."
                     else "Shortcuts save your search, filters and sort order on this device.",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (shortcuts.isNotEmpty()) LazyColumn(Modifier.weight(1f, fill = false)) {
-                    items(shortcuts, key = { it.name }) { shortcut ->
+                    itemsIndexed(shortcuts, key = { _, shortcut -> shortcut.name }) { index, shortcut ->
                         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                             Surface(onClick = { onApply(shortcut.filters) }, modifier = Modifier.weight(1f),
                                 shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
@@ -381,7 +398,12 @@ private fun VcaaShortcutPanel(
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
-                            IconButton({ onRemove(shortcut) }) { Icon(FolioIcons.Delete, "Remove ${shortcut.name}") }
+                            VcaaShortcutActions(
+                                shortcut.name, canMoveUp = index > 0, canMoveDown = index < shortcuts.lastIndex,
+                                onRename = { editingName = shortcut.name; draft = shortcut.name },
+                                onMove = { onChange(VcaaFilterShortcuts.move(shortcuts, shortcut.name, it)) },
+                                onRemove = { onChange(shortcuts - shortcut) },
+                            )
                         }
                     }
                 }
@@ -391,6 +413,27 @@ private fun VcaaShortcutPanel(
                     Text("Save current filters")
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun VcaaShortcutActions(
+    name: String, canMoveUp: Boolean, canMoveDown: Boolean,
+    onRename: () -> Unit, onMove: (Int) -> Unit, onRemove: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(false) }
+    Box {
+        IconButton({ expanded = true }) { Icon(FolioIcons.MoreVertical, "Actions for $name") }
+        FolioMenuPopover(expanded, { expanded = false }, title = name) {
+            FolioMenuItem({ Text("Rename") }, { expanded = false; onRename() },
+                leadingIcon = { Icon(FolioIcons.Pencil, null) })
+            FolioMenuItem({ Text("Move up") }, { expanded = false; onMove(-1) },
+                leadingIcon = { Icon(FolioIcons.ChevronUp, null) }, enabled = canMoveUp)
+            FolioMenuItem({ Text("Move down") }, { expanded = false; onMove(1) },
+                leadingIcon = { Icon(FolioIcons.ChevronDown, null) }, enabled = canMoveDown)
+            FolioMenuItem({ Text("Remove") }, { expanded = false; onRemove() },
+                leadingIcon = { Icon(FolioIcons.Delete, null) }, destructive = true)
         }
     }
 }
