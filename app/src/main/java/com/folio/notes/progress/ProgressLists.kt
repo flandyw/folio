@@ -86,12 +86,16 @@ private const val FORM_ADD = -1
     var phase by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var subjectFilter by rememberSaveable { mutableStateOf(ALL_SUBJECTS) }
+    var statusFilter by rememberSaveable { mutableStateOf(ProgressionFilter.ALL) }
     var notice by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val done = remember(logged) { logged.map { it.paperKey() }.toSet() }
+    val matches = remember(papers, done, subjectFilter, query, statusFilter) {
+        filterProgression(papers, done, subjectFilter, query, statusFilter)
+    }
     val knownSubjects = remember(catalog, papers) { (catalog.references.map { it.subject } + papers.map { it.optString("subject") }).distinct().sorted() }
     val knownPhases = remember(papers) { papers.map { it.optString("phase") }.filter(String::isNotBlank).distinct() }
     val dirty = name != original.optString("name") || papersRaw != originalPapers || importText.isNotBlank()
@@ -248,13 +252,14 @@ private const val FORM_ADD = -1
                     MenuChip("Subject", subjectFilter, listOf(ALL_SUBJECTS) + subjectsInPlan, { subjectFilter = it }, FolioIcons.School)
                 }
             }
+            if (papers.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                ProgressionFilter.entries.forEach { filter ->
+                    FilterChip(statusFilter == filter, { statusFilter = filter }, { Text("${filter.label} (${matches.count(filter)})") })
+                }
+            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-            val indexed = papers.withIndex().filter { (_, e) ->
-                (subjectFilter == ALL_SUBJECTS || e.optString("subject") == subjectFilter) &&
-                    "${e.optString("subject")} ${e.optString("provider")} ${e.optInt("examYear")} ${e.optString("paper")} ${e.optString("phase")}".contains(query.trim(), true)
-            }
-            indexed.groupBy { it.value.optString("subject") }.forEach { (s, group) ->
+            matches.papers.groupBy { it.value.optString("subject") }.forEach { (s, group) ->
                 val all = papers.filter { it.optString("subject") == s }
                 val finished = all.count { paperKey(it) in done }
                 val open = s !in collapsed
@@ -285,8 +290,13 @@ private const val FORM_ADD = -1
                         }
                         AnimatedVisibility(open) {
                             Column {
-                                group.forEach { (index, exam) ->
+                                group.forEachIndexed { position, (index, exam) ->
                                     val finishedPaper = paperKey(exam) in done
+                                    val statusFiltered = statusFilter != ProgressionFilter.ALL
+                                    fun move(delta: Int) {
+                                        commit(if (statusFiltered) moveVisibleProgressionPaper(papers, group, position, delta)
+                                            else ProgressionEdit.move(papers, index, delta))
+                                    }
                                     var rowMenu by remember { mutableStateOf(false) }
                                     Row(Modifier.fillMaxWidth().clickable { openForm(index) }.padding(start = FolioSpacing.dp12, end = FolioSpacing.dp4),
                                         verticalAlignment = Alignment.CenterVertically) {
@@ -301,10 +311,10 @@ private const val FORM_ADD = -1
                                             IconButton({ rowMenu = true }) { Icon(FolioIcons.MoreVertical, "More for ${exam.optString("provider")} ${exam.optInt("examYear")} ${exam.optString("paper")}") }
                                             FolioMenuPopover(rowMenu, { rowMenu = false }, title = "Paper actions") {
                                                 FolioMenuItem({ Text("Edit") }, { rowMenu = false; openForm(index) }, leadingIcon = { Icon(FolioIcons.Pen, null) })
-                                                FolioMenuItem({ Text("Move up") }, { rowMenu = false; commit(ProgressionEdit.move(papers, index, -1)) },
-                                                    leadingIcon = { Icon(FolioIcons.Up, null) })
-                                                FolioMenuItem({ Text("Move down") }, { rowMenu = false; commit(ProgressionEdit.move(papers, index, 1)) },
-                                                    leadingIcon = { Icon(FolioIcons.Down, null) })
+                                                FolioMenuItem({ Text("Move up") }, { rowMenu = false; move(-1) },
+                                                    leadingIcon = { Icon(FolioIcons.Up, null) }, enabled = !statusFiltered || position > 0)
+                                                FolioMenuItem({ Text("Move down") }, { rowMenu = false; move(1) },
+                                                    leadingIcon = { Icon(FolioIcons.Down, null) }, enabled = !statusFiltered || position < group.lastIndex)
                                                 FolioMenuItem({ Text("Duplicate to next year") }, { rowMenu = false
                                                     ProgressionEdit.duplicate(papers, index)?.let { commit(it) } ?: run { error = "No free year to duplicate into." } },
                                                     leadingIcon = { Icon(FolioIcons.Copy, null) })
@@ -319,7 +329,7 @@ private const val FORM_ADD = -1
                     }
                 }
             }
-            if (papers.isNotEmpty() && indexed.isEmpty()) EmptyHint("No papers match your search. Try a subject, paper or year.")
+            if (papers.isNotEmpty() && matches.papers.isEmpty()) EmptyHint("No papers match these filters. Try changing the status, subject or search.")
             Spacer(Modifier.height(FolioSpacing.dp4))
         }
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.End) {
