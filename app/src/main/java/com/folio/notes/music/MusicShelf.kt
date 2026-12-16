@@ -48,10 +48,13 @@ internal data class MusicFilter(
     val annotatedOnly: Boolean = false,
     val unfinishedOnly: Boolean = false,
     val composer: String = "",
+    val part: String = "",
 ) {
-    val active: Boolean get() = favoritesOnly || annotatedOnly || unfinishedOnly || composer.isNotBlank()
+    val active: Boolean get() = favoritesOnly || annotatedOnly || unfinishedOnly || composer.isNotBlank() || part.isNotBlank()
     /** The same scope with one composer picked (or cleared when [name] is blank). */
     fun withComposer(name: String) = copy(composer = if (composer.equals(name, true)) "" else name)
+    /** The same scope with one instrument or part picked; picking the current one clears it. */
+    fun withPart(name: String) = copy(part = if (part.equals(name, true)) "" else name)
 }
 
 // Unicode separators too, so a pasted no-break space still splits terms (as Files search does).
@@ -183,6 +186,7 @@ internal fun organizeScores(
     folder: String? = null,
 ): List<MusicScore> {
     val composer = filter.composer.trim()
+    val part = filter.part.trim()
     val matches = musicQueryMatcher(query)
     val filtered = scores
         .filter { folder == null || it.folder == folder }
@@ -190,6 +194,7 @@ internal fun organizeScores(
         .filter { !filter.annotatedOnly || it.annotationCount() > 0 }
         .filter { !filter.unfinishedOnly || it.isUnfinished() }
         .filter { composer.isEmpty() || it.composer.trim().equals(composer, true) }
+        .filter { part.isEmpty() || it.part.trim().equals(part, true) }
         .filter(matches)
     return when (sort) {
         MusicSort.ADDED -> filtered.reversed()
@@ -213,4 +218,9 @@ internal fun organizeScores(
  */
 internal fun composerNames(scores: List<MusicScore>): List<String> =
     scores.map { it.composer.trim() }.filter { it.isNotEmpty() }
+        .toSortedSet(String.CASE_INSENSITIVE_ORDER).toList()
+
+/** The distinct instruments or parts on the shelf, matched like [composerNames], for the part filter. */
+internal fun partNames(scores: List<MusicScore>): List<String> =
+    scores.map { it.part.trim() }.filter { it.isNotEmpty() }
         .toSortedSet(String.CASE_INSENSITIVE_ORDER).toList()
