@@ -25,6 +25,7 @@ import com.folio.notes.model.NotePage
 import com.folio.notes.model.Notebook
 import com.folio.notes.model.PageFilter
 import com.folio.notes.model.browsePages
+import com.folio.notes.model.matchesFilter
 import com.folio.notes.model.resolvePageLabel
 import com.folio.notes.ui.CollectionSearch
 import com.folio.notes.ui.ExpressiveMark
@@ -63,7 +64,11 @@ import com.folio.notes.ui.TextButton
             catch (_: Exception) { emptyMap() }
         }
     }
-    val visible = remember(note.pages, query, filter, labels) { browsePages(note.pages, labels, query, filter) }
+    val searchResults = remember(note.pages, query, labels) { browsePages(note.pages, labels, query, PageFilter.ALL) }
+    val filterCounts = remember(searchResults) { pageFilterCounts(searchResults) }
+    val visible = remember(searchResults, filter) {
+        if (filter == PageFilter.ALL) searchResults else searchResults.filter { it.value.matchesFilter(filter) }
+    }
     val list = rememberLazyGridState()
     LaunchedEffect(grid, query, filter, labels) {
         if (visible.isNotEmpty()) list.scrollToItem(visible.indexOfFirst { it.value.id == page.id }.coerceAtLeast(0))
@@ -96,10 +101,13 @@ import com.folio.notes.ui.TextButton
                 TextButton({ selection = selected + visible.map { it.value.id } }, enabled = visible.isNotEmpty()) {
                     Text(if (visible.size == note.pages.size) "Select all" else "Select results")
                 }
+                TextButton({ selection = invertPageSelection(selected, visible.map { it.value.id }) },
+                    enabled = visible.isNotEmpty()) { Text("Invert") }
                 TextButton({ selection = emptySet() }, enabled = selected.isNotEmpty()) { Text("Clear") }
             }
             if (!jumping) PageFilter.entries.forEach { option ->
-                com.folio.notes.ui.FilterChip(filter == option, { filter = option }, { Text(option.label) })
+                com.folio.notes.ui.FilterChip(filter == option, { filter = option },
+                    { Text("${option.label} (${filterCounts.getValue(option)})") })
             }
         }
         BrowserPages(list, visible, grid, canDrag, page.id, note, model.thumbnails, selected, model::movePage) { index, command ->
