@@ -73,10 +73,11 @@ import com.folio.notes.ui.FolioSpacing
     var playingSet by rememberSaveable { mutableStateOf<String?>(null) }
     var setId by rememberSaveable { mutableStateOf<String?>(null) }
     var favorites by rememberSaveable { mutableStateOf(false) }
-    // Extra shelf filters: marked-up scores, ones still in progress, and a single composer.
+    // Extra shelf filters: marked-up scores, ones still in progress, a single composer and a single part.
     var annotatedOnly by rememberSaveable { mutableStateOf(false) }
     var unfinishedOnly by rememberSaveable { mutableStateOf(false) }
     var composer by rememberSaveable { mutableStateOf<String?>(null) }
+    var part by rememberSaveable { mutableStateOf<String?>(null) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(musicSort(prefs.getString(AppPrefs.MUSIC_SORT, null))) }
     var listView by rememberSaveable { mutableStateOf(prefs.getBoolean(AppPrefs.MUSIC_LIST, AppPrefs.DEFAULT_LIST_VIEW)) }
@@ -85,6 +86,7 @@ import com.folio.notes.ui.FolioSpacing
     var importMenu by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var composerMenu by remember { mutableStateOf(false) }
+    var partMenu by remember { mutableStateOf(false) }
     // Scores waiting to join a set list that is still being named.
     var newSetWith by rememberSaveable { mutableStateOf<List<String>?>(null) }
     var renameSet by rememberSaveable { mutableStateOf<String?>(null) }
@@ -103,7 +105,7 @@ import com.folio.notes.ui.FolioSpacing
     val snackbar = remember { SnackbarHostState() }
     // Hoisted above the reader so closing a score returns to the same place on the shelf.
     val gridState = rememberLazyGridState()
-    var shelfInputs by remember { mutableStateOf(listOf<Any?>(setId, folderId, favorites, query.trim(), sort, composer, annotatedOnly, unfinishedOnly)) }
+    var shelfInputs by remember { mutableStateOf(listOf<Any?>(setId, folderId, favorites, query.trim(), sort, composer, part, annotatedOnly, unfinishedOnly)) }
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments(), model::import)
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
         val id = exportId
@@ -136,8 +138,8 @@ import com.folio.notes.ui.FolioSpacing
         activeId = score.id; playingSet = set; model.opened(score.id)
     }
     // Only the filter chips; the search and the open folder or set stay put.
-    fun clearFilters() { favorites = false; annotatedOnly = false; unfinishedOnly = false; composer = null }
-    fun clearScope() { query = ""; favorites = false; annotatedOnly = false; unfinishedOnly = false; composer = null; setId = null; folderId = null; focusManager.clearFocus() }
+    fun clearFilters() { favorites = false; annotatedOnly = false; unfinishedOnly = false; composer = null; part = null }
+    fun clearScope() { query = ""; favorites = false; annotatedOnly = false; unfinishedOnly = false; composer = null; part = null; setId = null; folderId = null; focusManager.clearFocus() }
     LaunchedEffect(state.message) { state.message?.let { snackbar.showSnackbar(it); model.clearMessage() } }
     val active = library.scores.find { it.id == activeId }
     LaunchedEffect(active != null) { onReaderMode(active != null) }
@@ -150,6 +152,7 @@ import com.folio.notes.ui.FolioSpacing
             folderId != null -> folderId = null
             favorites -> favorites = false
             composer != null -> composer = null
+            part != null -> part = null
             annotatedOnly -> annotatedOnly = false
             unfinishedOnly -> unfinishedOnly = false
             else -> onBack()
@@ -173,7 +176,7 @@ import com.folio.notes.ui.FolioSpacing
             val wide = maxWidth >= 840.dp
             val selectedSet = library.sets.find { it.id == setId }
             val trimmed = query.trim()
-            val filter = MusicFilter(favoritesOnly = favorites, annotatedOnly = annotatedOnly, unfinishedOnly = unfinishedOnly, composer = composer.orEmpty())
+            val filter = MusicFilter(favoritesOnly = favorites, annotatedOnly = annotatedOnly, unfinishedOnly = unfinishedOnly, composer = composer.orEmpty(), part = part.orEmpty())
             // Running-order slot of each score in the whole set, so a search keeps its numbering.
             val setPositions = remember(library, selectedSet) {
                 selectedSet?.scoresIn(library).orEmpty().withIndex().associate { (i, score) -> score.id to i + 1 }
@@ -189,8 +192,9 @@ import com.folio.notes.ui.FolioSpacing
             val shelfPages = shown.sumOf { it.pages }
             val shelfMarks = shown.sumOf { it.annotationCount() }
             val composers = composerNames(library.scores)
+            val parts = partNames(library.scores)
             val rows = listView || selectedSet != null
-            val inputs = listOf(setId, folderId, favorites, trimmed, sort, composer, annotatedOnly, unfinishedOnly)
+            val inputs = listOf(setId, folderId, favorites, trimmed, sort, composer, part, annotatedOnly, unfinishedOnly)
             LaunchedEffect(inputs) {
                 // Only a new scope starts at the top; returning from a score keeps the position.
                 if (inputs != shelfInputs) { shelfInputs = inputs; gridState.scrollToItem(0) }
@@ -300,6 +304,19 @@ import com.folio.notes.ui.FolioSpacing
                                         composers.forEach { name ->
                                             val picked = composer.equals(name, true)
                                             PopoverRow(if (picked) FolioIcons.Check else null, name, selected = picked) { composer = if (picked) null else name; composerMenu = false }
+                                        }
+                                    }
+                                }
+                                // Kept while a part is picked, so a filter whose last score was renamed or removed can still be cleared.
+                                if (parts.size > 1 || part != null) Box {
+                                    FilterChip(part != null, { partMenu = true }, { Text(part ?: "Instrument", maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                        leadingIcon = { Icon(FolioIcons.Music, null, Modifier.size(16.dp)) },
+                                        trailingIcon = { Icon(FolioIcons.DropDown, null, Modifier.size(16.dp)) })
+                                    if (partMenu) FolioActionPopover("Instrument / part", { partMenu = false }) {
+                                        if (part != null) PopoverRow(FolioIcons.FilterOff, "Any instrument") { part = null; partMenu = false }
+                                        parts.forEach { name ->
+                                            val picked = part.equals(name, true)
+                                            PopoverRow(if (picked) FolioIcons.Check else null, name, selected = picked) { part = if (picked) null else name; partMenu = false }
                                         }
                                     }
                                 }
