@@ -38,8 +38,9 @@ import com.folio.notes.ui.TextButton
     val keyboard = LocalSoftwareKeyboardController.current
     var query by rememberSaveable { mutableStateOf("") }
     var filter by rememberSaveable { mutableStateOf(BackupExclusionFilter.ALL) }
-    val visible = remember(notes, excludedIds, filter, query) {
-        filter.visibleNotes(notes, excludedIds, query)
+    var typeFilter by rememberSaveable { mutableStateOf(BackupExclusionTypeFilter.ALL) }
+    val visible = remember(notes, excludedIds, filter, query, typeFilter) {
+        filter.visibleNotes(notes, excludedIds, query, typeFilter)
     }
     val impact = remember(notes, excludedIds) { BackupExclusionImpact.of(notes, excludedIds) }
     FolioPanel("Backup exclusions", onDismiss) {
@@ -69,20 +70,28 @@ import com.folio.notes.ui.TextButton
                                 FilterChip(filter == option, { filter = option }, { Text(option.label) })
                             }
                         }
+                        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                            BackupExclusionTypeFilter.entries.forEach { option ->
+                                FilterChip(typeFilter == option, { typeFilter = option }, { Text(option.label) })
+                            }
+                        }
                         if (visible.isEmpty()) {
                             val emptyMessage = when {
                                 notes.isEmpty() -> "No notebooks yet."
                                 filter == BackupExclusionFilter.INCLUDED && impact.nothingProtected -> "No notebooks are included."
                                 filter == BackupExclusionFilter.EXCLUDED && impact.excludedNotebooks == 0 -> "No notebooks are excluded."
+                                typeFilter != BackupExclusionTypeFilter.ALL -> "No notebooks match the current filters."
                                 filter == BackupExclusionFilter.INCLUDED -> "No included notebooks match “${query.trim()}”."
                                 filter == BackupExclusionFilter.EXCLUDED -> "No excluded notebooks match “${query.trim()}”."
                                 else -> "No notebooks match “${query.trim()}”."
                             }
                             Text(emptyMessage, Modifier.padding(vertical = FolioSpacing.dp12))
-                            // Each recovery clears one criterion and keeps the other; with no notebooks there is nothing to recover.
                             if (notes.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                 if (query.isNotBlank()) TextButton({ query = ""; keyboard?.hide() }) { Text("Clear search") }
-                                if (filter != BackupExclusionFilter.ALL) TextButton({ filter = BackupExclusionFilter.ALL }) { Text("Show all notebooks") }
+                                if (filter != BackupExclusionFilter.ALL) TextButton({ filter = BackupExclusionFilter.ALL }) {
+                                    Text(if (typeFilter == BackupExclusionTypeFilter.ALL) "Show all notebooks" else "Show all statuses")
+                                }
+                                if (typeFilter != BackupExclusionTypeFilter.ALL) TextButton({ typeFilter = BackupExclusionTypeFilter.ALL }) { Text("Show all types") }
                             }
                         } else {
                             if (query.isNotBlank()) Text("${visible.size} matching notebook${if (visible.size == 1) "" else "s"}", style = MaterialTheme.typography.labelMedium)
