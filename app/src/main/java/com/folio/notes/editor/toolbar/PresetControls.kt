@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.editor.toolbar
 
+import android.app.Activity
+import android.content.ContextWrapper
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -143,15 +145,22 @@ import com.folio.notes.ui.FolioSpacing
     val view = LocalView.current
     val positionProvider = remember(density, view) {
         val delegate = with(density) { PopoverPositionProvider(FolioSpacing.dp12.roundToPx(), FolioSpacing.dp8.roundToPx()) }
+        val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()
         val screenLocation = IntArray(2)
         val windowLocation = IntArray(2)
+        val activityLocation = IntArray(2)
         object : PopupPositionProvider {
             override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
                 layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
-                // The trigger is in the tool popup's window; Android places the nested popup on screen.
+                // Android places both popups relative to the activity window, not the display.
                 view.getLocationOnScreen(screenLocation)
                 view.getLocationInWindow(windowLocation)
-                val windowOffset = IntOffset(screenLocation[0] - windowLocation[0], screenLocation[1] - windowLocation[1])
+                activity?.window?.decorView?.getLocationOnScreen(activityLocation)
+                val windowOffset = IntOffset(
+                    screenLocation[0] - windowLocation[0] - activityLocation[0],
+                    screenLocation[1] - windowLocation[1] - activityLocation[1]
+                )
                 return delegate.calculatePosition(anchorBounds.translate(windowOffset), windowSize, layoutDirection, popupContentSize)
             }
         }
