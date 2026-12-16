@@ -61,6 +61,11 @@ internal fun validatePlan(raw: String): JSONObject {
 private const val FORM_CLOSED = -2
 private const val FORM_ADD = -1
 
+internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after: List<JSONObject>): Int {
+    val key = before.getOrNull(formAt)?.let(::paperKey) ?: return formAt
+    return after.indexOfFirst { paperKey(it) == key }.takeIf { it >= 0 } ?: formAt
+}
+
 /** Editor for the exam progression: subject-grouped, with in-place edits, year ranges, undo and Focal JSON in and out. */
 @Composable internal fun ProgressionDialog(initial: String?, catalog: ExamCatalog, logged: List<LoggedExam>, manager: ExamProgressManager,
     user: String?, onDismiss: () -> Unit) {
@@ -105,6 +110,10 @@ private const val FORM_ADD = -1
         history += papersRaw; if (history.size > 50) history.removeAt(0)
         papersRaw = JSONArray(next).toString(); error = null; notice = message
     }
+    fun reorder(next: List<JSONObject>) {
+        formAt = repointProgressionForm(formAt, papers, next)
+        commit(next)
+    }
     fun closeForm() { formAt = FORM_CLOSED; error = null }
     fun openForm(at: Int) {
         formAt = at; error = null; notice = null
@@ -145,7 +154,11 @@ private const val FORM_ADD = -1
     }
     val doneCount = papers.count { paperKey(it) in done }
     FolioPanel("Exam progression", ::dismiss, canDismiss = { dismiss(); false }, actions = {
-        IconButton({ papersRaw = history.removeAt(history.lastIndex); notice = "Undid the last change."; error = null }, enabled = history.isNotEmpty() && !busy) {
+        IconButton({
+            val previous = history.removeAt(history.lastIndex)
+            formAt = repointProgressionForm(formAt, papers, JSONArray(previous).objects())
+            papersRaw = previous; notice = "Undid the last change."; error = null
+        }, enabled = history.isNotEmpty() && !busy) {
             Icon(FolioIcons.Undo, "Undo last change")
         }
     }) {
@@ -276,9 +289,9 @@ private const val FORM_ADD = -1
                             Box {
                                 IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "More for $s") }
                                 FolioMenuPopover(menu, { menu = false }, title = "Subject actions") {
-                                    FolioMenuItem({ Text("Sort oldest first") }, { menu = false; commit(ProgressionEdit.sortSubject(papers, s, true)) },
+                                    FolioMenuItem({ Text("Sort oldest first") }, { menu = false; reorder(ProgressionEdit.sortSubject(papers, s, true)) },
                                         leadingIcon = { Icon(FolioIcons.Up, null) })
-                                    FolioMenuItem({ Text("Sort newest first") }, { menu = false; commit(ProgressionEdit.sortSubject(papers, s, false)) },
+                                    FolioMenuItem({ Text("Sort newest first") }, { menu = false; reorder(ProgressionEdit.sortSubject(papers, s, false)) },
                                         leadingIcon = { Icon(FolioIcons.Down, null) })
                                     FolioMenuItem({ Text("Add a paper") }, { menu = false; subject = s; openForm(FORM_ADD); subject = s; suggest() },
                                         leadingIcon = { Icon(FolioIcons.Plus, null) })
@@ -294,7 +307,7 @@ private const val FORM_ADD = -1
                                     val finishedPaper = paperKey(exam) in done
                                     val statusFiltered = statusFilter != ProgressionFilter.ALL
                                     fun move(delta: Int) {
-                                        commit(if (statusFiltered) moveVisibleProgressionPaper(papers, group, position, delta)
+                                        reorder(if (statusFiltered) moveVisibleProgressionPaper(papers, group, position, delta)
                                             else ProgressionEdit.move(papers, index, delta))
                                     }
                                     var rowMenu by remember { mutableStateOf(false) }
