@@ -5,6 +5,8 @@ import com.folio.notes.ui.FolioIcons
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
@@ -50,10 +52,19 @@ import com.folio.notes.ui.TextButton
     onCancel: () -> Unit,
 ) {
     var query by rememberSaveable { mutableStateOf("") }
+    var pdfsOnly by rememberSaveable { mutableStateOf(false) }
+    var subject by rememberSaveable { mutableStateOf<String?>(null) }
+    val filter = SplitChooserFilter(pdfsOnly, subject)
+    val subjectKey = subject?.let(::splitChooserSubjectKey)
+    val subjects = remember(state.notes) { SplitChooser.subjects(state.notes) }
     val keyboard = LocalSoftwareKeyboardController.current
+    fun clearFilters() {
+        pdfsOnly = false
+        subject = null
+    }
     BackHandler { if (query.isNotEmpty()) query = "" else onCancel() }
-    val choices = remember(state.notes, state.tabs, state.activeId, query) {
-        SplitChooser.choices(state.notes, state.tabs, state.activeId, query)
+    val choices = remember(state.notes, state.tabs, state.activeId, query, filter) {
+        SplitChooser.choices(state.notes, state.tabs, state.activeId, query, filter)
     }
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxSize().guardUiTouches()) {
         Column(Modifier.fillMaxSize()) {
@@ -82,22 +93,49 @@ import com.folio.notes.ui.TextButton
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 shape = FolioShapes.shape,
             )
-            if (choices.isEmpty) {
-                Box(Modifier.fillMaxSize().padding(FolioSpacing.dp24), contentAlignment = Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-                        Text(if (query.isBlank()) "No notebooks available" else "No notebooks match “${query.trim()}”",
-                            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        if (query.isNotBlank()) TextButton({ query = ""; keyboard?.hide() }) { Text("Show all notebooks") }
-                        TextButton(onCancel) { Text(if (replacing) "Keep current document" else "Cancel split view") }
-                    }
-                }
-            } else LazyVerticalGrid(
+            LazyVerticalGrid(
                 GridCells.Adaptive(112.dp),
                 Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(start = FolioSpacing.dp16, end = FolioSpacing.dp16, bottom = FolioSpacing.dp24),
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12),
                 verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12),
             ) {
+                item(key = "filters", span = { GridItemSpan(maxLineSpan) }) {
+                    LazyRow(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+                    ) {
+                        item { FilterChip(!filter.isActive, ::clearFilters, { Text("All") }, shape = FolioShapes.shape) }
+                        item { FilterChip(pdfsOnly, { pdfsOnly = !pdfsOnly }, { Text("PDFs") }, shape = FolioShapes.shape) }
+                        items(subjects, key = ::splitChooserSubjectKey) { label ->
+                            val selected = subjectKey == splitChooserSubjectKey(label)
+                            FilterChip(selected, { subject = if (selected) null else label },
+                                { Text(label, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                modifier = Modifier.widthIn(max = 200.dp), shape = FolioShapes.shape)
+                        }
+                    }
+                }
+                if (choices.isEmpty) {
+                    item(key = "empty", span = { GridItemSpan(maxLineSpan) }) {
+                        Column(
+                            Modifier.fillMaxWidth().padding(FolioSpacing.dp24),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+                        ) {
+                            Text(when {
+                                query.isNotBlank() -> "No notebooks match “${query.trim()}”"
+                                filter.isActive -> "No notebooks match these filters"
+                                else -> "No notebooks available"
+                            },
+                                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (query.isNotBlank() || filter.isActive) {
+                                TextButton({ query = ""; clearFilters(); keyboard?.hide() }) { Text("Show all notebooks") }
+                            }
+                            TextButton(onCancel) { Text(if (replacing) "Keep current document" else "Cancel split view") }
+                        }
+                    }
+                    return@LazyVerticalGrid
+                }
                 choices.current?.let { current ->
                     section("This notebook")
                     item(key = "current") {
