@@ -9,6 +9,42 @@ internal fun fileQueryWords(query: String): List<String> = query.trim().split(fi
 
 internal fun matchesFileWords(name: String, words: List<String>): Boolean = words.all { name.contains(it, ignoreCase = true) }
 
+internal enum class FileFormat(val label: String) {
+    ALL("All files"),
+    PDF_AND_ARCHIVES("PDF, Folio & ZIP"),
+    PDF("PDF only"),
+    ARCHIVES("Folio & ZIP only");
+
+    companion object {
+        fun fromPreference(value: String?, legacyPdfOnly: Boolean): FileFormat =
+            entries.firstOrNull { it.name == value } ?: if (legacyPdfOnly) PDF_AND_ARCHIVES else ALL
+    }
+}
+
+internal fun <T> visibleFiles(
+    entries: Iterable<T>,
+    query: String,
+    format: FileFormat,
+    showHiddenFolders: Boolean,
+    name: (T) -> String,
+    isDirectory: (T) -> Boolean,
+    isPdf: (T) -> Boolean,
+    isArchive: (T) -> Boolean,
+): List<T> {
+    val words = fileQueryWords(query)
+    return entries.filter { entry ->
+        val directory = isDirectory(entry)
+        val filename = name(entry)
+        (showHiddenFolders || !directory || !filename.startsWith('.')) && matchesFileWords(filename, words) &&
+            (directory || when (format) {
+                FileFormat.ALL -> true
+                FileFormat.PDF_AND_ARCHIVES -> isPdf(entry) || isArchive(entry)
+                FileFormat.PDF -> isPdf(entry)
+                FileFormat.ARCHIVES -> isArchive(entry)
+            })
+    }
+}
+
 /** Notebook archives Folio imports: `.folio` notebooks and `.zip` backups. */
 internal fun isFolioArchiveName(name: String): Boolean = name.endsWith(".folio", true) || name.endsWith(".zip", true)
 
