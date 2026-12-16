@@ -2,6 +2,7 @@
     androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.mistakes
 
+import android.content.ClipData
 import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FolioIcons
@@ -21,6 +22,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +45,7 @@ import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import java.io.File
 
 // ---- Detail ----------------------------------------------------------------------------
@@ -58,12 +62,32 @@ internal fun MistakeDetailCard(
     var tab by rememberSaveable(mistake.id) { mutableIntStateOf(0) }
     var showMetadata by rememberSaveable(mistake.id) { mutableStateOf(false) }
     var showDelete by rememberSaveable(mistake.id) { mutableStateOf(false) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
+    val copyText = remember(mistake, context?.subject) { mistakeCopyText(mistake, context?.subject) }
+    var copied by remember(mistake.id, copyText) { mutableStateOf(false) }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp16)) {
         val contextLabel = listOfNotNull(mistake.subjectFor(context?.subject), context?.title, context?.paper)
             .filter(String::isNotBlank).joinToString(" · ")
         if (contextLabel.isNotBlank()) Text(contextLabel,
             style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-        Text(mistake.question, style = MaterialTheme.typography.headlineLarge)
+        Row(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(mistake.question, Modifier.weight(1f), style = MaterialTheme.typography.headlineLarge)
+            TextButton(onClick = {
+                scope.launch {
+                    clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Mistake question and correction", copyText)))
+                    copied = true
+                }
+            }, enabled = copyText.isNotEmpty()) {
+                Icon(if (copied) FolioIcons.Check else FolioIcons.Copy, null, Modifier.size(18.dp))
+                Spacer(Modifier.width(FolioSpacing.dp8))
+                Text(if (copied) "Copied" else "Copy")
+            }
+        }
         // Status and the key facts in one line, so the answer to "why is this here?" never hides behind a toggle.
         val dueText = if (mistake.suspended) "Suspended in Focal" else schedule?.let { dueLabel(it.dueAt, now) } ?: "Ready to practise"
         val facts = buildList {
