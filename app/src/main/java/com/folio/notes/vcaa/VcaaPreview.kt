@@ -125,7 +125,7 @@ internal fun VcaaPreview(exam: VcaaExam, owned: Notebook?, canImport: Boolean, o
                 Text("Downloading the paper…", style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            else -> key(doc) {
+            else -> key(exam.url) {
                 val pages = rememberLazyListState()
                 val focus = LocalFocusManager.current
                 var pageNumber by remember { mutableStateOf("") }
