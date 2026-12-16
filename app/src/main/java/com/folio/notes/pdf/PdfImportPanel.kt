@@ -81,6 +81,10 @@ internal fun PdfImportDialog(
         checkingDuplicates = false
     }
     var acknowledged by remember { mutableStateOf<Set<String>>(emptySet()) }
+    val skippableDuplicates = if (checkingDuplicates) emptyList() else files.filter { file ->
+        val uri = file.uri.toString()
+        uri in duplicates && uri !in acknowledged
+    }
     // Import waits on every duplicate, so bring the next unanswered one forward.
     LaunchedEffect(checkingDuplicates, acknowledged) {
         if (!checkingDuplicates && (selectedUri !in duplicates || selectedUri in acknowledged)) duplicates.keys.firstOrNull { it !in acknowledged }?.let { selectedUri = it }
@@ -136,6 +140,9 @@ internal fun PdfImportDialog(
                             TextButton({ acknowledged = acknowledged + selected.uri.toString() }) { Text(if (selected.uri.toString() in acknowledged) "Another copy allowed" else "Import another copy") }
                         }
                     }
+                    if (skippableDuplicates.isNotEmpty()) TextButton({
+                        skippableDuplicates.forEach { onRemove(it.uri) }
+                    }, Modifier.padding(horizontal = FolioSpacing.dp24)) { Text("Skip known duplicates") }
                     HorizontalDivider(Modifier.padding(horizontal = FolioSpacing.dp24))
                     if (wide && files.size > 1) {
                         Row(Modifier.weight(1f).fillMaxWidth()) {
