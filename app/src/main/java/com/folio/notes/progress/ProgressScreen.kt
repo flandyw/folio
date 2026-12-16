@@ -204,7 +204,9 @@ internal fun LazyGridScope.wide(key: Any? = null, content: @Composable LazyGridI
                 when (destination) {
                     "Overview" -> overviewItems(exams, mistakes, local, notes, state, enabled,
                         onLog = { draft = "{}" }, onDetail = { detailId = it }, onLogMistake = { mistakeId = it }, onMistakes = onMistakes,
-                        onDestination = { destination = it }, onSubject = { subject = it; destination = "Insights" },
+                        onDestination = { destination = it }, onSubject = {
+                            subject = it; insightsProvider = ALL_PROVIDERS; destination = "Insights"
+                        },
                         onOpenNotebook = onOpenNotebook, onLogNotebooks = { showResults = true }, onCopyLogs = ::copyDeviceLogs,
                         dismissed = dismissedResults)
                     "Exams" -> {
