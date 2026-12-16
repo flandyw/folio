@@ -33,7 +33,9 @@ private fun plainMistakeBody(source: String): String = RichTextParser.parse(sour
         is RichBlock.Table -> (listOf(block.header) + block.rows).joinToString("\n") { row ->
             row.joinToString(" | ") { it.copyText().trim() }
         }
-        is RichBlock.Code -> block.code
+        is RichBlock.Code -> return@mapNotNull block.code.lines()
+            .dropWhile(String::isBlank).dropLastWhile(String::isBlank)
+            .joinToString("\n").takeIf(String::isNotEmpty)
         is RichBlock.Svg -> "[Diagram]"
         is RichBlock.DisplayMath -> block.latex
         RichBlock.Divider -> null

@@ -72,6 +72,19 @@ class MistakeCopyTextTest {
     }
 
     @Test
+    fun preservesFirstLineIndentationInFencedCode() {
+        val code = mistake.copy(
+            subject = null,
+            questionText = "```python\n  \n    if x > 0:\n        print(x)\n  \n```",
+            marksLost = null,
+            correction = "```\n  \n```",
+            explanation = "",
+        )
+
+        assertEquals("Question: Question 4(b)\n\n    if x > 0:\n        print(x)", mistakeCopyText(code))
+    }
+
+    @Test
     fun keepsMalformedMathLiteralRatherThanDroppingTheQuestionText() {
         assertEquals(
             "Question: Question 4(b)\n\nFind \\(x + 1.",
