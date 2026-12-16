@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.study
 
+import android.content.ClipData
+import android.content.ClipboardManager
 import com.folio.notes.ui.FilterChip
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledTonalButton
@@ -106,6 +108,8 @@ internal fun FocalStudyContent(
     // A short confirmation after saving or deleting, so a finished session never just vanishes.
     var notice by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(notice) { if (notice != null) { kotlinx.coroutines.delay(6_000); notice = null } }
+    var historyCopied by remember(state.userId) { mutableStateOf(false) }
+    LaunchedEffect(historyCopied) { if (historyCopied) { kotlinx.coroutines.delay(6_000); historyCopied = false } }
     // A history row asks the timeline to show its day.
     var timelineDay by rememberSaveable { mutableStateOf<Long?>(null) }
     val listState = rememberLazyListState()
@@ -156,9 +160,11 @@ internal fun FocalStudyContent(
         }
     }
     val filtering = planSearch.isNotBlank() || planScope != PlanScope.ALL || planSubject != null
-    val historyPage = remember(history, state.subjects, historySearch, historyFrom, historyTo, historyLimit, dedicated, zone, effectiveHistoryType) {
-        focalFilterHistory(history, state.subjects.associate { it.id to it.name }, historySearch,
-            historyFrom?.let(LocalDate::ofEpochDay), historyTo?.let(LocalDate::ofEpochDay), zone,
+    val historySubjectNames = remember(state.subjects) { state.subjects.associate { it.id to it.name } }
+    val historyFromDate = historyFrom?.let(LocalDate::ofEpochDay)
+    val historyToDate = historyTo?.let(LocalDate::ofEpochDay)
+    val historyPage = remember(history, historySubjectNames, historySearch, historyFromDate, historyToDate, historyLimit, dedicated, zone, effectiveHistoryType) {
+        focalFilterHistory(history, historySubjectNames, historySearch, historyFromDate, historyToDate, zone,
             if (dedicated) historyLimit else 5, type = effectiveHistoryType)
     }
     val historyDays = historyPage.days
@@ -569,11 +575,25 @@ internal fun FocalStudyContent(
                 val sessionLabel = if (historyPage.totalCount == 1) "session" else "sessions"
                 Text("${historyPage.totalCount} $sessionLabel · ${formatStudyMinutes(historyPage.totalStudyMinutes)} study time",
                     style = MaterialTheme.typography.bodySmall)
-                if (historyFiltering) TextButton({
-                    historySearch = ""; historyFrom = null; historyTo = null; historyType = StudyHistoryType.ALL
-                }) {
-                    Text("Clear filters")
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                    if (dedicated) OutlinedButton(copy@{
+                        val clipboard = context.getSystemService(ClipboardManager::class.java) ?: return@copy
+                        val report = studyHistoryReport(history, historySubjectNames, historySearch,
+                            historyFromDate, historyToDate, zone, effectiveHistoryType)
+                        clipboard.setPrimaryClip(ClipData.newPlainText("Study History", report))
+                        focusManager.clearFocus()
+                        historyCopied = true
+                    }) {
+                        Icon(FolioIcons.Copy, null, Modifier.size(18.dp)); Spacer(Modifier.width(FolioSpacing.dp8))
+                        Text("Copy summary")
+                    }
+                    if (historyFiltering) TextButton({
+                        historySearch = ""; historyFrom = null; historyTo = null; historyType = StudyHistoryType.ALL
+                    }) {
+                        Text("Clear filters")
+                    }
                 }
+                if (dedicated) FolioExpand(historyCopied) { StudyNotice("Study history summary copied") { historyCopied = false } }
             }
         }
         if (historyPage.totalCount == 0) item(key = "empty-history") {
