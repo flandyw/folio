@@ -29,8 +29,10 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -445,7 +447,12 @@ private const val CELL_LINES = 3
                     }
                 }
             }
-            if (banked.isNotEmpty()) DaySection("Done", banked.size, muted = true) { banked.forEach { DayItemRow(it, actions) } }
+            if (banked.isNotEmpty()) {
+                var doneExpanded by rememberSaveable(day) { mutableStateOf(false) }
+                DaySection("Done", banked.size, muted = true, expanded = doneExpanded, onToggle = { doneExpanded = !doneExpanded }) {
+                    banked.forEach { DayItemRow(it, actions) }
+                }
+            }
         }
     }
 }
@@ -490,14 +497,24 @@ private const val CELL_LINES = 3
     )
 }
 
-@Composable private fun DaySection(title: String, count: Int, muted: Boolean = false, rows: @Composable ColumnScope.() -> Unit) {
+@Composable private fun DaySection(title: String, count: Int, muted: Boolean = false, expanded: Boolean = true,
+    onToggle: (() -> Unit)? = null, rows: @Composable ColumnScope.() -> Unit) {
     Column(Modifier.alpha(if (muted) .85f else 1f), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+        val headingModifier = if (onToggle == null) Modifier else Modifier.fillMaxWidth().heightIn(min = 48.dp)
+            .clip(FolioShapes.shape)
+            .clickable(role = Role.Button, onClickLabel = if (expanded) "Collapse $title" else "Expand $title", onClick = onToggle)
+            .semantics { heading(); stateDescription = if (expanded) "Expanded" else "Collapsed" }
+        Row(headingModifier, verticalAlignment = if (onToggle == null) Alignment.Bottom else Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             Text(title, style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
             Text("$count ${if (count == 1) "item" else "items"}", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (onToggle != null) {
+                Spacer(Modifier.weight(1f))
+                Icon(if (expanded) FolioIcons.ChevronUp else FolioIcons.ChevronDown, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         // One list with hairlines, not a card per item.
-        Surface(shape = FolioShapes.shape, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), color = MaterialTheme.colorScheme.surface) {
+        if (expanded) Surface(shape = FolioShapes.shape, border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant), color = MaterialTheme.colorScheme.surface) {
             Column { rows() }
         }
     }
