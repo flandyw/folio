@@ -36,8 +36,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 private val whitespace = Regex("\\s+")
-internal fun paperKey(o: JSONObject): String = listOf(o.optString("subject"), o.optString("provider"),
-    o.optString("examYear"), o.optString("paper")).joinToString("\u0000") { it.trim().lowercase().replace(whitespace, " ") }
+internal fun paperKey(o: JSONObject): String {
+    val rawYear = o.optString("examYear").trim()
+    val year = rawYear.toIntOrNull() ?: rawYear.toBigDecimalOrNull()?.let { runCatching(it::intValueExact).getOrNull() }
+    return listOf(o.optString("subject"), o.optString("provider"), year?.toString() ?: rawYear,
+        o.optString("paper")).joinToString("\u0000") { it.trim().lowercase().replace(whitespace, " ") }
+}
 internal fun LoggedExam.paperKey() = paperKey(json)
 
 internal fun validatePlan(raw: String): JSONObject {
@@ -52,7 +56,6 @@ internal fun validatePlan(raw: String): JSONObject {
         val year = exam.getDouble("examYear"); require(year in 1990.0..2100.0 && year % 1 == 0.0) { "Years must be whole numbers from 1990 to 2100." }
         val marks = exam.getDouble("marks"); require(marks.isFinite() && marks > 0 && marks <= 500) { "Marks must be greater than 0 and at most 500." }
         require(exam.optString("phase").length <= 200) { "Phase labels must be at most 200 characters." }
-        exam.put("examYear", year.toInt())
         require(keys.add(paperKey(exam))) { "Remove duplicate subject/provider/year/paper combinations." }
     }
     require(array.objects().size == array.length()) { "Each paper must be an object." }

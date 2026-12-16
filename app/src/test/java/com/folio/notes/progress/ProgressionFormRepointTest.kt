@@ -65,14 +65,24 @@ class ProgressionFormRepointTest {
         assertEquals("Remove duplicate subject/provider/year/paper combinations.", error.message)
     }
 
-    @Test fun normalizesAnImportedYearBeforeMergingWithExistingPapers() {
+    @Test fun deduplicatesAnAppendedPaperAgainstSavedWholeAndDecimalYears() {
         val raw = """
             {"version":1,"name":"Chemistry","exams":[
-                {"subject":"Chemistry","provider":"VCAA","examYear":2024.0,"paper":"Exam 1","marks":100}
+                {"subject":"Chemistry","provider":"VCAA","examYear":"2024.0","paper":"Exam 1","marks":100}
             ]}
         """.trimIndent()
         val imported = validatePlan(raw).getJSONArray("exams").getJSONObject(0)
+        assertEquals("2024.0", imported.optString("examYear"))
 
-        assertEquals(editingKey, paperKey(imported))
+        for (savedYear in listOf(2024, "2024.0")) {
+            val saved = JSONObject(papers[0].toString()).put("examYear", savedYear)
+            assertEquals(listOf(saved), listOf(saved, imported).distinctBy(::paperKey))
+        }
+    }
+
+    @Test fun keepsTheOriginalYearTextForNonWholeYears() {
+        val paper = JSONObject(papers[0].toString()).put("examYear", "2024.00000000000001")
+
+        assertEquals("2024.00000000000001", paperKey(paper).split('\u0000')[2])
     }
 }
