@@ -58,6 +58,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal enum class FileSort(val label: String) { NAME("Name A–Z"), RECENT("Last modified"), SIZE("Largest first") }
+private const val EXPLORER_FILE_FORMAT = "explorer.fileFormat"
 private data class DeviceClipboard(val file: DeviceFile, val parent: String, val move: Boolean)
 private data class DeviceLocation(val tree: String, val name: String, val available: Boolean)
 
@@ -78,10 +79,16 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
     var pathNames by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var query by rememberSaveable { mutableStateOf("") }
     var sort by rememberSaveable { mutableStateOf(AppPrefs.explorerSort(prefs.getString(AppPrefs.EXPLORER_SORT, null))) }
-    var pdfOnly by rememberSaveable { mutableStateOf(prefs.getBoolean(AppPrefs.EXPLORER_PDF_ONLY, AppPrefs.DEFAULT_EXPLORER_PDF_ONLY)) }
+    var format by rememberSaveable {
+        mutableStateOf(FileFormat.fromPreference(prefs.getString(EXPLORER_FILE_FORMAT, null),
+            prefs.getBoolean(AppPrefs.EXPLORER_PDF_ONLY, AppPrefs.DEFAULT_EXPLORER_PDF_ONLY)))
+    }
+    fun chooseFormat(option: FileFormat) {
+        format = option
+        prefs.edit().putString(EXPLORER_FILE_FORMAT, option.name).apply()
+    }
     // Like the shelf, the explorer reopens the way it was left.
     LaunchedEffect(sort) { prefs.edit().putString(AppPrefs.EXPLORER_SORT, sort.name).apply() }
-    LaunchedEffect(pdfOnly) { prefs.edit().putBoolean(AppPrefs.EXPLORER_PDF_ONLY, pdfOnly).apply() }
     var showHiddenFolders by rememberSaveable { mutableStateOf(prefs.getBoolean(AppPrefs.EXPLORER_SHOW_HIDDEN_FOLDERS, AppPrefs.DEFAULT_EXPLORER_SHOW_HIDDEN_FOLDERS)) }
     var selectedUris by rememberSaveable { mutableStateOf(emptyList<String>()) }
     var selecting by rememberSaveable { mutableStateOf(false) }
@@ -172,10 +179,8 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
             else "This folder may have moved, or access has expired. Reconnect it or try again." }
         finally { loading = false }
     }
-    val visible = remember(children, query, pdfOnly, sort, showHiddenFolders) {
-        val words = fileQueryWords(query)
-        children.filter { (showHiddenFolders || !it.directory || !it.name.startsWith('.')) &&
-            matchesFileWords(it.name, words) && (!pdfOnly || it.directory || it.pdf || it.archive) }
+    val visible = remember(children, query, format, sort, showHiddenFolders) {
+        visibleFiles(children, query, format, showHiddenFolders, DeviceFile::name, DeviceFile::directory, DeviceFile::pdf, DeviceFile::archive)
             .sortedWith(compareByDescending<DeviceFile> { it.directory }.then(when (sort) {
                 FileSort.NAME -> compareBy { it.name.lowercase() }
                 FileSort.RECENT -> compareByDescending { it.modified }
@@ -266,7 +271,21 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                         if (current != null) {
                             FilledTonalButton({ newFolder = true }, enabled = !loading && !changing && parent?.supports(DocumentsContract.Document.FLAG_DIR_SUPPORTS_CREATE) == true) { Icon(FolioIcons.FolderAdd, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("New folder") }
                             IconButton({ refresh++ }, enabled = !loading && !changing) { Icon(FolioIcons.RotateRight, "Refresh files") }
-                            FilterChip(pdfOnly, { pdfOnly = !pdfOnly }, { Text("PDF, Folio & ZIP") })
+                            Box {
+                                var formatMenu by remember { mutableStateOf(false) }
+                                TextButton({ formatMenu = true }) {
+                                    Icon(FolioIcons.Filter, null)
+                                    Spacer(Modifier.width(FolioSpacing.dp4))
+                                    Text(format.label)
+                                    Spacer(Modifier.width(FolioSpacing.dp4))
+                                    Icon(FolioIcons.ChevronDown, null, Modifier.size(18.dp))
+                                }
+                                FolioMenuPopover(formatMenu, { formatMenu = false }, modifier = Modifier.guardUiTouches(), title = "File types") {
+                                    FileFormat.entries.forEach { option ->
+                                        FolioMenuItem({ Text(option.label) }, { chooseFormat(option); formatMenu = false }, selected = format == option)
+                                    }
+                                }
+                            }
                             FilterChip(showHiddenFolders, {
                                 showHiddenFolders = !showHiddenFolders
                                 prefs.edit().putBoolean(AppPrefs.EXPLORER_SHOW_HIDDEN_FOLDERS, showHiddenFolders).apply()
@@ -308,7 +327,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                 val placeholderScroll = androidx.compose.foundation.lazy.rememberLazyListState()
                 val ready = loadedFolder == current
                 // Saved with the list so a recreated screen keeps its scroll; only a real change of view returns to the top.
-                val scrollKey = "$current|$query|${sort.name}|$pdfOnly|$showHiddenFolders"
+                val scrollKey = "$current|$query|${sort.name}|${format.name}|$showHiddenFolders"
                 var scrolledFor by rememberSaveable { mutableStateOf(scrollKey) }
                 LaunchedEffect(scrollKey) { if (scrolledFor != scrollKey) { scrolledFor = scrollKey; scroll.scrollToItem(0) } }
                 LazyColumn(state = if (ready) scroll else placeholderScroll, modifier = Modifier.weight(1f), contentPadding = PaddingValues(FolioDestinationInset), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
@@ -345,19 +364,20 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                         if (visible.isEmpty()) item {
                             val hiddenFolders = !showHiddenFolders && children.any { it.directory && it.name.startsWith('.') }
                             val searching = query.isNotBlank()
+                            val filtering = format != FileFormat.ALL
                             ExplorerEmpty(FolioIcons.FolderOpen,
-                                if (searching || pdfOnly) "No matching files" else if (hiddenFolders) "No visible files" else "This folder is empty",
+                                if (searching || filtering) "No matching files" else if (hiddenFolders) "No visible files" else "This folder is empty",
                                 when {
-                                    searching && pdfOnly -> "Nothing here matches your search among PDF, Folio and ZIP files."
+                                    searching && filtering -> "Nothing here matches your search and file type filter."
                                     searching -> "Nothing here matches your search."
-                                    pdfOnly -> "This folder has no PDF, Folio or ZIP files."
+                                    filtering -> "This folder has no files of the selected type."
                                     hiddenFolders -> "Turn on Show hidden folders to include dot-prefixed folders."
                                     else -> "Create a folder here, or add files using your tablet's file manager."
                                 }) {
                                     // Each button lifts only its own filter, so the other one stays as chosen.
                                     FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                                         if (searching) TextButton({ query = "" }) { Text("Clear search") }
-                                        if (pdfOnly) TextButton({ pdfOnly = false }) { Text("Show all file types") }
+                                        if (filtering) TextButton({ chooseFormat(FileFormat.ALL) }) { Text("Show all file types") }
                                     }
                             }
                         }
