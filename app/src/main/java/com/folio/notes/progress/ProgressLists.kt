@@ -61,9 +61,10 @@ internal fun validatePlan(raw: String): JSONObject {
 private const val FORM_CLOSED = -2
 private const val FORM_ADD = -1
 
-internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after: List<JSONObject>): Int {
-    val key = before.getOrNull(formAt)?.let(::paperKey) ?: return formAt
-    return after.indexOfFirst { paperKey(it) == key }.takeIf { it >= 0 } ?: formAt
+internal fun progressionFormIndex(papers: List<JSONObject>, editingKey: String?, adding: Boolean): Int = when {
+    editingKey != null -> papers.indexOfFirst { paperKey(it) == editingKey }.takeIf { it >= 0 } ?: FORM_CLOSED
+    adding -> FORM_ADD
+    else -> FORM_CLOSED
 }
 
 /** Editor for the exam progression: subject-grouped, with in-place edits, year ranges, undo and Focal JSON in and out. */
@@ -81,7 +82,9 @@ internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after
     var importText by rememberSaveable { mutableStateOf("") }
     var importOpen by rememberSaveable { mutableStateOf(false) }
     var replaceSubjects by rememberSaveable { mutableStateOf(false) }
-    var formAt by rememberSaveable { mutableStateOf(FORM_CLOSED) }
+    var editingKey by rememberSaveable { mutableStateOf<String?>(null) }
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val formAt = remember(papers, editingKey, adding) { progressionFormIndex(papers, editingKey, adding) }
     var subject by rememberSaveable { mutableStateOf("") }
     var provider by rememberSaveable { mutableStateOf("VCAA") }
     var years by rememberSaveable { mutableStateOf(java.time.LocalDate.now().year.toString()) }
@@ -105,19 +108,19 @@ internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after
     val knownPhases = remember(papers) { papers.map { it.optString("phase") }.filter(String::isNotBlank).distinct() }
     val dirty = name != original.optString("name") || papersRaw != originalPapers || importText.isNotBlank()
     fun dismiss() { if (!busy) { if (dirty) discard = true else onDismiss() } }
+    fun closeForm() { editingKey = null; adding = false; error = null }
+    fun replacePapers(next: List<JSONObject>, raw: String = JSONArray(next).toString()) {
+        if (editingKey != null && progressionFormIndex(next, editingKey, adding) == FORM_CLOSED) closeForm()
+        papersRaw = raw
+    }
     /** Every change goes through here so Undo can step back one edit at a time. */
     fun commit(next: List<JSONObject>, message: String? = null) {
         history += papersRaw; if (history.size > 50) history.removeAt(0)
-        papersRaw = JSONArray(next).toString(); error = null; notice = message
+        replacePapers(next); error = null; notice = message
     }
-    fun reorder(next: List<JSONObject>) {
-        formAt = repointProgressionForm(formAt, papers, next)
-        commit(next)
-    }
-    fun closeForm() { formAt = FORM_CLOSED; error = null }
     fun openForm(at: Int) {
-        formAt = at; error = null; notice = null
         val exam = papers.getOrNull(at)
+        editingKey = exam?.let(::paperKey); adding = at == FORM_ADD; error = null; notice = null
         if (exam != null) {
             subject = exam.optString("subject"); provider = exam.optString("provider"); years = exam.optInt("examYear").toString()
             paper = exam.optString("paper"); marks = exam.optDouble("marks").display(0); marksEdited = true; phase = exam.optString("phase")
@@ -133,6 +136,7 @@ internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after
     val parsedYears = remember(years, formAt) { if (formAt == FORM_ADD) runCatching { ProgressionEdit.parseYears(years) }.getOrNull() else null }
     val skipped = parsedYears?.count { y -> papers.any { paperKey(it) == paperKey(ProgressionEdit.paper(subject, provider, y, paper, 1.0, "")) } } ?: 0
     fun submitForm() {
+        if (formAt == FORM_CLOSED) return
         try {
             val m = requireNotNull(marks.trim().toDoubleOrNull()) { "Enter the marks available." }
             require(subject.isNotBlank()) { "Choose or type a subject." }
@@ -156,8 +160,8 @@ internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after
     FolioPanel("Exam progression", ::dismiss, canDismiss = { dismiss(); false }, actions = {
         IconButton({
             val previous = history.removeAt(history.lastIndex)
-            formAt = repointProgressionForm(formAt, papers, JSONArray(previous).objects())
-            papersRaw = previous; notice = "Undid the last change."; error = null
+            replacePapers(JSONArray(previous).objects(), previous)
+            notice = "Undid the last change."; error = null
         }, enabled = history.isNotEmpty() && !busy) {
             Icon(FolioIcons.Undo, "Undo last change")
         }
@@ -289,9 +293,9 @@ internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after
                             Box {
                                 IconButton({ menu = true }) { Icon(FolioIcons.MoreVertical, "More for $s") }
                                 FolioMenuPopover(menu, { menu = false }, title = "Subject actions") {
-                                    FolioMenuItem({ Text("Sort oldest first") }, { menu = false; reorder(ProgressionEdit.sortSubject(papers, s, true)) },
+                                    FolioMenuItem({ Text("Sort oldest first") }, { menu = false; commit(ProgressionEdit.sortSubject(papers, s, true)) },
                                         leadingIcon = { Icon(FolioIcons.Up, null) })
-                                    FolioMenuItem({ Text("Sort newest first") }, { menu = false; reorder(ProgressionEdit.sortSubject(papers, s, false)) },
+                                    FolioMenuItem({ Text("Sort newest first") }, { menu = false; commit(ProgressionEdit.sortSubject(papers, s, false)) },
                                         leadingIcon = { Icon(FolioIcons.Down, null) })
                                     FolioMenuItem({ Text("Add a paper") }, { menu = false; subject = s; openForm(FORM_ADD); subject = s; suggest() },
                                         leadingIcon = { Icon(FolioIcons.Plus, null) })
@@ -307,7 +311,7 @@ internal fun repointProgressionForm(formAt: Int, before: List<JSONObject>, after
                                     val finishedPaper = paperKey(exam) in done
                                     val statusFiltered = statusFilter != ProgressionFilter.ALL
                                     fun move(delta: Int) {
-                                        reorder(if (statusFiltered) moveVisibleProgressionPaper(papers, group, position, delta)
+                                        commit(if (statusFiltered) moveVisibleProgressionPaper(papers, group, position, delta)
                                             else ProgressionEdit.move(papers, index, delta))
                                     }
                                     var rowMenu by remember { mutableStateOf(false) }

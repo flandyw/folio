@@ -8,31 +8,47 @@ class ProgressionFormRepointTest {
     private val papers = listOf(2024, 2023, 2022).map {
         ProgressionEdit.paper("Chemistry", "VCAA", it, "Exam 1", 100.0, "")
     }
+    private val editingKey = paperKey(papers[0])
 
     @Test fun followsTheEditedPaperWhenAnotherPaperMovesIntoItsSlot() {
         val moved = ProgressionEdit.move(papers, 1, -1)
 
-        assertEquals(1, repointProgressionForm(0, papers, moved))
-        assertEquals(0, repointProgressionForm(1, moved, papers))
+        assertEquals(1, progressionFormIndex(moved, editingKey, adding = false))
+        assertEquals(0, progressionFormIndex(papers, editingKey, adding = false))
     }
 
     @Test fun followsTheEditedPaperThroughAStatusFilteredMove() {
         val visible = listOf(IndexedValue(0, papers[0]), IndexedValue(2, papers[2]))
         val moved = moveVisibleProgressionPaper(papers, visible, 1, -1)
 
-        assertEquals(2, repointProgressionForm(0, papers, moved))
+        assertEquals(2, progressionFormIndex(moved, editingKey, adding = false))
     }
 
     @Test fun followsThePaperKeyAfterSortEvenWithNewObjects() {
         val sorted = ProgressionEdit.sortSubject(papers, "Chemistry", true).map { JSONObject(it.toString()) }
 
-        assertEquals(2, repointProgressionForm(0, papers, sorted))
+        assertEquals(2, progressionFormIndex(sorted, editingKey, adding = false))
+    }
+
+    @Test fun removingTheEditedPaperClosesTheFormAndUndoAllowsReopeningThatPaper() {
+        val removed = papers.drop(1)
+
+        assertEquals(-2, progressionFormIndex(removed, editingKey, adding = false))
+        assertEquals(-2, progressionFormIndex(papers, null, adding = false))
+        assertEquals(0, progressionFormIndex(papers, editingKey, adding = false))
+    }
+
+    @Test fun removingAndRestoringAnotherPaperDoesNotRetargetTheDraft() {
+        val otherKey = paperKey(papers[1])
+
+        assertEquals(0, progressionFormIndex(papers.drop(1), otherKey, adding = false))
+        assertEquals(1, progressionFormIndex(papers, otherKey, adding = false))
     }
 
     @Test fun leavesAddAndClosedFormStatesUnchanged() {
         val sorted = papers.reversed()
 
-        assertEquals(-1, repointProgressionForm(-1, papers, sorted))
-        assertEquals(-2, repointProgressionForm(-2, papers, sorted))
+        assertEquals(-1, progressionFormIndex(sorted, null, adding = true))
+        assertEquals(-2, progressionFormIndex(sorted, null, adding = false))
     }
 }
