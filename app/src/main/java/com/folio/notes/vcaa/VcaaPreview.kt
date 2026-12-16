@@ -12,15 +12,21 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.folio.notes.model.Notebook
 import com.folio.notes.ui.FolioPanel
+import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.TextButton
 import kotlinx.coroutines.CancellationException
@@ -119,11 +125,38 @@ internal fun VcaaPreview(exam: VcaaExam, owned: Notebook?, canImport: Boolean, o
                 Text("Downloading the paper…", style = MaterialTheme.typography.bodyMedium)
                 LinearProgressIndicator(Modifier.fillMaxWidth())
             }
-            else -> {
+            else -> key(doc) {
+                val pages = rememberLazyListState()
+                val focus = LocalFocusManager.current
+                var pageNumber by remember { mutableStateOf("") }
+                var invalidPage by remember { mutableStateOf(false) }
+                fun go() {
+                    val page = pageNumber.trim().toIntOrNull()
+                    invalidPage = page == null || page !in 1..doc.pageCount
+                    if (page != null && !invalidPage) {
+                        focus.clearFocus()
+                        pages.requestScrollToItem(page - 1)
+                    }
+                }
+
                 Text("${doc.pageCount} ${if (doc.pageCount == 1) "page" else "pages"} · preview only, not added to your library",
                     Modifier.padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp4),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), state = rememberLazyListState(),
+                if (doc.pageCount > 0) {
+                    Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24),
+                        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedTextField(pageNumber, { pageNumber = it; invalidPage = false }, Modifier.weight(1f),
+                            label = { Text("Go to page") }, singleLine = true, shape = FolioShapes.shape,
+                            isError = invalidPage,
+                            supportingText = {
+                                Text(if (invalidPage) "Enter a page from 1 to ${doc.pageCount}." else "Pages 1–${doc.pageCount}")
+                            },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Go),
+                            keyboardActions = KeyboardActions(onGo = { go() }))
+                        FilledTonalButton(::go, enabled = pageNumber.isNotBlank()) { Text("Go") }
+                    }
+                }
+                LazyColumn(Modifier.fillMaxWidth().weight(1f), state = pages,
                     contentPadding = PaddingValues(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
                     itemsIndexed(List(doc.pageCount) { it }, key = { _, page -> page }) { _, page -> PreviewPage(doc, page) }
                 }
