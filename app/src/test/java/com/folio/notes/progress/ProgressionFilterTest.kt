@@ -49,6 +49,16 @@ class ProgressionFilterTest {
         assertEquals(listOf(0, 0, 0), ProgressionFilter.entries.map(noMatch::count))
     }
 
+    @Test fun movingFilteredRowsSwapsVisiblePapersAndKeepsHiddenPapersInPlace() {
+        val visible = filterProgression(papers, done, "Biology", "", ProgressionFilter.REMAINING).papers
+        val expected = listOf(papers[3], papers[1], papers[2], papers[0])
+
+        assertEquals(expected, moveVisibleProgressionPaper(papers, visible, 1, -1))
+        assertEquals(expected, moveVisibleProgressionPaper(papers, visible, 0, 1))
+        assertEquals(papers, moveVisibleProgressionPaper(papers, visible, 0, -1))
+        assertEquals(papers, moveVisibleProgressionPaper(papers, visible, 1, 1))
+    }
+
     private fun paper(subject: String, year: Int, phase: String = "") =
         ProgressionEdit.paper(subject, "VCAA", year, "Exam 1", 100.0, phase)
 }

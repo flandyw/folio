@@ -47,3 +47,14 @@ internal fun filterProgression(
     }
     return ProgressionMatches(matches, total, completed)
 }
+
+internal fun moveVisibleProgressionPaper(
+    papers: List<JSONObject>,
+    visibleSubjectPapers: List<IndexedValue<JSONObject>>,
+    position: Int,
+    delta: Int,
+): List<JSONObject> {
+    val from = visibleSubjectPapers[position].index
+    val to = visibleSubjectPapers.getOrNull(position + delta)?.index ?: return papers
+    return papers.toMutableList().also { java.util.Collections.swap(it, from, to) }
+}
