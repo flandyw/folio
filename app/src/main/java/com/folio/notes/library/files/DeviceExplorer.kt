@@ -182,6 +182,8 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                 FileSort.SIZE -> compareByDescending { it.size }
             }).thenBy { it.name.lowercase() }.thenBy { it.uri.toString() })
     }
+    val folderSummary = remember(visible) { summarizeFolder(visible, DeviceFile::directory, DeviceFile::size) }
+    val quickSelectPdfs = remember(visible) { importablePdfs(visible, DeviceFile::pdf, DeviceFile::importable) }
     val selection = visible.filter { it.uri.toString() in selectedUris }
     LaunchedEffect(visible, loadedFolder) { selectedUris = keptSelection(selectedUris, visible.map { it.uri.toString() }, loadedFolder != null && loadedFolder == current) }
     fun toggle(file: DeviceFile) { val id = file.uri.toString(); selectedUris = if (id in selectedUris) selectedUris - id else selectedUris + id }
@@ -251,6 +253,13 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                         }
                     }
                     if (current != null) ExplorerSearch(query, { query = it }, "Search files in this folder")
+                    if (current != null && loadedFolder == current && !loading) {
+                        val (fileCount, folderCount, totalBytes) = folderSummary
+                        val fileLabel = if (fileCount == 1) "file" else "files"
+                        val folderLabel = if (folderCount == 1) "folder" else "folders"
+                        Text("$fileCount $fileLabel · $folderCount $folderLabel · ${Formatter.formatShortFileSize(context, totalBytes)}",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp4)) {
                         if (current == null && fullAccess) TextButton({ requestAccess() }) { Icon(FolioIcons.CheckCircle, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("All files access") }
                         if (current == null) FilledTonalButton({ picker.launch(null) }, enabled = !changing) { Icon(FolioIcons.Plus, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Connect folder") }
@@ -417,8 +426,12 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                         }
                     }
                 }
-                if (selecting) ExplorerSelectionBar(selection.size, visible.count { !it.directory },
-                    { selectedUris = if (selection.size == visible.count { !it.directory }) emptyList() else visible.filterNot { it.directory }.map { it.uri.toString() } }, { clearSelection() }) {
+                if (selecting) ExplorerSelectionBar(selection.size, folderSummary.fileCount,
+                    { selectedUris = if (selection.size == folderSummary.fileCount) emptyList() else visible.filterNot { it.directory }.map { it.uri.toString() } }, { clearSelection() }) {
+                    val selectedSize = Formatter.formatShortFileSize(context, selectedFileBytes(selection, DeviceFile::size))
+                    Text("$selectedSize selected", style = MaterialTheme.typography.bodySmall)
+                    TextButton({ selectedUris = quickSelectPdfs.map { it.uri.toString() } },
+                        enabled = ready && !loading && !changing && quickSelectPdfs.isNotEmpty()) { Text("Select PDFs") }
                     Button({ importFiles(selection) }, enabled = selection.isNotEmpty() && selection.none { it.virtual } &&
                         (selection.all { it.pdf } || selection.size == 1 && selection.single().archive) &&
                         !changing && !state.busy && !state.loading && !state.loadFailed) { Text(if (selection.size == 1 && !selection.single().pdf) "Import notebook" else "Import PDFs") }

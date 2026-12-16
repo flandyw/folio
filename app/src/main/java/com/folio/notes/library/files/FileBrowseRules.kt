@@ -16,6 +16,28 @@ internal fun isFolioArchiveName(name: String): Boolean = name.endsWith(".folio",
 internal fun keptSelection(selected: List<String>, visible: List<String>, loaded: Boolean): List<String> =
     if (loaded) selected.filter { it in visible } else selected
 
+internal data class FolderSummary(val fileCount: Int, val folderCount: Int, val totalBytes: Long)
+
+internal fun <T> summarizeFolder(visible: Iterable<T>, isDirectory: (T) -> Boolean, size: (T) -> Long): FolderSummary {
+    var fileCount = 0
+    var folderCount = 0
+    var totalBytes = 0L
+    for (entry in visible) {
+        if (isDirectory(entry)) folderCount++
+        else {
+            fileCount++
+            totalBytes += size(entry).coerceAtLeast(0L)
+        }
+    }
+    return FolderSummary(fileCount, folderCount, totalBytes)
+}
+
+internal fun <T> selectedFileBytes(selection: Iterable<T>, size: (T) -> Long): Long =
+    selection.sumOf { size(it).coerceAtLeast(0L) }
+
+internal fun <T> importablePdfs(visible: Iterable<T>, isPdf: (T) -> Boolean, isImportable: (T) -> Boolean): List<T> =
+    visible.filter { isPdf(it) && isImportable(it) }
+
 /*
  * The tag panel's draft. Tags are one tag whatever their case (NotebookTags.normalize), so every
  * membership check here ignores case too; [count] is how many of the [total] notebooks carry the tag.
