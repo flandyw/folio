@@ -32,6 +32,10 @@ data class SplitChoices(
     val isEmpty: Boolean get() = current == null && tabs.isEmpty() && recent.isEmpty()
 }
 
+data class SplitChooserFilter(val pdfsOnly: Boolean = false, val subject: String? = null) {
+    val isActive: Boolean get() = pdfsOnly || subject != null
+}
+
 /** Pure rules for the in-pane document chooser that opens a split. */
 object SplitChooser {
     /** Notebooks that never open beside the editor: practice pages, music scores, hidden copies. */
@@ -40,9 +44,29 @@ object SplitChooser {
     /** Use the same titles, page names, subject and tags as the Library search. */
     fun matches(note: Notebook, query: String): Boolean = matchesQuery(note, query)
 
-    fun choices(notes: List<Notebook>, tabs: List<EditorTab>, activeId: String?, query: String = ""): SplitChoices {
+    fun subjects(notes: List<Notebook>): List<String> = notes.asSequence()
+        .filter(::eligible)
+        .map { it.exam.subjectLabel.trim() }
+        .filter { it.isNotEmpty() }
+        .distinctBy { it.lowercase() }
+        .sortedBy { it.lowercase() }
+        .toList()
+
+    fun choices(
+        notes: List<Notebook>,
+        tabs: List<EditorTab>,
+        activeId: String?,
+        query: String = "",
+        filter: SplitChooserFilter = SplitChooserFilter(),
+    ): SplitChoices {
         val matches = libraryQueryMatcher(query)
-        val usable = notes.filter { eligible(it) && matches(it) }
+        val subject = filter.subject?.trim()?.lowercase()
+        val usable = notes.filter { note ->
+            eligible(note) &&
+                (!filter.pdfsOnly || note.pages.any { it.pdfIndex != null }) &&
+                (subject == null || note.exam.subjectLabel.trim().lowercase() == subject) &&
+                matches(note)
+        }
         val byId = usable.associateBy { it.id }
         val current = activeId?.let(byId::get)
         val open = tabs.map { it.notebookId }.distinct().filter { it != activeId }.mapNotNull(byId::get)
