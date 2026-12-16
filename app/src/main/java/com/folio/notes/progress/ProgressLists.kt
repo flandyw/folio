@@ -86,12 +86,16 @@ private const val FORM_ADD = -1
     var phase by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
     var subjectFilter by rememberSaveable { mutableStateOf(ALL_SUBJECTS) }
+    var statusFilter by rememberSaveable { mutableStateOf(ProgressionFilter.ALL) }
     var notice by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
     var busy by remember { mutableStateOf(false) }
     var discard by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val done = remember(logged) { logged.map { it.paperKey() }.toSet() }
+    val matches = remember(papers, done, subjectFilter, query, statusFilter) {
+        filterProgression(papers, done, subjectFilter, query, statusFilter)
+    }
     val knownSubjects = remember(catalog, papers) { (catalog.references.map { it.subject } + papers.map { it.optString("subject") }).distinct().sorted() }
     val knownPhases = remember(papers) { papers.map { it.optString("phase") }.filter(String::isNotBlank).distinct() }
     val dirty = name != original.optString("name") || papersRaw != originalPapers || importText.isNotBlank()
@@ -248,13 +252,14 @@ private const val FORM_ADD = -1
                     MenuChip("Subject", subjectFilter, listOf(ALL_SUBJECTS) + subjectsInPlan, { subjectFilter = it }, FolioIcons.School)
                 }
             }
+            if (papers.isNotEmpty()) Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                ProgressionFilter.entries.forEach { filter ->
+                    FilterChip(statusFilter == filter, { statusFilter = filter }, { Text("${filter.label} (${matches.count(filter)})") })
+                }
+            }
             error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
 
-            val indexed = papers.withIndex().filter { (_, e) ->
-                (subjectFilter == ALL_SUBJECTS || e.optString("subject") == subjectFilter) &&
-                    "${e.optString("subject")} ${e.optString("provider")} ${e.optInt("examYear")} ${e.optString("paper")} ${e.optString("phase")}".contains(query.trim(), true)
-            }
-            indexed.groupBy { it.value.optString("subject") }.forEach { (s, group) ->
+            matches.papers.groupBy { it.value.optString("subject") }.forEach { (s, group) ->
                 val all = papers.filter { it.optString("subject") == s }
                 val finished = all.count { paperKey(it) in done }
                 val open = s !in collapsed
@@ -319,7 +324,7 @@ private const val FORM_ADD = -1
                     }
                 }
             }
-            if (papers.isNotEmpty() && indexed.isEmpty()) EmptyHint("No papers match your search. Try a subject, paper or year.")
+            if (papers.isNotEmpty() && matches.papers.isEmpty()) EmptyHint("No papers match these filters. Try changing the status, subject or search.")
             Spacer(Modifier.height(FolioSpacing.dp4))
         }
         Row(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), horizontalArrangement = Arrangement.End) {
