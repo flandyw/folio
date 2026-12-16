@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
+import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.coverColors
 import com.folio.notes.ui.rememberCustomCoverColors
 
@@ -34,7 +35,13 @@ import com.folio.notes.ui.rememberCustomCoverColors
     val colorIndex = CoverStyle.colorIndex(cover)
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
         CoverFace(title.ifBlank { "Your next idea" }, document, cover, Modifier.align(Alignment.CenterHorizontally).size(112.dp, 150.dp), compact = true)
-        Text("Design", style = MaterialTheme.typography.labelLarge)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("Design", Modifier.weight(1f), style = MaterialTheme.typography.labelLarge)
+            TextButton({
+                val nextStyle = CoverStyle.entries.filter { it != style }.random()
+                onChange(CoverStyle.withStyle(cover, nextStyle))
+            }) { Text("Shuffle design") }
+        }
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
             CoverStyle.entries.forEach { option ->
                 val on = option == style
