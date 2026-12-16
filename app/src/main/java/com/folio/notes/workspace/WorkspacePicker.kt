@@ -2,7 +2,6 @@ package com.folio.notes.workspace
 
 import com.folio.notes.model.Notebook
 import com.folio.notes.library.libraryQueryMatcher
-import com.folio.notes.library.matchesQuery
 import com.folio.notes.model.hiddenFromLibrary
 
 /** Why the workspace is browsing the Library, which decides what a notebook tap does. */
@@ -44,9 +43,6 @@ internal fun splitChooserSubjectKey(subject: String): String = buildString(subje
 object SplitChooser {
     /** Notebooks that never open beside the editor: practice pages, music scores, hidden copies. */
     fun eligible(note: Notebook): Boolean = !note.hiddenFromLibrary && !note.mistakePractice && note.musicScoreId == null
-
-    /** Use the same titles, page names, subject and tags as the Library search. */
-    fun matches(note: Notebook, query: String): Boolean = matchesQuery(note, query)
 
     fun subjects(notes: List<Notebook>): List<String> = notes.asSequence()
         .filter(::eligible)
