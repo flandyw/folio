@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class, androidx.compose.foundation.ExperimentalFoundationApi::class)
 package com.folio.notes.editor.toolbar
 
+import android.app.Activity
+import android.content.ContextWrapper
 import com.folio.notes.ui.FolioIcons
 import androidx.compose.foundation.*
 import androidx.compose.foundation.layout.*
@@ -8,8 +10,20 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.input.key.*
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.semantics.error
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.paneTitle
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.*
+import androidx.compose.ui.window.Popup
+import androidx.compose.ui.window.PopupPositionProvider
+import androidx.compose.ui.window.PopupProperties
 import com.folio.notes.editor.LocalNotebookToolbarPreferences
 import com.folio.notes.input.guardUiTouches
 import com.folio.notes.input.rememberLongPressGuard
@@ -19,7 +33,7 @@ import com.folio.notes.model.StrokeStyle
 import com.folio.notes.model.Tool
 import com.folio.notes.settings.rememberPrefs
 import com.folio.notes.ui.FolioMenuItem
-import com.folio.notes.ui.FolioMenuPopover
+import com.folio.notes.ui.FolioPopoverSurface
 import com.folio.notes.ui.FolioSpacing
 
 /**
@@ -58,7 +72,7 @@ import com.folio.notes.ui.FolioSpacing
                             }
                             Box {
                                 IconButton({ actionsOpen = true }) { Icon(FolioIcons.MoreVertical, "Actions for ${preset.name}") }
-                                FolioMenuPopover(actionsOpen, { actionsOpen = false }, title = preset.name) {
+                                if (actionsOpen) ToolPresetActionsPopover(preset.name, { actionsOpen = false }) {
                                     FolioMenuItem({ Text("Move up") }, { actionsOpen = false; presets.moveUp(preset.id) }, enabled = index > 0,
                                         leadingIcon = { Icon(FolioIcons.Up, null) })
                                     FolioMenuItem({ Text("Move down") }, { actionsOpen = false; presets.moveDown(preset.id) }, enabled = index < saved.lastIndex,
@@ -122,4 +136,57 @@ import com.folio.notes.ui.FolioSpacing
             }, enabled = presetName.isNotBlank()) { Text("Save") }
         }
     )
+}
+
+@Composable private fun ToolPresetActionsPopover(
+    title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit
+) {
+    val density = LocalDensity.current
+    val view = LocalView.current
+    val positionProvider = remember(density, view) {
+        val delegate = with(density) { PopoverPositionProvider(FolioSpacing.dp12.roundToPx(), FolioSpacing.dp8.roundToPx()) }
+        val activity = generateSequence(view.context) { (it as? ContextWrapper)?.baseContext }
+            .filterIsInstance<Activity>().firstOrNull()
+        val screenLocation = IntArray(2)
+        val windowLocation = IntArray(2)
+        val activityLocation = IntArray(2)
+        object : PopupPositionProvider {
+            override fun calculatePosition(anchorBounds: IntRect, windowSize: IntSize,
+                layoutDirection: LayoutDirection, popupContentSize: IntSize): IntOffset {
+                // Android places both popups relative to the activity window, not the display.
+                view.getLocationOnScreen(screenLocation)
+                view.getLocationInWindow(windowLocation)
+                activity?.window?.decorView?.getLocationOnScreen(activityLocation)
+                val windowOffset = IntOffset(
+                    screenLocation[0] - windowLocation[0] - activityLocation[0],
+                    screenLocation[1] - windowLocation[1] - activityLocation[1]
+                )
+                return delegate.calculatePosition(anchorBounds.translate(windowOffset), windowSize, layoutDirection, popupContentSize)
+            }
+        }
+    }
+    Popup(positionProvider, onDismiss, PopupProperties(focusable = true)) {
+        BoxWithConstraints {
+            val focusManager = LocalFocusManager.current
+            FolioPopoverSurface(Modifier.width(minOf(240.dp, (maxWidth - FolioSpacing.dp24).coerceAtLeast(0.dp)))
+                .heightIn(max = (maxHeight - FolioSpacing.dp24).coerceAtLeast(0.dp))
+                .semantics { paneTitle = title }) {
+                Column(Modifier.verticalScroll(rememberScrollState()).padding(FolioSpacing.dp8).focusGroup()
+                    .onPreviewKeyEvent {
+                        if (it.type != KeyEventType.KeyDown) false
+                        else when (it.key) {
+                            Key.DirectionDown -> focusManager.moveFocus(FocusDirection.Next)
+                            Key.DirectionUp -> focusManager.moveFocus(FocusDirection.Previous)
+                            else -> false
+                        }
+                    },
+                    verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp2)) {
+                    Text(title, Modifier.padding(FolioSpacing.dp12).semantics { heading() },
+                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    HorizontalDivider()
+                    content()
+                }
+            }
+        }
+    }
 }
