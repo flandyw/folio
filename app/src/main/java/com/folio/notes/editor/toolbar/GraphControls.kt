@@ -23,6 +23,7 @@ import com.folio.notes.ink.graph.GraphStyle
 import com.folio.notes.ink.graph.graphNumber
 import com.folio.notes.ink.graph.rangeNumber
 import com.folio.notes.ui.IconButton
+import com.folio.notes.ui.OutlinedButton
 import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.semanticsLabel
 import com.folio.notes.model.InkPoint
@@ -160,6 +161,11 @@ import com.folio.notes.ui.FolioSpacing
             trailingIcon = if (style.plot.isEmpty()) null else ({
                 IconButton({ update(style.copy(plot = "")) }) { Icon(FolioIcons.Close, contentDescription = "Clear function") }
             }))
+        Chips {
+            OutlinedButton({ update(style.copy(plot = "x^2")) }) { Text("Parabola") }
+            OutlinedButton({ update(style.copy(plot = "sin x")) }) { Text("Sine") }
+            OutlinedButton({ update(style.copy(plot = "e^-x")) }) { Text("Decay") }
+        }
         TextButton({ update(GraphStyle.DEFAULT) }) { Text("Reset graph settings") }
     }
 }
