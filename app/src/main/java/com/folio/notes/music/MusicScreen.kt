@@ -307,7 +307,8 @@ import com.folio.notes.ui.FolioSpacing
                                         }
                                     }
                                 }
-                                if (parts.size > 1) Box {
+                                // Kept while a part is picked, so a filter whose last score was renamed or removed can still be cleared.
+                                if (parts.size > 1 || part != null) Box {
                                     FilterChip(part != null, { partMenu = true }, { Text(part ?: "Instrument", maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                         leadingIcon = { Icon(FolioIcons.Music, null, Modifier.size(16.dp)) },
                                         trailingIcon = { Icon(FolioIcons.DropDown, null, Modifier.size(16.dp)) })
