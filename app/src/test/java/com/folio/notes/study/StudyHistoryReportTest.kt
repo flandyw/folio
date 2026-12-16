@@ -81,12 +81,27 @@ class StudyHistoryReportTest {
         excluded.forEach { assertFalse(text.contains(it.title)) }
     }
 
-    @Test fun subjectTotalsAgreeWithHistoryForSubMinuteSessions() {
+    @Test fun historyTotalKeepsItsPerSessionMinimumWithoutInflatingSubjectTime() {
         val short = session("Flashcards", "eng", 1).copy(startedAt = end - 10_000L, activeMillis = 10_000L)
         val text = report(listOf(short, short.copy(id = "second")))
 
         assertTrue(text.contains("Total study time: 2 min\nSessions: 2"))
-        assertTrue(text.contains("Study time by subject\n- English: 2 min\n"))
+        assertTrue(text.contains("Study time by subject\n- English: 0 min\n"))
+    }
+
+    @Test fun subjectTimeIsRoundedAfterCombiningShortSegmentsAcrossSessions() {
+        val mixed = List(3) { i ->
+            val sessionEnd = end - i * 120_000L
+            val switches = focalSubjectSwitchesJson(listOf(
+                FocalSubjectSwitch(sessionEnd - 60_000L, "eng"),
+                FocalSubjectSwitch(sessionEnd - 40_000L, "chem"),
+            ))
+            session("Revision $i", "chem", 1, sessionEnd).copy(metadata = """{"subjectSwitches":$switches}""")
+        }
+
+        val text = report(mixed)
+
+        assertTrue(text, text.contains("Study time by subject\n- Chemistry: 2 min\n- English: 1 min\n"))
     }
 
     private fun report(entries: List<FocalStudyEntry>): String =

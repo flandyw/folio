@@ -5,7 +5,6 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.roundToLong
 
 internal fun studyHistoryReport(
     entries: List<FocalStudyEntry>,
@@ -20,22 +19,10 @@ internal fun studyHistoryReport(
     fun subjectName(id: String?): String = id?.let { (subjectNames[it] ?: it).reportLine() }
         .orEmpty().ifEmpty { "No subject" }
 
-    val subjectMinutes = mutableMapOf<String?, Long>()
+    val subjectMillis = mutableMapOf<String?, Long>()
     page.entries.filter { it.kind == "study" }.forEach { entry ->
-        val minutes = focalHistoryMinutes(entry)
-        val subjectMillis = focalSubjectMillis(entry).filterValues { it > 0L }
-        val totalMillis = subjectMillis.values.sum()
-        if (totalMillis == 0L) {
-            subjectMinutes[entry.subjectId] = (subjectMinutes[entry.subjectId] ?: 0L) + minutes
-        } else {
-            var cumulativeMillis = 0L
-            var allocatedMinutes = 0L
-            subjectMillis.forEach { (id, millis) ->
-                cumulativeMillis += millis
-                val roundedMinutes = (minutes * (cumulativeMillis.toDouble() / totalMillis)).roundToLong()
-                subjectMinutes[id] = (subjectMinutes[id] ?: 0L) + roundedMinutes - allocatedMinutes
-                allocatedMinutes = roundedMinutes
-            }
+        focalSubjectMillis(entry).forEach { (id, millis) ->
+            subjectMillis[id] = (subjectMillis[id] ?: 0L) + millis
         }
     }
     val time = DateTimeFormatter.ofPattern("uuuu-MM-dd HH:mm", Locale.ROOT).withZone(zone)
@@ -50,9 +37,9 @@ internal fun studyHistoryReport(
         add("Sessions: ${page.totalCount}")
         add("")
         add("Study time by subject")
-        if (subjectMinutes.isEmpty()) add("No study time.")
-        subjectMinutes.entries.sortedWith(compareByDescending<Map.Entry<String?, Long>> { it.value }.thenBy { subjectName(it.key) })
-            .forEach { (id, minutes) -> add("- ${subjectName(id)}: ${formatStudyMinutes(minutes)}") }
+        if (subjectMillis.isEmpty()) add("No study time.")
+        subjectMillis.entries.sortedWith(compareByDescending<Map.Entry<String?, Long>> { it.value }.thenBy { subjectName(it.key) })
+            .forEach { (id, millis) -> add("- ${subjectName(id)}: ${formatStudyMinutes(studyRoundedMinutes(millis))}") }
         add("")
         add("Entries")
         if (page.entries.isEmpty()) add("No matching sessions.")
