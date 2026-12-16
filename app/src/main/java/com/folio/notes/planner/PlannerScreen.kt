@@ -60,6 +60,7 @@ import com.folio.notes.progress.notebookExams
 import com.folio.notes.progress.objects
 import com.folio.notes.progress.strings
 import com.folio.notes.study.FocalScreenHeading
+import com.folio.notes.ui.CollectionSearch
 import com.folio.notes.ui.EmptyHint
 import com.folio.notes.ui.FolioDestinationInset
 import com.folio.notes.ui.FolioPanel
@@ -356,13 +357,13 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
     var chosen by rememberSaveable { mutableStateOf("") }
     val subject = if (chosen in itemSubjects) chosen else itemSubjects.firstOrNull().orEmpty()
     var filter by rememberSaveable { mutableStateOf("All") }
+    var query by rememberSaveable { mutableStateOf("") }
     var importing by rememberSaveable { mutableStateOf(false) }
     var notice by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val mine = remember(items, subject) { items.filter { it.optString("subject") == subject } }
-    val visible = remember(mine, filter) { mine.filter { when (filter) {
-        "Red", "Amber", "Green" -> it.optString("rating") == filter.lowercase(); "Unrated" -> !it.has("rating")
-        "Re-check" -> Planner.recheckDue(it); else -> true } }.groupBy(Planner::group) }
+    val terms = remember(query) { StoplightFilter.terms(query) }
+    val visible = remember(mine, filter, terms) { StoplightFilter.filter(mine, filter, terms).groupBy(Planner::group) }
     val greens = mine.count { it.optString("rating") == "green" }
     val bySubject = remember(items) { items.groupBy { it.optString("subject") } }
     LazyColumn(Modifier.fillMaxSize().guardUiTouches(), contentPadding = PaddingValues(FolioDestinationInset, FolioSpacing.dp12, FolioDestinationInset, 120.dp),
@@ -404,13 +405,22 @@ internal class FormAction(val label: String, val confirm: String?, val run: susp
             }
             item { SectionHeader(subject, "$greens of ${mine.size} green · ${mine.count { it.optString("rating") == "red" }} red · ${mine.count(Planner::recheckDue)} to re-check") }
             item {
+                CollectionSearch(query, "Search checklist items",
+                    Modifier.fillMaxWidth().semantics { contentDescription = "Search checklist items" },
+                    { query = it }, { query = "" })
+            }
+            item {
                 Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                     listOf("All", "Red", "Amber", "Green", "Re-check", "Unrated").forEach { FilterChip(filter == it, { filter = it }, { Text(it) }) }
                 }
             }
             if (visible.isEmpty()) item(key = "no-match") {
-                EmptyState(FolioIcons.Filter, "No ${filter.lowercase()} items", "Nothing in $subject matches this filter.") {
-                    TextButton({ filter = "All" }) { Text("Show all") }
+                if (terms.isNotEmpty()) {
+                    EmptyState(FolioIcons.Search, "No matching items", "Nothing in $subject matches this search and rating filter.")
+                } else {
+                    EmptyState(FolioIcons.Filter, "No ${filter.lowercase()} items", "Nothing in $subject matches this filter.") {
+                        TextButton({ filter = "All" }) { Text("Show all") }
+                    }
                 }
             }
             visible.forEach { (group, list) ->
