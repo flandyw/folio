@@ -1,5 +1,9 @@
 package com.folio.notes.exam
 
+import java.time.Clock
+import java.time.Instant
+import java.time.temporal.ChronoUnit
+
 /**
  * Exam-condition timer presets. VCAA gives 15 minutes reading time before each exam, so the
  * countdown shows reading separately from writing time and beeps between them.
@@ -18,6 +22,8 @@ enum class ExamTimerPhase { IDLE, READING, WRITING, DONE }
 
 /** What touching the pen to the page should do to the exam clock by itself. */
 enum class TimerAutoAction { NONE, RESUME }
+
+internal data class ExamTimerProjection(val finishAt: Instant, val daysFromToday: Long)
 
 /**
  * The timer's pure state machine, so every transition is unit-testable without a clock.
@@ -42,6 +48,17 @@ data class ExamTimerState(
     val active: Boolean get() = phase == ExamTimerPhase.READING || phase == ExamTimerPhase.WRITING
     val paused: Boolean get() = pausedAt != null
     val running: Boolean get() = active && !paused
+
+    internal fun projectedFinish(clock: Clock = Clock.systemDefaultZone()): ExamTimerProjection? {
+        val start = startedAt ?: return null
+        if (!running) return null
+        val finish = Instant.ofEpochMilli(start + pausedMillis)
+            .plusSeconds(preset.readingSeconds.toLong() + preset.writingSeconds)
+        val today = clock.instant().atZone(clock.zone).toLocalDate()
+        val finishDate = finish.atZone(clock.zone).toLocalDate()
+        return ExamTimerProjection(finish, ChronoUnit.DAYS.between(today, finishDate))
+    }
+
     val finalWarningSeconds: Int get() = finalWarningSeconds(preset.writingSeconds)
     val inFinalMinutes: Boolean get() = phase == ExamTimerPhase.WRITING &&
         finalWarningSeconds > 0 && remaining in 1..finalWarningSeconds

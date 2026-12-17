@@ -1,6 +1,8 @@
 @file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.material3.ExperimentalMaterial3ExpressiveApi::class)
 package com.folio.notes.exam
 
+import android.text.format.DateFormat
+
 import com.folio.notes.ui.Button
 import com.folio.notes.ui.FilledTonalButton
 import com.folio.notes.ui.FolioIcons
@@ -36,6 +38,7 @@ import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.OutlinedButton
 import com.folio.notes.ui.TextButton
 import com.folio.notes.ui.folioEntrance
+import java.util.Date
 
 @Composable
 internal fun TimingPanel(
@@ -167,6 +170,19 @@ internal fun ExamTimerContent(timer: ExamTimerState, onStart: (ExamTimerPreset) 
                                 },
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
+                            timer.projectedFinish()?.let { projection ->
+                                val finish = Date(projection.finishAt.toEpochMilli())
+                                val time = DateFormat.getTimeFormat(context).format(finish)
+                                val day = when {
+                                    projection.daysFromToday == 1L -> " (next day)"
+                                    projection.daysFromToday > 1L -> " (${DateFormat.getDateFormat(context).format(finish)})"
+                                    else -> ""
+                                }
+                                Text(
+                                    "Pens down at $time$day",
+                                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                            }
                             if (active && !timer.paused && idleMinutes > 0) Text(
                                 "Stops on its own after $idleMinutes min without writing",
                                 style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer
