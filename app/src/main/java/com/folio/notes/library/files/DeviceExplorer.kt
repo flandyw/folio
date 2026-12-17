@@ -98,6 +98,7 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
     var parent by remember { mutableStateOf<DeviceFile?>(null) }
     var loading by remember { mutableStateOf(false) }
     var changing by remember { mutableStateOf(false) }
+    var sharing by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     var newFolder by remember { mutableStateOf(false) }
     var rename by remember { mutableStateOf<DeviceFile?>(null) }
@@ -212,6 +213,38 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
             intent.clipData = ClipData.newUri(context.contentResolver, file.name, uri)
             context.startActivity(Intent.createChooser(intent, if (share) "Share ${file.name}" else "Open ${file.name}"))
         } catch (_: Exception) { model.reportError(if (share) "Couldn't share ${file.name}" else "Couldn't open ${file.name}") }
+    }
+    fun shareFiles(selection: List<DeviceFile>) {
+        if (sharing || selection.isEmpty()) return
+        sharing = true
+        scope.launch {
+            try {
+                val uris = withContext(Dispatchers.IO) {
+                    ArrayList(selection.map { file ->
+                        check(!file.directory && !file.virtual) { "Couldn't share ${file.name}. Select ordinary files only." }
+                        try {
+                            files.contentUri(file.uri).also { uri ->
+                                check(uri.scheme == "content")
+                                checkNotNull(context.contentResolver.openAssetFileDescriptor(uri, "r")).close()
+                            }
+                        } catch (e: CancellationException) { throw e }
+                        catch (_: Exception) { error("Couldn't share ${file.name}. Make sure the file is available and readable.") }
+                    })
+                }
+                val mime = fileShareMimeType(selection.map(DeviceFile::mime))
+                val intent = if (uris.size == 1) Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_STREAM, uris.single())
+                    else Intent(Intent.ACTION_SEND_MULTIPLE).putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris)
+                intent.type = mime
+                intent.clipData = ClipData("Selected files", arrayOf(mime), ClipData.Item(uris.first())).apply {
+                    for (index in 1 until uris.size) addItem(ClipData.Item(uris[index]))
+                }
+                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                context.startActivity(Intent.createChooser(intent, "Share files"))
+            } catch (e: CancellationException) { throw e }
+            catch (e: IllegalStateException) { model.reportError(e.message ?: "Couldn't share the selected files") }
+            catch (_: Exception) { model.reportError("Couldn't share the selected files") }
+            finally { sharing = false }
+        }
     }
     fun importFiles(selection: List<DeviceFile>) {
         if (state.busy || state.loading || state.loadFailed || changing) {
@@ -450,6 +483,8 @@ private data class DeviceLocation(val tree: String, val name: String, val availa
                     { selectedUris = if (selection.size == folderSummary.fileCount) emptyList() else visible.filterNot { it.directory }.map { it.uri.toString() } }, { clearSelection() }) {
                     val selectedSize = Formatter.formatShortFileSize(context, selectedFileBytes(selection, DeviceFile::size))
                     Text("$selectedSize selected", style = MaterialTheme.typography.bodySmall)
+                    TextButton({ shareFiles(selection) },
+                        enabled = ready && !loading && !changing && !sharing && selection.isNotEmpty()) { Text("Share files") }
                     TextButton({ selectedUris = quickSelectPdfs.map { it.uri.toString() } },
                         enabled = ready && !loading && !changing && quickSelectPdfs.isNotEmpty()) { Text("Select PDFs") }
                     Button({ importFiles(selection) }, enabled = selection.isNotEmpty() && selection.none { it.virtual } &&

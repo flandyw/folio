@@ -81,6 +81,23 @@ class FileBrowseRulesTest {
         assertEquals(0L, selectedFileBytes(emptyList(), Entry::size))
     }
 
+    @Test fun sharingUniformFilesKeepsTheirMimeType() {
+        assertEquals("application/pdf", fileShareMimeType(listOf("application/pdf", "application/pdf")))
+        assertEquals("application/pdf", fileShareMimeType(listOf("application/pdf", "Application/PDF")))
+        assertEquals("image/png", fileShareMimeType(listOf("image/png")))
+    }
+
+    @Test fun sharingMixedFilesUsesWildcardMimeType() {
+        assertEquals("*/*", fileShareMimeType(listOf("application/pdf", "image/png")))
+        assertEquals("*/*", fileShareMimeType(listOf("image/jpeg", "image/png")))
+    }
+
+    @Test fun emptyOrMissingShareTypesUseWildcardMimeType() {
+        assertEquals("*/*", fileShareMimeType(emptyList()))
+        assertEquals("*/*", fileShareMimeType(listOf("")))
+        assertEquals("*/*", fileShareMimeType(listOf("application/pdf", "")))
+    }
+
     @Test fun quickSelectKeepsOnlyImportablePdfsInVisibleOrder() {
         val firstPdf = Entry(size = 300, pdf = true, importable = true)
         val secondPdf = Entry(size = 200, pdf = true, importable = true)
