@@ -50,11 +50,11 @@ data class ExamTimerState(
     val running: Boolean get() = active && !paused
 
     internal fun projectedFinish(clock: Clock = Clock.systemDefaultZone()): ExamTimerProjection? {
-        val start = startedAt ?: return null
-        if (!running) return null
-        val finish = Instant.ofEpochMilli(start + pausedMillis)
-            .plusSeconds(preset.readingSeconds.toLong() + preset.writingSeconds)
-        val today = clock.instant().atZone(clock.zone).toLocalDate()
+        if (!running || startedAt == null) return null
+        val now = clock.instant()
+        val writingAfterReading = if (phase == ExamTimerPhase.READING) preset.writingSeconds else 0
+        val finish = now.plusSeconds(remaining.toLong() + writingAfterReading)
+        val today = now.atZone(clock.zone).toLocalDate()
         val finishDate = finish.atZone(clock.zone).toLocalDate()
         return ExamTimerProjection(finish, ChronoUnit.DAYS.between(today, finishDate))
     }

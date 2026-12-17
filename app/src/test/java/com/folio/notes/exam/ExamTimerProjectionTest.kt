@@ -50,6 +50,20 @@ class ExamTimerProjectionTest {
         assertNull(done.projectedFinish(finish))
     }
 
+    @Test fun wallClockCorrectionMovesTheProjectionWithoutAffectingTheCountdown() {
+        val timer = ExamTimerState().start(preset, start.toEpochMilli())
+        val timerNow = start.plusSeconds(30)
+        val running = timer.tick(timerNow.toEpochMilli())
+        val correctedNow = clock(timerNow.plusSeconds(300))
+
+        assertEquals(90, running.remaining)
+        assertEquals(start.plusSeconds(720), running.projectedFinish(clock(timerNow))?.finishAt)
+        assertEquals(start.plusSeconds(1020), running.projectedFinish(correctedNow)?.finishAt)
+
+        val newTimer = ExamTimerState().start(preset, timerNow.toEpochMilli())
+        assertEquals(correctedNow.instant().plusSeconds(720), newTimer.projectedFinish(correctedNow)?.finishAt)
+    }
+
     @Test fun finishCrossesLocalMidnightEvenThoughUtcDateDoesNotChange() {
         val beforeMidnight = clock(Instant.parse("2026-06-01T13:55:00Z"))
         val timer = ExamTimerState().start(preset, beforeMidnight.millis())
