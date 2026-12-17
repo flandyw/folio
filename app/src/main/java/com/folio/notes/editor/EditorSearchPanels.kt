@@ -65,14 +65,30 @@ internal data class NoteSearchSource(val pages: List<Pair<String, Int>>, val han
         }
 }
 
+internal enum class DocumentSearchSourceFilter(val label: String, val hitLabel: String = label) {
+    ALL("All"),
+    PDF("PDF"),
+    TYPED_NOTES("Typed notes", "Typed note"),
+    HANDWRITING("Handwriting")
+}
+
+internal fun List<Pair<DocumentSearchSourceFilter, PdfSearchHit>>.filterBySource(
+    filter: DocumentSearchSourceFilter
+): List<Pair<DocumentSearchSourceFilter, PdfSearchHit>> =
+    if (filter == DocumentSearchSourceFilter.ALL) this else filter { it.first == filter }
+
+internal fun List<Pair<DocumentSearchSourceFilter, PdfSearchHit>>.matchingPages(): List<Int> =
+    map { it.second.pageIndex }.distinct()
+
 /** Search hits with what they were computed for: the notebook, the query and the source pages. */
-internal class NoteSearchResults(val noteId: String, val query: String, val source: NoteSearchSource, val hits: List<Pair<String, PdfSearchHit>>)
+internal class NoteSearchResults(val noteId: String, val query: String, val source: NoteSearchSource,
+    val hits: List<Pair<DocumentSearchSourceFilter, PdfSearchHit>>)
 
 /**
  * The hits only while they still describe [query] over [noteId]'s current [source]; otherwise none, so a
  * result from an older query, page list, page revision or handwriting choice never shows or opens the wrong page.
  */
-internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: NoteSearchSource): List<Pair<String, PdfSearchHit>>? =
+internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: NoteSearchSource): List<Pair<DocumentSearchSourceFilter, PdfSearchHit>>? =
     this?.takeIf { it.noteId == noteId && it.query == query && it.source == source }?.hits?.filter { it.second.pageIndex in source.pages.indices }
 
 @Composable internal fun EditorSearchPanels(state: FolioState, model: FolioViewModel, overlays: EditorOverlayState,
@@ -80,6 +96,7 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: 
     val note = state.active ?: return
     var noteQuery by query
     var noteSearchOpen by overlays.noteSearch
+    var sourceFilter by remember(note.id) { mutableStateOf(DocumentSearchSourceFilter.ALL) }
     var keyboardShortcuts by overlays.keyboardShortcuts
     var pdfSearchOpen by overlays.pdfSearch
     var pdfContentsOpen by overlays.pdfContents
@@ -135,15 +152,15 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: 
                 val pdfTexts = pdf
                 val handwritten = ocr.map { PdfPageText(it.key, it.value) }
                 results = NoteSearchResults(note.id, query, source, withContext(Dispatchers.Default) {
-                    val typed = NotebookTextSearch.search(snapshot, query).map { "Typed note" to PdfSearchHit(it.pageIndex, it.matchCount, it.snippet) }
-                    val embedded = PdfSearch.search(pdfTexts, query).map { "PDF" to it }
-                    val written = PdfSearch.search(handwritten, query).map { "Handwriting" to it }
-                    (typed + embedded + written).sortedWith(compareBy<Pair<String, PdfSearchHit>> { it.second.pageIndex }.thenBy { it.first })
+                    val typed = NotebookTextSearch.search(snapshot, query).map { DocumentSearchSourceFilter.TYPED_NOTES to PdfSearchHit(it.pageIndex, it.matchCount, it.snippet) }
+                    val embedded = PdfSearch.search(pdfTexts, query).map { DocumentSearchSourceFilter.PDF to it }
+                    val written = PdfSearch.search(handwritten, query).map { DocumentSearchSourceFilter.HANDWRITING to it }
+                    (typed + embedded + written).sortedWith(compareBy<Pair<DocumentSearchSourceFilter, PdfSearchHit>> { it.second.pageIndex }.thenBy { it.first.hitLabel })
                 })
             } finally { searching = false }
         }
         val current = results.validFor(note.id, noteQuery, currentSource)
-        val hits = current.orEmpty()
+        val hits = current.orEmpty().filterBySource(sourceFilter)
         val keyboard = LocalSoftwareKeyboardController.current
         val clipboard = LocalClipboard.current
         val scope = rememberCoroutineScope()
@@ -153,6 +170,11 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: 
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                 trailingIcon = { if (noteQuery.isNotEmpty()) TextButton({ noteQuery = "" }) { Text("Clear") } })
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                DocumentSearchSourceFilter.entries.forEach { option ->
+                    FilterChip(sourceFilter == option, { sourceFilter = option }, { Text(option.label) })
+                }
+            }
             Row(Modifier.fillMaxWidth().heightIn(min = 48.dp).toggleable(handwriting, role = Role.Checkbox,
                 onValueChange = { prefs.write { putBoolean(AppPrefs.UX_SEARCH_HANDWRITING, it) } }), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -166,14 +188,14 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: 
             LazyColumn(Modifier.weight(1f, false), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), contentPadding = PaddingValues(bottom = FolioSpacing.dp16)) {
                 items(hits) { (source, hit) ->
                     Surface(onClick = {
-                        overlays.searchMatches.value = hits.map { it.second.pageIndex }.distinct()
+                        overlays.searchMatches.value = hits.matchingPages()
                         overlays.searchMatch.intValue = overlays.searchMatches.value.indexOf(hit.pageIndex).coerceAtLeast(0)
                         overlays.searchCaption.value = noteQuery
                         overlays.searchFromPdf.value = false
                         jumpTo(hit.pageIndex); noteSearchOpen = false
                     }, shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp12)) {
-                            Text("${note.pages[hit.pageIndex].displayTitle(hit.pageIndex)} · $source · ${countOf(hit.matchCount, "match", "matches")}", style = MaterialTheme.typography.titleSmall)
+                            Text("${note.pages[hit.pageIndex].displayTitle(hit.pageIndex)} · ${source.hitLabel} · ${countOf(hit.matchCount, "match", "matches")}", style = MaterialTheme.typography.titleSmall)
                             Text(hit.snippet, style = MaterialTheme.typography.bodySmall)
                             TextButton(onClick = {
                                 scope.launch {
@@ -213,7 +235,11 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: 
             pdfSearchOpen = false
         },
         onDismiss = { pdfSearchOpen = false },
-        onFindNotes = { pdfSearchOpen = false; noteSearchOpen = true }
+        onFindNotes = {
+            sourceFilter = DocumentSearchSourceFilter.ALL
+            pdfSearchOpen = false
+            noteSearchOpen = true
+        }
     )
     if (pdfContentsOpen) ReferenceContentsPanel(
         outline = pdfOutline,
