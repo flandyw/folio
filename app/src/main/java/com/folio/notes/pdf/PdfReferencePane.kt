@@ -179,6 +179,7 @@ import kotlinx.coroutines.withContext
     FolioPanel(title = "Contents", onDismissRequest = onDismiss) {
         var query by rememberSaveable { mutableStateOf("") }
         var collapsed by remember(outline) { mutableStateOf(emptySet<Int>()) }
+        val branches = remember(outline) { PdfOutline.branchIndices(outline.orEmpty()) }
         // One trimmed term for filtering and highlighting, so pasted spaces never hide a heading.
         val term = query.trim()
         val visible = remember(outline, term, collapsed) { PdfOutline.visibleIndices(outline.orEmpty(), term, collapsed) }
@@ -196,6 +197,15 @@ import kotlinx.coroutines.withContext
                 }
             }
         )
+        if (term.isEmpty() && branches.isNotEmpty()) {
+            FlowRow(
+                Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24),
+                horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)
+            ) {
+                TextButton(onClick = { collapsed = emptySet() }, enabled = collapsed.isNotEmpty()) { Text("Expand all") }
+                TextButton(onClick = { collapsed = branches }, enabled = collapsed != branches) { Text("Collapse all") }
+            }
+        }
         if (outline == null) {
             Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24).padding(bottom = FolioSpacing.dp24),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
@@ -217,7 +227,7 @@ import kotlinx.coroutines.withContext
                 contentPadding = PaddingValues(horizontal = FolioSpacing.dp24), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
                 items(visible, key = { it }) { index ->
                     val entry = outline[index]
-                    val canToggle = term.isEmpty() && PdfOutline.isBranch(outline, index)
+                    val canToggle = term.isEmpty() && index in branches
                     Surface(shape = FolioShapes.shape,
                         color = MaterialTheme.colorScheme.surfaceContainerLow,
                         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))) {

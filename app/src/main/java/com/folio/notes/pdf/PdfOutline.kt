@@ -19,6 +19,9 @@ object PdfOutline {
     fun isBranch(entries: List<PdfOutlineEntry>, index: Int): Boolean =
         entries.getOrNull(index + 1)?.let { it.depth > entries[index].depth } ?: false
 
+    fun branchIndices(entries: List<PdfOutlineEntry>): Set<Int> =
+        entries.indices.filterTo(mutableSetOf()) { isBranch(entries, it) }
+
     fun visibleIndices(entries: List<PdfOutlineEntry>, query: String, collapsed: Set<Int>): List<Int> {
         val term = query.trim()
         if (term.isEmpty()) {
