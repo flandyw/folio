@@ -16,6 +16,8 @@ internal enum class MusicSort(val label: String) {
     PART("Instrument A–Z"),
     PAGES("Most pages"),
     SHORTEST("Fewest pages"),
+    SHORTEST_DURATION("Shortest duration"),
+    LONGEST_DURATION("Longest duration"),
     MARKS("Most rehearsal marks"),
     RECENT("Recently played"),
 }
@@ -206,6 +208,11 @@ internal fun organizeScores(
             .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         MusicSort.PAGES -> filtered.sortedWith(compareByDescending<MusicScore> { it.pages }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         MusicSort.SHORTEST -> filtered.sortedWith(compareBy<MusicScore> { it.pages }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        MusicSort.SHORTEST_DURATION, MusicSort.LONGEST_DURATION -> {
+            val durationOrder = if (sort == MusicSort.SHORTEST_DURATION) naturalOrder<Int>() else reverseOrder<Int>()
+            filtered.sortedWith(compareBy<MusicScore, Int?>(nullsLast(durationOrder)) { it.durationSeconds }
+                .thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
+        }
         MusicSort.MARKS -> filtered.sortedWith(compareByDescending<MusicScore> { it.marks.size }
             .thenByDescending { it.annotationCount() }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
         MusicSort.RECENT -> filtered.sortedWith(compareByDescending<MusicScore> { it.opened }.thenBy(String.CASE_INSENSITIVE_ORDER) { it.title })
