@@ -235,7 +235,11 @@ internal fun NoteSearchResults?.validFor(noteId: String, query: String, source: 
             pdfSearchOpen = false
         },
         onDismiss = { pdfSearchOpen = false },
-        onFindNotes = { pdfSearchOpen = false; noteSearchOpen = true }
+        onFindNotes = {
+            sourceFilter = DocumentSearchSourceFilter.ALL
+            pdfSearchOpen = false
+            noteSearchOpen = true
+        }
     )
     if (pdfContentsOpen) ReferenceContentsPanel(
         outline = pdfOutline,
