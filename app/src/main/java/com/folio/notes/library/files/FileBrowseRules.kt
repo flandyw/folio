@@ -71,6 +71,9 @@ internal fun <T> summarizeFolder(visible: Iterable<T>, isDirectory: (T) -> Boole
 internal fun <T> selectedFileBytes(selection: Iterable<T>, size: (T) -> Long): Long =
     selection.sumOf { size(it).coerceAtLeast(0L) }
 
+internal fun fileShareMimeType(types: List<String>): String =
+    types.map { it.lowercase() }.distinct().singleOrNull()?.takeIf { it.isNotBlank() } ?: "*/*"
+
 internal fun <T> importablePdfs(visible: Iterable<T>, isPdf: (T) -> Boolean, isImportable: (T) -> Boolean): List<T> =
     visible.filter { isPdf(it) && isImportable(it) }
 
