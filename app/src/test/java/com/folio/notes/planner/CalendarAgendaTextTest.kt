@@ -43,6 +43,15 @@ class CalendarAgendaTextTest {
         assertEquals("Agenda for 2026-12-18\nClass · 08:30–09:00 · Assembly", calendarAgendaText(plan, periods))
     }
 
+    @Test fun skippedTasksAreNotCopiedAndDoNotEnableCopying() {
+        val skipped = task("Skipped practice", status = "skipped")
+        val skippedOnly = Calendar.dayPlan(day, Calendar.Sources(tasks = listOf(skipped)))
+        val mixed = Calendar.dayPlan(day, Calendar.Sources(tasks = listOf(skipped, task("Read chapter 4"))))
+
+        assertNull(calendarAgendaText(skippedOnly, emptyList()))
+        assertEquals("Agenda for 2026-12-18\nTask · Read chapter 4", calendarAgendaText(mixed, emptyList()))
+    }
+
     private fun task(title: String, status: String = "planned", date: LocalDate = day) =
         JSONObject().put("id", title).put("title", title).put("status", status).put("plannedFor", date.toString())
 }

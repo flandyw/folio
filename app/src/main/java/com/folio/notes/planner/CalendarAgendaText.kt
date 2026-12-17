@@ -1,7 +1,7 @@
 package com.folio.notes.planner
 
 internal fun calendarAgendaText(plan: Calendar.Plan, classes: List<Calendar.Period>): String? {
-    val open = plan.items.filterNot { it.done }
+    val open = plan.items.filterNot { it.done || it.skipped }
     if (classes.isEmpty() && open.isEmpty()) return null
 
     return buildString {
