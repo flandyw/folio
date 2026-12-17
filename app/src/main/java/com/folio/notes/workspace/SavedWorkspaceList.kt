@@ -4,6 +4,12 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 internal object SavedWorkspaceList {
+    enum class Availability(val label: String) {
+        ALL("All"),
+        READY("Ready to open"),
+        MISSING("Missing notebook")
+    }
+
     data class Row(
         val index: Int,
         val snapshot: JSONObject,
@@ -14,15 +20,19 @@ internal object SavedWorkspaceList {
         val available: Boolean get() = editorTitle != null && companionTitle != null
     }
 
-    fun search(items: List<JSONObject>, titlesById: Map<String, String>, query: String): List<Row> {
+    fun filter(items: List<JSONObject>, titlesById: Map<String, String>, query: String, availability: Availability): List<Row> {
         val needle = query.trim()
         return items.mapIndexedNotNull { index, item ->
             val row = Row(index, item, item.optString("name"), titlesById[item.optString("editor")], titlesById[item.optString("companion")])
-            row.takeIf {
-                needle.isEmpty() || it.name.contains(needle, ignoreCase = true) ||
-                    it.editorTitle?.contains(needle, ignoreCase = true) == true ||
-                    it.companionTitle?.contains(needle, ignoreCase = true) == true
+            val matchesAvailability = when (availability) {
+                Availability.ALL -> true
+                Availability.READY -> row.available
+                Availability.MISSING -> !row.available
             }
+            val matchesQuery = needle.isEmpty() || row.name.contains(needle, ignoreCase = true) ||
+                row.editorTitle?.contains(needle, ignoreCase = true) == true ||
+                row.companionTitle?.contains(needle, ignoreCase = true) == true
+            row.takeIf { matchesAvailability && matchesQuery }
         }
     }
 

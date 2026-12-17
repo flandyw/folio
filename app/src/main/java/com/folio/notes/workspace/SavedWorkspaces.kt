@@ -38,9 +38,10 @@ import org.json.JSONObject
     val entries = remember(raw) { SavedWorkspaceList.parse(raw) }
     var name by rememberSaveable { mutableStateOf("") }
     var query by rememberSaveable { mutableStateOf("") }
+    var availability by rememberSaveable { mutableStateOf(SavedWorkspaceList.Availability.ALL) }
     val titlesById = remember(state.notes) { state.notes.associate { it.id to it.title } }
-    val rows = remember(entries, titlesById, query) { SavedWorkspaceList.search(entries, titlesById, query) }
-    val canReorder = query.isBlank()
+    val rows = remember(entries, titlesById, query, availability) { SavedWorkspaceList.filter(entries, titlesById, query, availability) }
+    val canReorder = query.isBlank() && availability == SavedWorkspaceList.Availability.ALL
     var renameIndex by rememberSaveable { mutableStateOf<Int?>(null) }
     var renameDraft by rememberSaveable { mutableStateOf("") }
     var renameAttempted by rememberSaveable { mutableStateOf(false) }
@@ -71,6 +72,11 @@ import org.json.JSONObject
                     trailingIcon = {
                         if (query.isNotEmpty()) IconButton({ query = "" }) { Icon(FolioIcons.Close, "Clear workspace search") }
                     })
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8)) {
+                    SavedWorkspaceList.Availability.entries.forEach { option ->
+                        FilterChip(availability == option, { availability = option }, { Text(option.label) })
+                    }
+                }
                 if (rows.isEmpty()) Text("No matching workspaces.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             rows.forEach { row ->
