@@ -166,8 +166,28 @@ import com.folio.notes.ui.FolioSpacing
             OutlinedButton({ update(style.copy(plot = "sin x")) }) { Text("Sine") }
             OutlinedButton({ update(style.copy(plot = "e^-x")) }) { Text("Decay") }
         }
+        GraphEvaluationField(style.function)
         TextButton({ update(GraphStyle.DEFAULT) }) { Text("Reset graph settings") }
     }
+}
+
+@Composable private fun GraphEvaluationField(function: GraphFunction?) {
+    var x by remember { mutableStateOf("") }
+    val result = remember(function, x) { GraphFunction.evaluate(function, x) }
+    val message = when (result) {
+        GraphFunction.Evaluation.Empty -> null
+        GraphFunction.Evaluation.InvalidX -> "Enter a signed decimal for x"
+        GraphFunction.Evaluation.InvalidFunction -> "Enter a valid function above"
+        GraphFunction.Evaluation.Undefined -> "Undefined at this x"
+        is GraphFunction.Evaluation.Value -> "y = ${result.y.toString().removeSuffix(".0")}"
+    }
+    OutlinedTextField(x, { x = it }, Modifier.fillMaxWidth(),
+        label = { Text("Evaluate at x") }, singleLine = true,
+        isError = result == GraphFunction.Evaluation.InvalidX,
+        supportingText = if (message == null) null else ({ Text(message) }),
+        keyboardOptions = androidx.compose.foundation.text.KeyboardOptions(
+            keyboardType = androidx.compose.ui.text.input.KeyboardType.Ascii,
+            autoCorrectEnabled = false, imeAction = androidx.compose.ui.text.input.ImeAction.Done))
 }
 
 /**
