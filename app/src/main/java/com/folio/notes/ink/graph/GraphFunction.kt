@@ -14,6 +14,14 @@ import kotlin.math.E
 class GraphFunction private constructor(private val f: (Double) -> Double) {
     operator fun invoke(x: Double): Double = f(x)
 
+    sealed interface Evaluation {
+        data object Empty : Evaluation
+        data object InvalidX : Evaluation
+        data object InvalidFunction : Evaluation
+        data object Undefined : Evaluation
+        data class Value(val y: Double) : Evaluation
+    }
+
     companion object {
         const val MAX_LENGTH = 80
 
@@ -23,6 +31,18 @@ class GraphFunction private constructor(private val f: (Double) -> Double) {
         /** Why [text] cannot be plotted, or null when it can (or is blank). */
         fun error(text: String): String? =
             if (text.isBlank()) null else runCatching { Parser(text).parse(); null }.getOrElse { it.message ?: "Can't read this" }
+
+        fun evaluate(function: GraphFunction?, xText: String): Evaluation {
+            val text = xText.trim().replace('−', '-')
+            if (text.isEmpty()) return Evaluation.Empty
+            if (!DECIMAL.matches(text)) return Evaluation.InvalidX
+            val x = text.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return Evaluation.InvalidX
+            val y = function?.invoke(x) ?: return Evaluation.InvalidFunction
+            if (!y.isFinite()) return Evaluation.Undefined
+            return Evaluation.Value(if (y == 0.0) 0.0 else y)
+        }
+
+        private val DECIMAL = Regex("""[+-]?(?:[0-9]+(?:\.[0-9]*)?|\.[0-9]+)""")
 
         private val FUNCTIONS: Map<String, (Double) -> Double> = mapOf(
             "asin" to Math::asin, "acos" to Math::acos, "atan" to Math::atan,
