@@ -401,12 +401,20 @@ private const val CELL_LINES = 3
     overdue: List<JSONObject>, actions: RowActions, onShift: (Int) -> Unit, onTimetable: () -> Unit,
     onWeek: (() -> Unit)?, moveEnabled: Boolean, onMoveToToday: (String?) -> Unit, onMoveHere: (String) -> Unit) {
     val open = plan.items.filterNot(::itemDone); val banked = plan.items.filter(::itemDone)
+    val agenda = remember(plan, school) { calendarAgendaText(plan, school?.second.orEmpty()) }
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     Surface(shape = FolioShapes.shape, color = MaterialTheme.colorScheme.surfaceContainerLow) {
         Column(Modifier.fillMaxWidth().padding(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
             Row(verticalAlignment = Alignment.Top) {
                 Text(dayTitle(day, today), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 IconButton({ onShift(-1) }) { Icon(FolioIcons.ChevronLeft, "Previous day") }
                 IconButton({ onShift(1) }) { Icon(FolioIcons.ChevronRight, "Next day") }
+            }
+            OutlinedButton({
+                agenda?.let { text -> scope.launch { clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("Calendar agenda", text))) } }
+            }, enabled = agenda != null) {
+                Icon(FolioIcons.Copy, null); Spacer(Modifier.width(FolioSpacing.dp8)); Text("Copy agenda")
             }
             // An empty day says so once, in the card below, not again under the date.
             val summary = listOfNotNull(if (plan.totalCount > 0) "${plan.completedCount} of ${plan.totalCount} done" else null,
