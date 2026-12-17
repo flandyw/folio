@@ -6,7 +6,11 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -18,6 +22,7 @@ import com.folio.notes.ui.FolioShapes
 import com.folio.notes.ui.FolioSpacing
 import com.folio.notes.ui.IconButton
 import com.folio.notes.ui.OutlinedButton
+import com.folio.notes.ui.TextButton
 import java.text.DateFormat
 import java.time.ZoneId
 import java.util.Date
@@ -52,10 +57,21 @@ internal fun HistoryCard(entry: FocalStudyEntry, subject: String?, color: Color,
     }
 }
 
+private const val COLLAPSED_STUDY_BLOCK_LIMIT = 3
+
+internal data class StudyBlockDisplay(val visible: Int, val remaining: Int)
+
+internal fun studyBlockDisplay(total: Int, expanded: Boolean): StudyBlockDisplay {
+    val visible = if (expanded) total else minOf(total, COLLAPSED_STUDY_BLOCK_LIMIT)
+    return StudyBlockDisplay(visible, total - visible)
+}
+
 @Composable
 internal fun PlannedStudyCard(entry: FocalStudyEntry, subjects: List<FocalSubject>, color: Color, now: Long,
                              enabled: Boolean, onStart: () -> Unit, onEdit: (() -> Unit)? = null) {
     val slots = remember(entry.remotePayload, entry.planDraft, entry.pendingBlocks) { focalPlannedSlots(entry) }
+    var expanded by rememberSaveable(entry.id) { mutableStateOf(false) }
+    val blockDisplay = studyBlockDisplay(slots.size, expanded)
     val details = remember(entry.remotePayload, entry.planDraft) { focalPlanDetails(entry) }
     val zone = remember { ZoneId.systemDefault() }
     val scheme = MaterialTheme.colorScheme
@@ -90,10 +106,18 @@ internal fun PlannedStudyCard(entry: FocalStudyEntry, subjects: List<FocalSubjec
             }
             if (conflicted) Text("Draft needs review · edit and save to resolve changes from Focal.",
                 color = scheme.error, style = MaterialTheme.typography.bodySmall)
-            slots.take(3).forEach { slot ->
+            slots.take(blockDisplay.visible).forEach { slot ->
                 Text(focalSlotLabel(slot, zone), style = MaterialTheme.typography.bodySmall)
             }
-            if (slots.size > 3) Text("+${slots.size - 3} more blocks", style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+            if (slots.size > COLLAPSED_STUDY_BLOCK_LIMIT) {
+                TextButton({ expanded = !expanded }) {
+                    Text(when {
+                        expanded -> "Show less"
+                        blockDisplay.remaining == 1 -> "Show 1 more block"
+                        else -> "Show ${blockDisplay.remaining} more blocks"
+                    })
+                }
+            }
             if (details.first.isNotBlank()) Text(details.first, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (details.second.isNotEmpty()) Text("Topics: ${details.second.joinToString(" · ")}", style = MaterialTheme.typography.bodySmall,
                 maxLines = 2, overflow = TextOverflow.Ellipsis)
