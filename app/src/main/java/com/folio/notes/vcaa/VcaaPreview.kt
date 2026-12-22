@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -39,6 +40,12 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
 import java.util.UUID
+
+internal fun vcaaPreviewDisplayPage(index: Int): Int = index + 1
+
+internal fun vcaaPreviewPreviousIndex(index: Int): Int = (index - 1).coerceAtLeast(0)
+
+internal fun vcaaPreviewNextIndex(index: Int, pageCount: Int): Int = (index + 1).coerceAtMost(pageCount - 1)
 
 /** A downloaded paper held open for page-by-page rendering; `PdfRenderer` is single-threaded, so renders queue on [lock]. */
 private class VcaaPreviewDocument(val file: File, private val descriptor: ParcelFileDescriptor, private val renderer: PdfRenderer) {
@@ -139,10 +146,20 @@ internal fun VcaaPreview(exam: VcaaExam, owned: Notebook?, canImport: Boolean, o
                     }
                 }
 
-                Text("${doc.pageCount} ${if (doc.pageCount == 1) "page" else "pages"} · preview only, not added to your library",
+                Text("Preview only, not added to your library",
                     Modifier.padding(horizontal = FolioSpacing.dp24, vertical = FolioSpacing.dp4),
                     style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 if (doc.pageCount > 0) {
+                    val index = pages.firstVisibleItemIndex
+                    val previous = vcaaPreviewPreviousIndex(index)
+                    val next = vcaaPreviewNextIndex(index, doc.pageCount)
+                    Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24),
+                        horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
+                        Text("Page ${vcaaPreviewDisplayPage(index)} of ${doc.pageCount}", Modifier.weight(1f),
+                            style = MaterialTheme.typography.labelLarge)
+                        TextButton({ pages.requestScrollToItem(previous) }, enabled = previous != index) { Text("Previous") }
+                        TextButton({ pages.requestScrollToItem(next) }, enabled = next != index) { Text("Next") }
+                    }
                     Row(Modifier.fillMaxWidth().padding(horizontal = FolioSpacing.dp24),
                         horizontalArrangement = Arrangement.spacedBy(FolioSpacing.dp8), verticalAlignment = Alignment.CenterVertically) {
                         OutlinedTextField(pageNumber, { pageNumber = it; invalidPage = false }, Modifier.weight(1f),
@@ -156,9 +173,21 @@ internal fun VcaaPreview(exam: VcaaExam, owned: Notebook?, canImport: Boolean, o
                         FilledTonalButton(::go, enabled = pageNumber.isNotBlank()) { Text("Go") }
                     }
                 }
-                LazyColumn(Modifier.fillMaxWidth().weight(1f), state = pages,
-                    contentPadding = PaddingValues(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
-                    itemsIndexed(List(doc.pageCount) { it }, key = { _, page -> page }) { _, page -> PreviewPage(doc, page) }
+                BoxWithConstraints(Modifier.fillMaxWidth().weight(1f)) {
+                    // Leave room to align a short last page at the top of the list.
+                    val lastPageMinHeight = with(LocalDensity.current) {
+                        (constraints.maxHeight - 2 * FolioSpacing.dp16.roundToPx()).coerceAtLeast(0).toDp()
+                    }
+                    LazyColumn(Modifier.fillMaxSize(), state = pages,
+                        contentPadding = PaddingValues(FolioSpacing.dp16), verticalArrangement = Arrangement.spacedBy(FolioSpacing.dp12)) {
+                        itemsIndexed(List(doc.pageCount) { it }, key = { _, page -> page }) { _, page ->
+                            if (page == doc.pageCount - 1) {
+                                Box(Modifier.heightIn(min = lastPageMinHeight)) { PreviewPage(doc, page) }
+                            } else {
+                                PreviewPage(doc, page)
+                            }
+                        }
+                    }
                 }
             }
         }
